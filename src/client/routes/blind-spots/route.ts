@@ -7,8 +7,8 @@ import { latestAnalysis, saveAnalysis } from "@/lib/repo";
 
 /** GET: cached/deterministic result (cheap, no AI call). POST: run the full analysis (AI-assisted if consented). */
 export const GET = authed(async (_req, { user }) => {
-  const { events, profile, docs, ai } = (await loadUserContext(user.id));
-  const hash = hashOf({ e: events.map((e) => e.id + JSON.stringify(e.values) + e.date), p: profile });
+  const { events, profile, docs, ai, diary } = (await loadUserContext(user.id));
+  const hash = hashOf({ e: events.map((e) => e.id + JSON.stringify(e.values) + e.date), p: profile, d: diary?.lines });
   const cached = (await latestAnalysis<BlindSpotResult>(user.id, "blind-spots"));
   if (cached && cached.inputHash === hash) return { result: cached.data, cached: true, ai: { effective: ai.effective, reason: ai.reason }, documents: docs.length };
   const result: BlindSpotResult = { ...detectBlindSpots(events, profile), meta: (await demoMeta(user.id)) };
@@ -16,9 +16,9 @@ export const GET = authed(async (_req, { user }) => {
 });
 
 export const POST = authed(async (_req, { user }) => {
-  const { events, profile, settings, ai } = (await loadUserContext(user.id));
-  const hash = hashOf({ e: events.map((e) => e.id + JSON.stringify(e.values) + e.date), p: profile });
-  const result = await runBlindSpots(user.id, events, profile, settings.language);
+  const { events, profile, settings, ai, diary } = (await loadUserContext(user.id));
+  const hash = hashOf({ e: events.map((e) => e.id + JSON.stringify(e.values) + e.date), p: profile, d: diary?.lines });
+  const result = await runBlindSpots(user.id, events, profile, settings.language, diary);
   (await saveAnalysis(user.id, "blind-spots", hash, result.meta.mode, result));
   return { result, cached: false, ai: { effective: ai.effective, reason: ai.reason } };
 });

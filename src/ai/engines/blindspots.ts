@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DIARY_RULES, diaryForPrompt, type DiarySummary } from "./diary";
 import type { AiMeta, BlindSpotResult, EvidenceRef, Finding, HealthEvent } from "../types";
 import { LlmBlindSpotSchema } from "../types";
 import type { HealthProfile } from "@/lib/repo";
@@ -223,9 +224,9 @@ export function detectBlindSpots(events: HealthEvent[], profile?: HealthProfile)
 
 // ───────────────────────── AI augmentation ─────────────────────────
 
-export async function runBlindSpots(userId: string, events: HealthEvent[], profile: HealthProfile | undefined, language: string): Promise<BlindSpotResult> {
+export async function runBlindSpots(userId: string, events: HealthEvent[], profile: HealthProfile | undefined, language: string, diary?: DiarySummary | null): Promise<BlindSpotResult> {
   const base = detectBlindSpots(events, profile);
-  if (!events.length) return { ...base, meta: (await demoMeta(userId)) };
+  if (!events.length && !diary) return { ...base, meta: (await demoMeta(userId)) };
 
   const ids = new Set(events.map((e) => e.id));
   const compact = events.slice(0, 150).map((e) => ({
@@ -247,10 +248,11 @@ export async function runBlindSpots(userId: string, events: HealthEvent[], profi
     system: [
       "You are the Blind-Spot engine of SanoAI, a patient-facing health-information app.",
       "Examine the structured medical events extracted from the user's own documents and list ADDITIONAL information that is unclear, missing, or conflicting, and questions the user could discuss with a clinician.",
-      "STRICT RULES: (1) Only describe what the PROVIDED RECORDS do or do not contain. (2) NEVER say a diagnosis was missed, that a clinician made a mistake or overlooked something, or that the user has a condition. (3) Phrase everything as 'the records provided do not show…' or 'it may be worth asking…'. (4) Never recommend starting, stopping or changing a medicine or dose. (5) Every item must cite eventIds taken ONLY from the provided events. (6) Do not repeat the already-found items. (7) Be concise and specific; max 8 items.",
+      "STRICT RULES: (1) Only describe what the PROVIDED RECORDS do or do not contain. (2) NEVER say a diagnosis was missed, that a clinician made a mistake or overlooked something, or that the user has a condition. (3) Phrase everything as 'the records provided do not show…' or 'it may be worth asking…'. (4) Never recommend starting, stopping or changing a medicine or dose. (5) Every item about the records must cite eventIds taken ONLY from the provided events. (6) Do not repeat the already-found items. (7) Be concise and specific; max 8 items.",
+      diary ? `${DIARY_RULES} You may list a diary pattern that the records do not explain (e.g. a symptom logged often with no related test in the records) as a question to discuss; such items have no eventIds.` : "",
       `Write in English.`,
-    ].join("\n"),
-    user: JSON.stringify({ events: compact, alreadyFound: [...base.unclear, ...base.questions].map((f) => f.title) }),
+    ].filter(Boolean).join("\n"),
+    user: JSON.stringify({ events: compact, diary: diaryForPrompt(diary), alreadyFound: [...base.unclear, ...base.questions].map((f) => f.title) }),
     validate: (d) => (d.items.some((i) => i.eventIds.some((id) => !ids.has(id))) ? "an item cited an eventId that does not exist" : null),
   });
   if (!r.ok) return { ...base, meta: r.meta };
