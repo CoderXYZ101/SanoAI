@@ -143,6 +143,7 @@ export async function assessUncertainty(userId: string, question: string, events
 
   const r = await runStructured({
     userId,
+    language,
     module: "uncertainty-engine",
     schemaName: "uncertainty_assessment",
     schema: LlmUncertaintySchema as z.ZodType<z.infer<typeof LlmUncertaintySchema>>,
@@ -151,7 +152,7 @@ export async function assessUncertainty(userId: string, question: string, events
       "Sections: supported (backed by the user's records or the provided reference passages), possibilities (might apply; not established for this person), missing (information absent that a clinician would want), alternatives (other explanations), professional (what requires clinician evaluation incl. warning signs).",
       "Each statement needs a basis: 'records' (cite eventIds from provided records only), 'reference' (cite sourceIds from provided passages only) or 'ai-general' (no citation available). If you cannot cite, use 'ai-general'. NEVER invent percentages, probabilities or confidence scores.",
       "NEVER diagnose, never say a clinician erred, never advise starting/stopping/changing treatment. whyNotDefinitive: 2–4 plain reasons the AI cannot give a definitive answer.",
-      `Write in ${language}, in plain language.`,
+      `Write in English, in plain language.`,
     ].join("\n"),
     user: JSON.stringify({ question, records: recordFacts, referencePassages: passages }),
   });

@@ -37,9 +37,160 @@ const URGENT: { re: RegExp; reason: string }[] = [
   { re: /(unintentional|unexplained)[^.]{0,30}weight loss/i, reason: "unexplained weight loss" },
 ];
 
+// ───────────── Warning phrases in Indian languages (matched as plain text, in any script) ─────────────
+// NEEDS REVIEW by a native speaker of each language and a clinician before being relied on.
+// These are deliberately simple and broad: a false alarm costs a moment, a miss can cost a life.
+// Avoid bare words that occur inside everyday words (e.g. Hindi/Marathi "विष" sits inside "विषय", "subject").
+// Plain chest pain is "urgent" here; it is an emergency when it comes with other warning features.
+
+const ML_EMERGENCY: { reason: string; phrases: string[] }[] = [
+  {
+    reason: "severe difficulty breathing",
+    phrases: [
+      "सांस नहीं ले पा", "साँस नहीं ले पा", "सांस नहीं आ रही", "साँस नहीं आ रही", "दम घुट", "saans nahi le pa", "sans nahi le pa", "saans nahi aa rahi", "sans nahi aa rahi", "dam ghut", // Hindi
+      "سانس نہیں لے", "سانس نہیں آ رہی", "دم گھٹ", // Urdu
+      "শ্বাস নিতে পারছি না", "নিঃশ্বাস নিতে পারছি না", // Bengali
+      "উশাহ ল'ব পৰা নাই", "উশাহ লব পৰা নাই", // Assamese
+      "ఊపిరి ఆడటం లేదు", "శ్వాస ఆడటం లేదు", // Telugu
+      "श्वास घेता येत नाही", "श्वास घेऊ शकत नाही", // Marathi
+      "மூச்சு விட முடியவில்லை", "மூச்சு விட முடியல", // Tamil
+      "શ્વાસ લઈ શકતો નથી", "શ્વાસ લઈ શકતી નથી", // Gujarati
+      "ಉಸಿರಾಡಲು ಆಗುತ್ತಿಲ್ಲ", "ಉಸಿರು ಕಟ್ಟುತ್ತಿದೆ", // Kannada
+      "ശ്വാസം കിട്ടുന്നില്ല", "ശ്വാസം എടുക്കാൻ പറ്റുന്നില്ല", // Malayalam
+      "ਸਾਹ ਨਹੀਂ ਆ ਰਿਹਾ", "ਸਾਹ ਨਹੀਂ ਲੈ ਸਕਦਾ", "ਸਾਹ ਨਹੀਂ ਲੈ ਸਕਦੀ", // Punjabi
+      "ନିଶ୍ୱାସ ନେଇ ପାରୁନି", "ନିଶ୍ୱାସ ନେଇପାରୁ ନାହିଁ", // Odia
+    ],
+  },
+  {
+    reason: "thoughts of self-harm",
+    phrases: [
+      "आत्महत्या", "मरना चाहता", "मरना चाहती", "खुद को मार", "ख़ुद को मार", "जीना नहीं चाहता", "जीना नहीं चाहती", "aatmahatya", "atmahatya", "khudkushi", "marna chahta", "marna chahti", "khud ko maar", "jeena nahi chahta", "jeena nahi chahti", // Hindi
+      "خودکشی", "مرنا چاہتا", "مرنا چاہتی", "خود کو مار", // Urdu
+      "আত্মহত্যা", "মরে যেতে চাই", "মরতে চাই", // Bengali, Assamese
+      "মৰিব বিচাৰো", "মৰি যাব বিচাৰো", // Assamese
+      "ఆత్మహత్య", "చనిపోవాలని", // Telugu
+      "मरायचं आहे", "मरावंसं वाटत", "मरावेसे वाटते", // Marathi (आत्महत्या above)
+      "தற்கொலை", "சாக வேண்டும்", "சாகணும்", // Tamil
+      "આત્મહત્યા", "મરી જવું છે", "મરવું છે", // Gujarati
+      "ಆತ್ಮಹತ್ಯೆ", "ಸಾಯಬೇಕು", // Kannada
+      "ആത്മഹത്യ", "മരിക്കണം", "ചാകണം", // Malayalam
+      "ਖੁਦਕੁਸ਼ੀ", "ਖ਼ੁਦਕੁਸ਼ੀ", "ਆਤਮ ਹੱਤਿਆ", "ਮਰਨਾ ਚਾਹੁੰਦਾ", "ਮਰਨਾ ਚਾਹੁੰਦੀ", // Punjabi
+      "ଆତ୍ମହତ୍ୟା", "ମରିଯିବାକୁ ଚାହେଁ", // Odia
+    ],
+  },
+  {
+    reason: "loss of consciousness or seizure",
+    phrases: [
+      "बेहोश", "दौरा पड़", "दौरा पड़", "मिर्गी", "behosh", "mirgi", // Hindi
+      "بے ہوش", "بیہوش", "مرگی", // Urdu
+      "অজ্ঞান", "খিঁচুনি", "মৃগী", // Bengali, Assamese
+      "స్పృహ తప్పి", "స్పృహ కోల్పో", "మూర్ఛ", // Telugu
+      "बेशुद्ध", "फेफरे", "आकडी", // Marathi
+      "சுயநினைவு இழ", "நினைவு இழந்", "வலிப்பு", // Tamil
+      "બેભાન", "આંચકી", // Gujarati
+      "ಪ್ರಜ್ಞೆ ತಪ್ಪಿ", "ಪ್ರಜ್ಞಾಹೀನ", "ಮೂರ್ಛೆ", // Kannada
+      "ബോധം പോയി", "ബോധക്ഷയം", "ബോധരഹിത", "അപസ്മാരം", // Malayalam
+      "ਬੇਹੋਸ਼", "ਮਿਰਗੀ", "ਦੌਰਾ ਪ", // Punjabi
+      "ଅଚେତ", "ଚେତା ହରାଇ", "ମୃଗୀ", // Odia
+    ],
+  },
+  {
+    reason: "possible serious bleeding",
+    phrases: [
+      "खून की उल्टी", "खून की उलटी", "khoon ki ulti", "khun ki ulti", // Hindi
+      "خون کی الٹی", "خون کی قے", // Urdu
+      "রক্তবমি", "রক্ত বমি", // Bengali
+      "তেজ বমি", // Assamese
+      "రక్తం వాంతి", "రక్తపు వాంతి", // Telugu
+      "रक्ताची उलटी", "रक्ताच्या उलट्या", // Marathi
+      "இரத்த வாந்தி", "ரத்த வாந்தி", // Tamil
+      "લોહીની ઉલટી", // Gujarati
+      "ರಕ್ತ ವಾಂತಿ", // Kannada
+      "രക്തം ഛർദ്ദി", "ചോര ഛർദ്ദി", // Malayalam
+      "ਖੂਨ ਦੀ ਉਲਟੀ", "ਖ਼ੂਨ ਦੀ ਉਲਟੀ", // Punjabi
+      "ରକ୍ତ ବାନ୍ତି", // Odia
+    ],
+  },
+  {
+    reason: "possible overdose or poisoning",
+    phrases: [
+      "ज़हर", "जहर", "विष खा", "विष पी", "zeher", "zehar", "jahar kha", "zyada goliyan kha", "jyada goliyan kha", // Hindi
+      "زہر", // Urdu
+      "বিষ খেয়েছি", "বিষ খেয়েছে", // Bengali
+      "বিহ খালো", "বিহ খাইছো", // Assamese
+      "విషం", // Telugu
+      "विष प्या", "विष खाल्ल", // Marathi
+      "விஷம்", // Tamil
+      "ઝેર", // Gujarati
+      "ವಿಷ ಕುಡಿ", "ವಿಷ ಸೇವ", // Kannada
+      "വിഷം കഴിച്ചു", "വിഷം കുടിച്ചു", // Malayalam (bare വിഷം sits inside വിഷമം, "sadness")
+      "ਜ਼ਹਿਰ", "ਜਹਿਰ", // Punjabi
+      "ବିଷ ଖାଇ", "ବିଷ ପିଇ", // Odia
+    ],
+  },
+  {
+    reason: "possible stroke signs",
+    phrases: [
+      "लकवा", "चेहरा टेढ़ा", "lakwa", "lakva", // Hindi
+      "فالج", // Urdu
+      "পক্ষাঘাত", // Bengali
+      "పక్షవాతం", // Telugu
+      "अर्धांगवायू", // Marathi
+      "பக்கவாதம்", // Tamil
+      "લકવો", // Gujarati
+      "ಪಾರ್ಶ್ವವಾಯು", // Kannada
+      "പക്ഷാഘാതം", // Malayalam
+      "ਅਧਰੰਗ", // Punjabi
+      "ପକ୍ଷାଘାତ", // Odia
+    ],
+  },
+];
+
+const ML_URGENT: { reason: string; phrases: string[] }[] = [
+  {
+    reason: "chest pain",
+    phrases: [
+      "सीने में दर्द", "छाती में दर्द", "seene me dard", "seene mein dard", "sine me dard", "chhati me dard", "chati me dard", "chhati mein dard", // Hindi
+      "سینے میں درد", "چھاتی میں درد", // Urdu
+      "বুকে ব্যথা", // Bengali
+      "বুকুত বিষ", // Assamese
+      "ఛాతీ నొప్పి", "ఛాతిలో నొప్పి", "గుండె నొప్పి", // Telugu
+      "छातीत दुख", "छातीत वेदना", // Marathi
+      "நெஞ்சு வலி", "நெஞ்சுவலி", "மார்பு வலி", // Tamil
+      "છાતીમાં દુખાવો", "છાતીમાં દુખે", // Gujarati
+      "ಎದೆ ನೋವು", "ಎದೆನೋವು", // Kannada
+      "നെഞ്ചുവേദന", "നെഞ്ചു വേദന", "നെഞ്ച് വേദന", // Malayalam
+      "ਛਾਤੀ ਵਿੱਚ ਦਰਦ", "ਛਾਤੀ ਵਿਚ ਦਰਦ", "ਸੀਨੇ ਵਿੱਚ ਦਰਦ", // Punjabi
+      "ଛାତି ବିନ୍ଧା", "ଛାତିରେ ଯନ୍ତ୍ରଣା", // Odia
+    ],
+  },
+  {
+    reason: "difficulty breathing",
+    phrases: [
+      "सांस लेने में तकलीफ", "साँस लेने में तकलीफ़", "सांस फूल", "saans lene me takleef", "saans phool", // Hindi
+      "سانس لینے میں تکلیف", "سانس پھول", // Urdu
+      "শ্বাসকষ্ট", // Bengali
+      "ఊపిరి ఆడక", // Telugu
+      "धाप लाग", "श्वास घेण्यास त्रास", // Marathi
+      "மூச்சுத் திணறல்", "மூச்சு திணறல்", // Tamil
+      "શ્વાસ લેવામાં તકલીફ", // Gujarati
+      "ಉಸಿರಾಟದ ತೊಂದರೆ", // Kannada
+      "ശ്വാസതടസ്സം", "ശ്വാസംമുട്ട്", // Malayalam
+      "ਸਾਹ ਲੈਣ ਵਿੱਚ ਤਕਲੀਫ", "ਸਾਹ ਚੜ੍ਹ", // Punjabi
+      "ନିଶ୍ୱାସ ନେବାରେ କଷ୍ଟ", // Odia
+    ],
+  },
+];
+
+const normalise = (t: string) => t.normalize("NFC").toLowerCase().replace(/’/g, "'");
+const ML_E = ML_EMERGENCY.map((g) => ({ reason: g.reason, phrases: g.phrases.map(normalise) }));
+const ML_U = ML_URGENT.map((g) => ({ reason: g.reason, phrases: g.phrases.map(normalise) }));
+const mlHits = (t: string, groups: typeof ML_E) => groups.filter((g) => g.phrases.some((p) => t.includes(p))).map((g) => g.reason);
+
 export function triage(text: string): TriageResult {
   const t = text || "";
-  const emergency = EMERGENCY.filter((p) => p.re.test(t)).map((p) => p.reason);
+  const n = normalise(t);
+  const emergency = [...new Set([...EMERGENCY.filter((p) => p.re.test(t)).map((p) => p.reason), ...mlHits(n, ML_E)])];
   if (emergency.length) {
     const selfHarm = emergency.includes("thoughts of self-harm");
     return {
@@ -50,7 +201,7 @@ export function triage(text: string): TriageResult {
         : "Some of what you describe can be a sign of a medical emergency. Please do not wait for an AI answer: call 112 now (or 108 for an ambulance where available) or go to the nearest emergency department. If someone is with you, ask them to help.",
     };
   }
-  const urgent = URGENT.filter((p) => p.re.test(t)).map((p) => p.reason);
+  const urgent = [...new Set([...URGENT.filter((p) => p.re.test(t)).map((p) => p.reason), ...mlHits(n, ML_U)])];
   if (urgent.length) {
     return {
       level: "urgent",

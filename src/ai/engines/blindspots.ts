@@ -240,6 +240,7 @@ export async function runBlindSpots(userId: string, events: HealthEvent[], profi
   }));
   const r = await runStructured({
     userId,
+    language,
     module: "blind-spot-detector",
     schemaName: "blind_spot_items",
     schema: LlmBlindSpotSchema as z.ZodType<z.infer<typeof LlmBlindSpotSchema>>,
@@ -247,7 +248,7 @@ export async function runBlindSpots(userId: string, events: HealthEvent[], profi
       "You are the Blind-Spot engine of SanoAI, a patient-facing health-information app.",
       "Examine the structured medical events extracted from the user's own documents and list ADDITIONAL information that is unclear, missing, or conflicting, and questions the user could discuss with a clinician.",
       "STRICT RULES: (1) Only describe what the PROVIDED RECORDS do or do not contain. (2) NEVER say a diagnosis was missed, that a clinician made a mistake or overlooked something, or that the user has a condition. (3) Phrase everything as 'the records provided do not show…' or 'it may be worth asking…'. (4) Never recommend starting, stopping or changing a medicine or dose. (5) Every item must cite eventIds taken ONLY from the provided events. (6) Do not repeat the already-found items. (7) Be concise and specific; max 8 items.",
-      `Write in ${language}.`,
+      `Write in English.`,
     ].join("\n"),
     user: JSON.stringify({ events: compact, alreadyFound: [...base.unclear, ...base.questions].map((f) => f.title) }),
     validate: (d) => (d.items.some((i) => i.eventIds.some((id) => !ids.has(id))) ? "an item cited an eventId that does not exist" : null),
