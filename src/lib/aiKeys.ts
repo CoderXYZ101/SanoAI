@@ -12,7 +12,8 @@ export interface AiKeys {
   deepseek: KeyEntry;
   openrouter: KeyEntry;
   anthropic: KeyEntry;
-  ollama: { model: string; baseUrl: string };
+  /** `vision`: what Ollama reported the model can do (set on Test/Save). Unset = not checked yet. */
+  ollama: { model: string; baseUrl: string; vision?: boolean };
 }
 
 export const DEFAULT_MODELS = {
@@ -23,6 +24,9 @@ export const DEFAULT_MODELS = {
   anthropic: "claude-sonnet-5-5",
   ollama: "",
 } as const;
+
+/** Google's medical Gemma, quantised to run on a laptop through Ollama. Offered as a one-click preset in Settings. */
+export const MEDGEMMA_MODEL = "aadide/medgemma-1.5-4b-it-Q4_K_S";
 
 export const EMPTY_KEYS: AiKeys = {
   gemini: { key: "", model: DEFAULT_MODELS.gemini },

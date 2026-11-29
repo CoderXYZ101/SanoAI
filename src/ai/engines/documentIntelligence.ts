@@ -4,7 +4,8 @@ import { z } from "zod";
 import { ALIAS_INDEX } from "../knowledge/biomarkers";
 import { DRUG_NAME_INDEX } from "../knowledge/drugs";
 import { SAMPLE_DOCS } from "../demo/sampleRecords";
-import { aiStatus, runStructured, runText } from "../structured";
+import type { Attachment } from "../providers/types";
+import { aiStatus, readableAttachments, runStructured, runText } from "../structured";
 import type { DocType, HealthEvent, LabValue, LlmExtraction } from "../types";
 import { LlmExtractionSchema } from "../types";
 import { findDates } from "./dates";
@@ -46,8 +47,69 @@ export async function pdfToText(buf: Uint8Array): Promise<string> {
 const TRANSCRIBE_SYSTEM =
   "You transcribe medical documents. Output ONLY the text visible in the document, preserving line breaks and table rows (one row per line). Do not summarise, interpret, correct, translate or add anything. If something is illegible write [illegible].";
 
+/** Scanned pages read at most; more would keep a local model busy for many minutes. */
+export const MAX_SCANNED_PAGES = 8;
+
+/**
+ * Draws PDF pages as JPEG images, for models that can read images but not PDFs (e.g. MedGemma through Ollama).
+ * Browser only: it needs a canvas. Pages are sized for legible small print without sending huge images.
+ */
+export async function pdfToImages(buf: Uint8Array, maxPages = MAX_SCANNED_PAGES, targetWidth = 1400): Promise<{ images: Attachment[]; totalPages: number }> {
+  if (typeof document === "undefined") throw new Error("PDF pages can only be drawn in a browser.");
+  const { getDocumentProxy } = await import("unpdf");
+  const pdf = await getDocumentProxy(new Uint8Array(buf));
+  const images: Attachment[] = [];
+  for (let n = 1; n <= Math.min(pdf.numPages, maxPages); n++) {
+    const page = await pdf.getPage(n);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: Math.min(3, Math.max(1, targetWidth / base.width)) });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("This browser cannot draw PDF pages.");
+    ctx.fillStyle = "#fff"; // scans with transparent backgrounds would otherwise turn black in JPEG
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+    images.push({ mime: "image/jpeg", base64: canvas.toDataURL("image/jpeg", 0.85).split(",")[1], name: `page-${n}.jpg` });
+    page.cleanup();
+    canvas.width = canvas.height = 0; // free the pixels straight away
+  }
+  const totalPages = pdf.numPages;
+  await pdf.cleanup();
+  return { images, totalPages };
+}
+
 /** Try AI vision transcription (only when the user consented and a provider is configured). */
 async function transcribeWithAi(userId: string, buf: Uint8Array, mime: string): Promise<{ text: string | null; notice?: string }> {
+  // A scanned PDF for a model that reads images but not PDFs: send each page as an image, one at a time
+  // (one page per request is what small local models read most reliably).
+  if (mime === "application/pdf") {
+    const can = await readableAttachments(userId);
+    if (!can.pdf && can.images) {
+      let pages: Awaited<ReturnType<typeof pdfToImages>>;
+      try {
+        pages = await pdfToImages(buf);
+      } catch (e) {
+        return { text: null, notice: `The PDF pages could not be turned into images (${(e as Error).message}).` };
+      }
+      const parts: string[] = [];
+      let failed = 0;
+      let lastNotice: string | undefined;
+      for (const [i, img] of pages.images.entries()) {
+        const r = await runText({ userId, module: "document-transcription", system: TRANSCRIBE_SYSTEM, user: `Transcribe this document page (page ${i + 1} of ${pages.totalPages}).`, attachments: [img], maxTokens: 6000 });
+        if (r.ok && r.text.trim().length > 20) parts.push(pages.images.length > 1 ? `--- Page ${i + 1} ---\n${r.text.trim()}` : r.text.trim());
+        else {
+          failed++;
+          lastNotice = r.ok ? "The AI returned too little text." : r.meta.notice;
+        }
+      }
+      if (!parts.length) return { text: null, notice: lastNotice };
+      const skipped = pages.totalPages - pages.images.length;
+      const notes = [failed ? `${failed} page${failed === 1 ? "" : "s"} could not be read.` : "", skipped > 0 ? `Only the first ${pages.images.length} of ${pages.totalPages} pages were read; paste the rest below.` : ""].filter(Boolean);
+      return { text: parts.join("\n\n"), notice: notes.join(" ") || undefined };
+    }
+  }
   const r = await runText({ userId, module: "document-transcription", system: TRANSCRIBE_SYSTEM, user: "Transcribe this document.", attachments: [{ mime, base64: toBase64(buf) }], maxTokens: 6000 });
   if (r.ok && r.text.trim().length > 20) return { text: r.text.trim() };
   return { text: null, notice: r.ok ? "The AI returned too little text." : r.meta.notice };
@@ -67,7 +129,7 @@ export async function acquireText(userId: string, file: { buf: Uint8Array; isPdf
   const st = (await aiStatus(userId));
   if (st.effective === "live") {
     const r = await transcribeWithAi(userId, file.buf, file.mime);
-    if (r.text) return { text: r.text, source: "ai-vision" };
+    if (r.text) return { text: r.text, source: "ai-vision", detail: r.notice };
     return { text: null, source: "none", detail: `Could not read this file automatically (${r.notice ?? "unknown reason"}). Paste its text below.` };
   }
   return {
