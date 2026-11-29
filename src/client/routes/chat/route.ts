@@ -41,6 +41,7 @@ export const POST = authed(async (req, { user }) => {
     useRecords,
     language: ctx.settings.language,
     readingLevel: ctx.settings.readingLevel,
+    diary: useRecords ? ctx.diary : null,
   });
   const id = (await addMessage(user.id, convId, "assistant", content, meta));
   const now = new Date().toISOString();

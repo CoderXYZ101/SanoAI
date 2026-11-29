@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DIARY_RULES, diaryForPrompt, type DiarySummary } from "./diary";
 import { BIOMARKER_BY_KEY } from "../knowledge/biomarkers";
 import { retrieve, type Retrieved } from "../knowledge/retrieve";
 import { SOURCE_BY_ID, sourcesFor } from "../knowledge/sources";
@@ -127,7 +128,7 @@ function sanitise(list: UStatement[], validEventIds: Set<string>, validSourceIds
   });
 }
 
-export async function assessUncertainty(userId: string, question: string, events: HealthEvent[], profile: HealthProfile | undefined, language: string): Promise<UncertaintyAssessment> {
+export async function assessUncertainty(userId: string, question: string, events: HealthEvent[], profile: HealthProfile | undefined, language: string, diary?: DiarySummary | null): Promise<UncertaintyAssessment> {
   const hits = retrieve(question, 3);
   const base = assessUncertaintyRules(question, events, profile, hits);
 
@@ -152,9 +153,10 @@ export async function assessUncertainty(userId: string, question: string, events
       "Sections: supported (backed by the user's records or the provided reference passages), possibilities (might apply; not established for this person), missing (information absent that a clinician would want), alternatives (other explanations), professional (what requires clinician evaluation incl. warning signs).",
       "Each statement needs a basis: 'records' (cite eventIds from provided records only), 'reference' (cite sourceIds from provided passages only) or 'ai-general' (no citation available). If you cannot cite, use 'ai-general'. NEVER invent percentages, probabilities or confidence scores.",
       "NEVER diagnose, never say a clinician erred, never advise starting/stopping/changing treatment. whyNotDefinitive: 2–4 plain reasons the AI cannot give a definitive answer.",
+      diary ? `${DIARY_RULES} A statement based only on the diary uses basis 'ai-general' and begins 'Your diary shows'.` : "",
       `Write in English, in plain language.`,
     ].join("\n"),
-    user: JSON.stringify({ question, records: recordFacts, referencePassages: passages }),
+    user: JSON.stringify({ question, records: recordFacts, referencePassages: passages, diary: diaryForPrompt(diary) }),
   });
   if (!r.ok) return { ...base, meta: r.meta };
 

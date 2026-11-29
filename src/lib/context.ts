@@ -1,10 +1,32 @@
+import { summariseDiary, type DiaryEntry, type DiarySummary } from "@/ai/engines/diary";
 import { aiStatus } from "@/ai/structured";
+import { getEntitlements } from "./billing";
 import { getProfile, getSettings, listDocuments, listEvents } from "./repo";
+import { store } from "./store";
+
+interface DiaryRow {
+  date: string;
+  sleep_hours: number | null;
+  mood: number | null;
+  energy: number | null;
+  stress: number | null;
+  activity_min: number | null;
+  symptoms: string[] | null;
+  notes: string | null;
+}
+
+/** The user's diary as the engines see it: only the days their plan lets them view, summarised. */
+async function loadDiarySummary(userId: string): Promise<DiarySummary | null> {
+  const [{ limits }, rows] = await Promise.all([getEntitlements(userId), store.where("daily_logs", { user_id: userId }) as unknown as Promise<DiaryRow[]>]);
+  const windowDays = limits.logDays < 0 ? 30 : Math.min(30, limits.logDays);
+  const entries: DiaryEntry[] = rows.map((r) => ({ date: r.date, sleepHours: r.sleep_hours, mood: r.mood, energy: r.energy, stress: r.stress, activityMin: r.activity_min, symptoms: r.symptoms ?? [], notes: r.notes ?? "" }));
+  return summariseDiary(entries, windowDays);
+}
 
 /** Everything an engine needs about ONE user, loaded with user-scoped queries. */
 export async function loadUserContext(userId: string) {
-  const [events, docs, profile, settings, ai] = await Promise.all([listEvents(userId), listDocuments(userId), getProfile(userId), getSettings(userId), aiStatus(userId)]);
-  return { events, docs, profile, settings, ai };
+  const [events, docs, profile, settings, ai, diary] = await Promise.all([listEvents(userId), listDocuments(userId), getProfile(userId), getSettings(userId), aiStatus(userId), loadDiarySummary(userId).catch(() => null)]);
+  return { events, docs, profile, settings, ai, diary };
 }
 
 /** Small non-cryptographic hash (cache keys only). */
