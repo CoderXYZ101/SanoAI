@@ -196,6 +196,7 @@ export async function aiTimelineSummary(userId: string, tl: TimelineResult, leve
   }));
   const r = await runStructured({
     userId,
+    language,
     module: "timeline-summary",
     schemaName: "timeline_summary",
     schema: LlmSummarySchema as z.ZodType<z.infer<typeof LlmSummarySchema>>,
@@ -203,7 +204,7 @@ export async function aiTimelineSummary(userId: string, tl: TimelineResult, leve
       "You are the Timeline Summary engine of SanoAI, a health-information app.",
       "Write an understandable summary of the patient's medical history using ONLY the structured events provided. Do not add facts, dates, diagnoses or causes that are not in the events.",
       "Never diagnose, never say a clinician missed something, never advise changing treatment. Where dates are missing or ambiguous, say so.",
-      `Reading level: ${level === "plain" ? "plain language, short sentences" : "more detailed, with medical terms explained"}. Write in ${language}.`,
+      `Reading level: ${level === "plain" ? "plain language, short sentences" : "more detailed, with medical terms explained"}. Write in English.`,
       "Keep it under 220 words.",
     ].join("\n"),
     user: JSON.stringify({ events: compact, changes: tl.changes.map((c) => c.detail).slice(0, 20) }),

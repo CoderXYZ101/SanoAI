@@ -130,13 +130,14 @@ export async function runCrossSpecialty(userId: string, events: HealthEvent[], p
   if (!base.connections.length) return { ...base, meta: (await demoMeta(userId)) };
   const r = await runStructured({
     userId,
+    language,
     module: "cross-specialty",
     schemaName: "integrated_summary",
     schema: LlmSummarySchema as z.ZodType<z.infer<typeof LlmSummarySchema>>,
     system: [
       "You are the Cross-Specialty engine of SanoAI. Write a short integrated summary for a patient preparing for consultations.",
       "Use ONLY the connections and specialty items provided. Describe associations, never causation. Do NOT diagnose or recommend treatment changes. Mention that clinicians should confirm. Under 180 words. Plain language.",
-      `Write in ${language}.`,
+      `Write in English.`,
     ].join("\n"),
     user: JSON.stringify({ specialties: base.specialtiesInvolved, connections: base.connections.map((c) => ({ title: c.title, specialties: c.specialties, strength: c.strength, matched: c.matched.map((m) => m.label), notFound: c.notFound, why: c.why })) }),
   });

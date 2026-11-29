@@ -164,6 +164,7 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
     ? ({ ok: false, meta: { mode: "rules", provider: "SanoAI cited library (economy mode — no AI tokens used)" } } as const)
     : await runStructured({
     userId: inp.userId,
+    language: inp.language,
     module: "medical-chatbot",
     schemaName: "chat_answer",
     schema: LlmChatSchema as z.ZodType<z.infer<typeof LlmChatSchema>>,
@@ -173,7 +174,7 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
       "Distinguish established facts from emerging/uncertain evidence. State what is unknown or missing. Never give percentages or probabilities.",
       "If the user's records are provided, you may refer to them, always as 'your records show…' and note that a clinician must interpret them. Do not claim a clinician made an error.",
       "Explain when medical attention is needed. Use short paragraphs and bullet points in Markdown. Fill 'known', 'unsure', 'missing' with up to 3 brief points each about THIS answer's certainty.",
-      `Reading level: ${inp.readingLevel === "plain" ? "plain language (about age 12–14)" : "detailed, with medical terms explained"}. Respond in ${inp.language}.`,
+      `Reading level: ${inp.readingLevel === "plain" ? "plain language (about age 12–14)" : "detailed, with medical terms explained"}. Respond in English.`,
       tri.level === "urgent" ? "The user's message includes warning signs: START the answer by urging prompt medical assessment." : "",
     ].filter(Boolean).join("\n"),
     user: JSON.stringify({ question: message, recentConversation: inp.history.slice(-6), referencePassages: passages, sourceList: citations.map((c) => ({ n: c.n, title: c.title, publisher: c.publisher })), userRecords: brief || "(not shared or none)" }),

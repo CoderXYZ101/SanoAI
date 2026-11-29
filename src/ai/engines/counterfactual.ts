@@ -155,6 +155,7 @@ export async function runSimulation(userId: string, baseline: SimInputs, scenari
   const ids = new Set(scenarios.map((s) => s.id));
   const r = await runStructured({
     userId,
+    language,
     module: "counterfactual-simulator",
     schemaName: "simulation_explanation",
     schema: LlmSimulatorSchema as z.ZodType<z.infer<typeof LlmSimulatorSchema>>,
@@ -162,7 +163,7 @@ export async function runSimulation(userId: string, baseline: SimInputs, scenari
       "You are the explanation layer of SanoAI's EDUCATIONAL Counterfactual Health Simulator.",
       "You receive a structured, rule-computed comparison between a baseline and hypothetical scenarios, with cited evidence statements. Explain it in plain language.",
       "STRICT RULES: This is NOT a prediction. NEVER state or imply what will happen to this person's health, never give percentages or risk numbers, never diagnose, never recommend medicines or doses. Use words like 'is associated with' and 'may'. Only use the evidence statements provided; do not add new medical claims. Mention uncertainty and that individual response varies. Suggest questions for a doctor.",
-      `Write in ${language}. Keep each explanation under 130 words.`,
+      `Write in English. Keep each explanation under 130 words.`,
     ].join("\n"),
     user: JSON.stringify({
       baseline: base.baseline,
