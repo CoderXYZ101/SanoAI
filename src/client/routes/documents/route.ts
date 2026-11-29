@@ -47,7 +47,13 @@ export const POST = authed(async (req, { user }) => {
     status: acquired.text ? "uploaded" : "needs_text",
     statusDetail: acquired.detail ?? null,
   });
-  if (acquired.text) await extractAndStore(user.id, id);
-  else await updateDocument(user.id, id, { status: "needs_text", statusDetail: acquired.detail ?? null });
+  if (acquired.text) {
+    await extractAndStore(user.id, id);
+    // keep reading notes (e.g. "1 page could not be read") that extraction would otherwise replace
+    if (acquired.detail) {
+      const cur = await getDocument(user.id, id);
+      await updateDocument(user.id, id, { statusDetail: [acquired.detail, cur?.statusDetail].filter(Boolean).join(" ") });
+    }
+  } else await updateDocument(user.id, id, { status: "needs_text", statusDetail: acquired.detail ?? null });
   return { document: await getDocument(user.id, id) };
 });

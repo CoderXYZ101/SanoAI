@@ -39,6 +39,13 @@ async function usableProviders(userId: string, consent: boolean): Promise<LlmPro
   return all.filter((p) => !p.external || consent);
 }
 
+/** What the AI models this user may use right now can read: PDFs directly, and/or images. */
+export async function readableAttachments(userId: string): Promise<{ pdf: boolean; images: boolean }> {
+  const consent = (await getSettings(userId)).consentExternalAi;
+  const usable = await usableProviders(userId, consent);
+  return { pdf: usable.some((p) => p.supportsPdf), images: usable.some((p) => p.supportsImages) };
+}
+
 export async function aiStatus(userId: string): Promise<AiStatus> {
   const { all, allowance } = await chainFor(userId);
   const consent = (await getSettings(userId)).consentExternalAi;

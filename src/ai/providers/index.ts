@@ -23,6 +23,22 @@ export function isThisComputer(address: string): boolean {
   }
 }
 
+/**
+ * Asks Ollama whether a model can read images. A model's name is not enough: the same model (e.g. MedGemma) is
+ * published both with and without its image component. Returns null if Ollama could not be asked.
+ */
+export async function detectOllamaVision(baseUrl: string, model: string): Promise<boolean | null> {
+  try {
+    const root = baseUrl.replace(/\/+$/, "").replace(/\/v1$/, "");
+    const r = await fetch(`${root}/api/show`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model }) });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { capabilities?: unknown };
+    return Array.isArray(j.capabilities) ? j.capabilities.includes("vision") : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Account context for SanoAI AI (the proxy that holds the owner's keys). */
 export interface ProviderContext {
   /** true while the signed-in user has AI requests left this month. */
@@ -39,7 +55,7 @@ export interface ProviderContext {
 export function resolveProviders(ctx: ProviderContext = { managedAllowed: false }): LlmProvider[] {
   const k = loadAiKeys();
   const ollama = k.ollama.model
-    ? openaiCompatibleProvider({ id: "ollama", label: "Local model (Ollama)", baseUrl: k.ollama.baseUrl, apiKey: "", model: k.ollama.model, external: !isThisComputer(k.ollama.baseUrl), supportsImages: /llava|vision|gemma3|medgemma|qwen2\.5vl/i.test(k.ollama.model) })
+    ? openaiCompatibleProvider({ id: "ollama", label: "Local model (Ollama)", baseUrl: k.ollama.baseUrl, apiKey: "", model: k.ollama.model, external: !isThisComputer(k.ollama.baseUrl), supportsImages: k.ollama.vision ?? /llava|vision|gemma3|medgemma|qwen2\.5vl/i.test(k.ollama.model) })
     : null;
   const url = managedAiUrl();
   if (url) {

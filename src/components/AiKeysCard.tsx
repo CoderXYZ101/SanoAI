@@ -1,8 +1,8 @@
 "use client";
 import { CheckCircle2, KeyRound, Trash2, XCircle } from "lucide-react";
 import { useState } from "react";
-import { isThisComputer, resolveProviders } from "@/ai/providers";
-import { clearAiKeys, DEFAULT_MODELS, loadAiKeys, saveAiKeys, type AiKeys } from "@/lib/aiKeys";
+import { detectOllamaVision, isThisComputer, resolveProviders } from "@/ai/providers";
+import { clearAiKeys, DEFAULT_MODELS, loadAiKeys, MEDGEMMA_MODEL, saveAiKeys, type AiKeys } from "@/lib/aiKeys";
 import { apiFetch } from "@/lib/client";
 import { Badge, Button, Callout, Card, Field, useToast } from "@/components/ui";
 
@@ -24,8 +24,17 @@ export default function AiKeysCard({ onSaved, localOnly = false }: { onSaved?: (
   const [msg, setMsg] = useState<Record<string, string>>({});
   const toast = useToast();
 
+  /** Records whether the Ollama model can read images (scanned PDFs, photos), as Ollama itself reports it. */
+  async function withVision(k: AiKeys): Promise<AiKeys> {
+    if (!k.ollama.model) return k;
+    const vision = await detectOllamaVision(k.ollama.baseUrl, k.ollama.model);
+    const next = { ...k, ollama: { ...k.ollama, vision: vision ?? undefined } };
+    setKeys(next);
+    return next;
+  }
+
   async function save() {
-    saveAiKeys(keys);
+    saveAiKeys(await withVision(keys));
     const anyCloud = !localOnly && CLOUD.some((c) => keys[c.id].key.trim());
     // Pasting your own key is your consent to call that provider; the toggle in Privacy can still switch it off.
     if (anyCloud) await apiFetch("/api/settings", { method: "PUT", json: { consentExternalAi: true } }).catch(() => {});
@@ -34,8 +43,9 @@ export default function AiKeysCard({ onSaved, localOnly = false }: { onSaved?: (
   }
 
   async function check(id: string) {
-    saveAiKeys(keys);
     setTest((t) => ({ ...t, [id]: "busy" }));
+    const k = id === "ollama" ? await withVision(keys) : keys;
+    saveAiKeys(k);
     const p = resolveProviders().find((x) => x.id === id);
     if (!p) {
       setTest((t) => ({ ...t, [id]: "fail" }));
@@ -45,7 +55,8 @@ export default function AiKeysCard({ onSaved, localOnly = false }: { onSaved?: (
     try {
       const text = await p.generateText({ system: "Reply with the single word: ok", user: "ping", maxTokens: 256 });
       setTest((t) => ({ ...t, [id]: "ok" }));
-      setMsg((m) => ({ ...m, [id]: `Works — replied “${text.slice(0, 30)}”.` }));
+      const sight = id !== "ollama" || k.ollama.vision === undefined ? "" : k.ollama.vision ? " It can read photos and scanned PDFs." : " This model reads text only, so photos and scanned PDFs need a model with vision (check with “ollama show”), or paste their text.";
+      setMsg((m) => ({ ...m, [id]: `Works — replied “${text.slice(0, 30)}”.${sight}` }));
     } catch (e) {
       setTest((t) => ({ ...t, [id]: "fail" }));
       setMsg((m) => ({ ...m, [id]: `${(e as Error).message} (If the browser blocked the request, this provider may not allow direct browser calls — try another.)` }));
@@ -89,14 +100,19 @@ export default function AiKeysCard({ onSaved, localOnly = false }: { onSaved?: (
             {isThisComputer(keys.ollama.baseUrl) ? <Badge tone="green">stays on your computer</Badge> : <Badge tone="amber">another computer · needs consent</Badge>}
           </div>
           <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_1.4fr_auto]">
-            <input aria-label="Ollama model" className="field" placeholder="e.g. qwen2.5:7b" value={keys.ollama.model} onChange={(e) => setKeys({ ...keys, ollama: { ...keys.ollama, model: e.target.value.trim() } })} />
+            <input aria-label="Ollama model" className="field" placeholder="e.g. qwen2.5:7b" value={keys.ollama.model} onChange={(e) => setKeys({ ...keys, ollama: { ...keys.ollama, model: e.target.value.trim(), vision: undefined } })} />
             <input aria-label="Ollama URL" className="field" value={keys.ollama.baseUrl} onChange={(e) => setKeys({ ...keys, ollama: { ...keys.ollama, baseUrl: e.target.value.trim() } })} />
             <Button variant="secondary" loading={test.ollama === "busy"} disabled={!keys.ollama.model} onClick={() => check("ollama")}>
               Test
             </Button>
           </div>
           {msg.ollama && <p className={`mt-1.5 text-[12.5px] ${test.ollama === "ok" ? "text-sano-700" : "text-rose-700"}`}>{msg.ollama}</p>}
-          <p className="mt-1.5 text-[12px] text-navy-400">Requires Ollama running with browser access allowed (set OLLAMA_ORIGINS to this site).</p>
+          <button type="button" className="mt-1.5 text-[12.5px] font-medium text-sano-700 hover:underline" onClick={() => setKeys({ ...keys, ollama: { baseUrl: "http://localhost:11434/v1", model: MEDGEMMA_MODEL } })}>
+            Use MedGemma (medical model)
+          </button>
+          <p className="mt-1.5 text-[12px] text-navy-400">
+            Requires Ollama running with browser access allowed: set OLLAMA_ORIGINS to this site&apos;s address (e.g. https://sanoai-india.web.app) and restart Ollama. For MedGemma, first run <code>ollama pull {MEDGEMMA_MODEL}</code>.
+          </p>
         </div>
       </div>
       {!localOnly && <Callout tone="info">Anyone with access to this browser profile could read saved keys. On shared computers, use “Remove all keys” when you finish.</Callout>}
