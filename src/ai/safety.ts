@@ -45,6 +45,18 @@ const URGENT: { re: RegExp; reason: string }[] = [
 
 const ML_EMERGENCY: { reason: string; phrases: string[] }[] = [
   {
+    reason: "severe chest pain",
+    phrases: ["सीने में तेज़ दर्द", "सीने में तेज दर्द", "सीने में बहुत दर्द", "seene mein bahut dard", "seene me bahut dard", "seene mein tez dard", "seene me tez dard"], // Hindi
+  },
+  {
+    reason: "severe difficulty breathing",
+    phrases: ["सास फेर्न सकिन", "सास फेर्न सक्दिन"], // Nepali
+  },
+  {
+    reason: "thoughts of self-harm",
+    phrases: ["मर्न चाहन्छु", "मर्न मन लाग"], // Nepali
+  },
+  {
     reason: "severe difficulty breathing",
     phrases: [
       "सांस नहीं ले पा", "साँस नहीं ले पा", "सांस नहीं आ रही", "साँस नहीं आ रही", "दम घुट", "saans nahi le pa", "sans nahi le pa", "saans nahi aa rahi", "sans nahi aa rahi", "dam ghut", // Hindi

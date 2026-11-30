@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, History, Mic, Paperclip, Plus, Send, Square, Trash2, Volume2, X } from "lucide-react";
+import { ChevronDown, History, Languages, Mic, Paperclip, Plus, Send, Square, Trash2, Volume2, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -8,6 +8,11 @@ import type { ChatMessageDTO, DocumentDTO } from "@/ai/types";
 import { Markdown } from "@/components/Markdown";
 import { AiModeChip, Badge, Button, Callout, ErrorState, LogoMark, useToast } from "@/components/ui";
 import { apiFetch, ApiClientError } from "@/lib/client";
+import { transcribeSpeech } from "@/ai/transcribe";
+import { managedAiUrl } from "@/lib/aiKeys";
+import { useAuth } from "@/lib/auth";
+import { browserCanHear, detectByScript, ENGLISH, findLanguage, LANGUAGES } from "@/lib/languages";
+import { canListen, canRecord, listen, recordClip, speakText, stopSpeaking, type Listening } from "@/lib/voice";
 
 interface Conv {
   id: string;
@@ -23,7 +28,7 @@ const STARTERS = [
   "What is the difference between HbA1c and fasting glucose?",
 ];
 
-type SR = { new (): { lang: string; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null; start(): void; stop(): void } };
+const LANG_KEY = "sano.chatLang";
 
 function Assistant() {
   const params = useSearchParams();
@@ -37,10 +42,31 @@ function Assistant() {
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [lang, setLang] = useState("auto"); // "auto" or a language name
+  const [aiAllowed, setAiAllowed] = useState(false); // the user chose SanoAI AI
+  const [understanding, setUnderstanding] = useState(false);
+  const [detectFailed, setDetectFailed] = useState(false); // then "auto" falls back to the browser's voice typing
+  const alive = useRef(true);
+  const recRef = useRef<Listening | null>(null);
+  const userId = useAuth().user?.id;
+  const chosen = findLanguage(lang);
+  useEffect(() => {
+    setLang(window.localStorage.getItem(LANG_KEY) ?? "auto");
+    window.speechSynthesis?.getVoices(); // voices load in the background
+    alive.current = true;
+    return () => {
+      alive.current = false; // leaving the page: release the microphone and send nothing
+      recRef.current?.stop();
+      stopSpeaking();
+    };
+  }, []);
+  const pickLanguage = (value: string) => {
+    setLang(value);
+    window.localStorage.setItem(LANG_KEY, value);
+  };
   const [ctx, setCtx] = useState<{ memory: boolean; mode: string } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const recRef = useRef<InstanceType<SR> | null>(null);
   const toast = useToast();
 
   const loadList = useCallback(async () => {
@@ -53,7 +79,7 @@ function Assistant() {
 
   useEffect(() => {
     void loadList();
-    apiFetch<{ settings: { consentChatMemory: boolean }; ai: { effective: string } }>("/api/auth/me").then((m) => setCtx({ memory: m.settings.consentChatMemory, mode: m.ai.effective })).catch(() => {});
+    apiFetch<{ settings: { consentChatMemory: boolean; consentExternalAi: boolean }; ai: { effective: string } }>("/api/auth/me").then((m) => { setCtx({ memory: m.settings.consentChatMemory, mode: m.ai.effective }); setAiAllowed(m.settings.consentExternalAi); }).catch(() => {});
   }, [loadList]);
 
   const open = useCallback(async (id: string | null) => {
@@ -77,7 +103,7 @@ function Assistant() {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, sending]);
 
-  async function send(text = input) {
+  async function send(text = input, spoken = false, language = lang) {
     const message = text.trim();
     if (!message || sending) return;
     setInput("");
@@ -86,10 +112,13 @@ function Assistant() {
     const optimistic: ChatMessageDTO = { id: `tmp-${Date.now()}`, role: "user", content: message, createdAt: new Date().toISOString() };
     setMessages((m) => [...m, optimistic]);
     try {
-      const r = await apiFetch<{ conversationId: string; messages: ChatMessageDTO[] }>("/api/chat", { method: "POST", json: { conversationId: convId, message } });
+      const r = await apiFetch<{ conversationId: string; messages: ChatMessageDTO[] }>("/api/chat", { method: "POST", json: { conversationId: convId, message, language } });
       setConvId(r.conversationId);
       setMessages((m) => [...m.filter((x) => x.id !== optimistic.id), ...r.messages]);
       void loadList();
+      // asked by voice → answer by voice
+      const reply = r.messages.find((x) => x.role === "assistant");
+      if (spoken && reply) speak(reply);
     } catch (e) {
       setMessages((m) => m.filter((x) => x.id !== optimistic.id));
       setError({ text: e instanceof ApiClientError ? e.message : "Something went wrong.", retry: message });
@@ -114,39 +143,72 @@ function Assistant() {
     }
   }
 
-  function toggleMic() {
-    const W = window as unknown as { SpeechRecognition?: SR; webkitSpeechRecognition?: SR };
-    const Rec = W.SpeechRecognition ?? W.webkitSpeechRecognition;
-    if (!Rec) return toast("Voice input isn't supported in this browser.", "err");
-    if (listening) {
-      recRef.current?.stop();
-      return;
-    }
-    const r = new Rec();
-    r.lang = "en-IN";
-    r.interimResults = false;
-    r.onresult = (e) => setInput((p) => (p ? p + " " : "") + e.results[0][0].transcript);
-    r.onend = () => setListening(false);
-    r.onerror = () => {
-      setListening(false);
-      toast("Couldn't hear that. Check microphone permission.", "err");
-    };
-    recRef.current = r;
+  /** Records, lets SanoAI AI work out the language and the words, then sends them. */
+  async function listenAndDetect() {
     setListening(true);
-    r.start();
+    try {
+      recRef.current = await recordClip(async (wav) => {
+        if (!alive.current) return;
+        setListening(false);
+        if (!wav) return toast("I didn't hear anything. Tap the microphone and try again.", "err");
+        setUnderstanding(true);
+        try {
+          const heard = await transcribeSpeech(userId!, wav);
+          if (!heard.text) return toast("I didn't catch any words. Please try again.", "err");
+          setInput(heard.text);
+          await send(heard.text, true, chosen?.name ?? findLanguage(heard.language)?.name ?? lang);
+        } catch (e) {
+          setDetectFailed(true);
+          toast((e as Error).message, "err");
+        } finally {
+          setUnderstanding(false);
+        }
+      });
+    } catch {
+      setListening(false);
+      toast("Allow microphone access for this site, then try again.", "err");
+    }
+  }
+
+  function toggleMic() {
+    if (listening) return recRef.current?.stop();
+    stopSpeaking();
+    setSpeaking(null);
+    // automatic detection (and languages the browser can't hear) use SanoAI AI; otherwise the browser listens
+    if (managedAiUrl() && aiAllowed && userId && canRecord() && (chosen ? !browserCanHear(chosen) : !detectFailed)) return void listenAndDetect();
+    if (!canListen()) return toast("Voice typing isn't supported in this browser. Try Chrome or Edge.", "err");
+    if (chosen && !browserCanHear(chosen)) return toast(`To speak ${chosen.native}, switch on SanoAI AI in Settings. You can also type.`, "err");
+    // speech recognition needs one language: the chosen one, otherwise the device's, otherwise English
+    const code = chosen?.code ?? LANGUAGES.find((l) => l.code.split("-")[0] === navigator.language.split("-")[0])?.code ?? ENGLISH.code;
+    if (!chosen) toast(`Listening in ${findLanguage(code)?.native}. To speak another language, choose it above the box.`);
+    let heard = "";
+    setListening(true);
+    recRef.current = listen(code, {
+      onText: (text) => {
+        heard = text;
+        setInput(text);
+      },
+      onError: (message) => toast(message, "err"),
+      onEnd: () => {
+        if (!alive.current) return;
+        setListening(false);
+        if (heard.trim()) void send(heard, true);
+      },
+    });
   }
 
   function speak(m: ChatMessageDTO) {
-    if (!("speechSynthesis" in window)) return toast("Read-aloud isn't supported in this browser.", "err");
     if (speaking === m.id) {
-      window.speechSynthesis.cancel();
+      stopSpeaking();
       return setSpeaking(null);
     }
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(m.content.replace(/[#*_>`[\]]/g, "").replace(/\(\/[^)]*\)/g, ""));
-    u.onend = () => setSpeaking(null);
+    const language = detectByScript(m.content) ?? chosen ?? ENGLISH;
     setSpeaking(m.id);
-    window.speechSynthesis.speak(u);
+    const problem = speakText(m.content, language, () => setSpeaking(null));
+    if (problem) {
+      setSpeaking(null);
+      toast(problem, "err");
+    }
   }
 
   const empty = messages.length === 0;
@@ -237,6 +299,16 @@ function Assistant() {
 
         <div className="border-t border-navy-100 bg-white px-4 py-3 sm:px-6">
           <div className="mx-auto max-w-3xl">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <label htmlFor="chat-lang" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-navy-600">
+                <Languages className="h-4 w-4 text-sano-600" /> Language
+              </label>
+              <select id="chat-lang" value={lang} onChange={(e) => pickLanguage(e.target.value)} className="h-9 rounded-xl border border-navy-100 bg-white px-3 text-[13.5px] text-navy-800 outline-none focus:border-sano-400">
+                <option value="auto">Auto-detect</option>
+                {LANGUAGES.map((l) => <option key={l.name} value={l.name}>{l.native}{l.native !== l.name ? ` — ${l.name}` : ""}</option>)}
+              </select>
+              <span className="text-[12px] text-navy-400">{listening ? "Listening… speak now, then pause" : understanding ? "Working out your language…" : chosen ? "Tap the microphone to speak" : aiAllowed && managedAiUrl() && !detectFailed ? "Tap the microphone and speak any language" : "To speak your language, choose it here"}</span>
+            </div>
             <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-end gap-2 rounded-2xl border border-navy-100 bg-white p-2 shadow-soft focus-within:border-sano-400 focus-within:ring-4 focus-within:ring-sano-200/50">
               <input ref={fileRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
               <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="Upload a medical document" title="Upload a document to your records" className="rounded-xl p-2.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-700 disabled:opacity-50">
@@ -248,11 +320,12 @@ function Assistant() {
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
                 rows={1}
                 maxLength={2000}
-                placeholder="Ask about a condition, a test, or your own records…"
+                placeholder={chosen && chosen.name !== "English" ? chosen.placeholder : "Type or speak in your language…"}
+                dir="auto"
                 aria-label="Message"
                 className="max-h-36 min-h-[44px] flex-1 resize-none bg-transparent px-2 py-2.5 text-[14.5px] text-navy-900 outline-none placeholder:text-navy-300"
               />
-              <button type="button" onClick={toggleMic} aria-label={listening ? "Stop voice input" : "Start voice input"} className={`rounded-xl p-2.5 transition ${listening ? "bg-rose-50 text-rose-600" : "text-navy-400 hover:bg-navy-50 hover:text-navy-700"}`}>
+              <button type="button" onClick={toggleMic} disabled={understanding} aria-label={listening ? "Stop voice input" : "Start voice input"} className={`rounded-xl p-2.5 transition ${listening ? "bg-rose-600 text-white shadow-lift" : "bg-sano-50 text-sano-700 hover:bg-sano-100"}`}>
                 {listening ? <Square className="h-5 w-5 animate-pulse" /> : <Mic className="h-5 w-5" />}
               </button>
               <Button type="submit" disabled={!input.trim() || sending} aria-label="Send message" className="!h-11 !w-11 !rounded-xl !p-0"><Send className="h-[18px] w-[18px]" /></Button>
@@ -271,7 +344,7 @@ function Message({ m, onFollow, onSpeak, speaking }: { m: ChatMessageDTO; onFoll
   if (m.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-navy-900 px-4 py-3 text-[14.5px] leading-relaxed text-white shadow-soft">{m.content}</div>
+        <div dir="auto" className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-navy-900 px-4 py-3 text-[14.5px] leading-relaxed text-white shadow-soft">{m.content}</div>
       </div>
     );
   }
@@ -286,7 +359,7 @@ function Message({ m, onFollow, onSpeak, speaking }: { m: ChatMessageDTO; onFoll
             {meta.safety.level === "emergency" ? "Call 112 now." : "Please contact a clinician or urgent-care service today."}
           </Callout>
         )}
-        <div className="rounded-2xl rounded-tl-md bg-white px-5 py-4 shadow-soft">
+        <div dir="auto" className="rounded-2xl rounded-tl-md bg-white px-5 py-4 shadow-soft">
           <Markdown text={m.content} onCite={(n) => setHi(n)} />
           {meta?.modules && meta.modules.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2 border-t border-navy-100 pt-3">

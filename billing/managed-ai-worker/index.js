@@ -26,7 +26,7 @@ const MAX_BODY = 8_000_000; // characters; room for a scanned page image
 
 const PROVIDERS = {
   anthropic: { key: "ANTHROPIC_API_KEY", images: true, claude: true },
-  gemini: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: "GEMINI_API_KEY", model: "gemini-3-flash-preview", images: true, extra: { reasoning_effort: "low" } },
+  gemini: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", key: "GEMINI_API_KEY", model: "gemini-3-flash-preview", images: true, audio: true, extra: { reasoning_effort: "low" } },
   openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", key: "OPENROUTER_API_KEY", model: "nvidia/nemotron-3-ultra-550b-a55b:free" },
   nvidia: { url: "https://integrate.api.nvidia.com/v1/chat/completions", key: "NVIDIA_API_KEY", model: "nvidia/nemotron-3.5-lightning-30b-a3b" },
   deepseek: { url: "https://api.deepseek.com/v1/chat/completions", key: "DEEPSEEK_API_KEY", model: "deepseek-chat" },
@@ -105,6 +105,7 @@ function cleanRequest(input) {
       for (const part of m.content) {
         if (part?.type === "text" && typeof part.text === "string") parts.push({ type: "text", text: part.text });
         else if (part?.type === "image_url" && String(part.image_url?.url).startsWith("data:image/")) parts.push({ type: "image_url", image_url: { url: part.image_url.url } });
+        else if (part?.type === "input_audio" && part.input_audio?.format === "wav" && typeof part.input_audio.data === "string") parts.push({ type: "input_audio", input_audio: { data: part.input_audio.data, format: "wav" } });
         else return null; // no remote URLs or other attachment types
       }
       messages.push({ role: m.role, content: parts });
@@ -171,12 +172,13 @@ async function askClaude(env, body) {
 
 async function askProviders(env, body) {
   const hasImage = body.messages.some((m) => Array.isArray(m.content) && m.content.some((p) => p.type === "image_url"));
+  const hasAudio = body.messages.some((m) => Array.isArray(m.content) && m.content.some((p) => p.type === "input_audio"));
   const order = (env.PROVIDER_ORDER || "anthropic,gemini,openrouter,nvidia,deepseek").split(",").map((s) => s.trim());
   const maxTokens = Number(env.MAX_TOKENS) || 8192;
   let busy = false;
   for (const id of order) {
     const p = PROVIDERS[id];
-    if (!p || !env[p.key] || (hasImage && !p.images)) continue;
+    if (!p || !env[p.key] || (hasImage && !p.images) || (hasAudio && !p.audio)) continue;
     try {
       if (p.claude) {
         const text = await askClaude(env, body);

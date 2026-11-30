@@ -9,11 +9,11 @@ import { addMessage, createConversation, getConversation, listConversations, lis
 
 export const GET = authed(async (_req, { user }) => ({ conversations: (await listConversations(user.id)) }));
 
-const Body = z.object({ conversationId: z.string().max(60).nullable().optional(), message: z.string().trim().min(1, "Type a message").max(2000, "Please keep messages under 2,000 characters") });
+const Body = z.object({ language: z.string().max(30).optional(), conversationId: z.string().max(60).nullable().optional(), message: z.string().trim().min(1, "Type a message").max(2000, "Please keep messages under 2,000 characters") });
 
 export const POST = authed(async (req, { user }) => {
   if (!rateLimit(`chat:${user.id}`, 30, 60_000)) throw new ApiError(429, "You're sending messages quickly — please wait a moment.");
-  const { conversationId, message } = await parseBody(req, Body);
+  const { conversationId, message, language } = await parseBody(req, Body);
   let convId = conversationId ?? null;
   if (convId && !(await getConversation(user.id, convId))) throw new ApiError(404, "Conversation not found.");
   if (!convId) {
@@ -39,7 +39,7 @@ export const POST = authed(async (req, { user }) => {
     docs: ctx.docs,
     profile: useRecords ? ctx.profile : undefined,
     useRecords,
-    language: ctx.settings.language,
+    language: language ?? ctx.settings.language, // "auto" follows whatever the user writes or says
     readingLevel: ctx.settings.readingLevel,
     diary: useRecords ? ctx.diary : null,
   });

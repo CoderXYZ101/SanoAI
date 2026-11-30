@@ -5,6 +5,7 @@ import type { SourceRef, AiMeta, ChatCitation, ChatMessageDTO, DocumentDTO, Heal
 import { LlmChatSchema } from "../types";
 import type { HealthProfile } from "@/lib/repo";
 import { triage } from "../safety";
+import { replyLanguage } from "@/lib/languages";
 import { demoMeta, runStructured } from "../structured";
 import { formatDate } from "./dates";
 import { assessUncertaintyRules } from "./uncertainty";
@@ -123,13 +124,15 @@ export interface ChatInput {
 export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta: Meta }> {
   const { message } = inp;
   const tri = triage(message);
+  const lang = replyLanguage(inp.language, message);
+  const foreign = lang !== null && lang.name !== "English" ? lang : null;
   const modules = MODULES.filter((m) => m.re.test(message)).slice(0, 3).map((m) => ({ href: m.href, label: m.label }));
   const hasRecords = inp.useRecords && inp.events.length > 0;
 
   // Emergency: deterministic response only, never model-generated.
   if (tri.level === "emergency") {
     return {
-      content: `### Please seek urgent help now\n\n${tri.message}\n\nI am an information tool and cannot assess an emergency. Once you are safe, I can help you understand your health information.`,
+      content: `${foreign ? `### ${foreign.heading}\n\n${foreign.emergency}\n\n` : ""}### Please seek urgent help now\n\n${tri.message}\n\nI am an information tool and cannot assess an emergency. Once you are safe, I can help you understand your health information.`,
       meta: { ai: { mode: "rules", provider: "SanoAI safety layer" }, safety: { level: "emergency", message: tri.message }, citations: [], followUps: [], modules: [], usedRecords: false },
     };
   }
@@ -162,12 +165,13 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
   const passages = hits.map((h) => ({ topic: h.entry.title, sourceNumbers: byEntry.get(h.entry.id), summary: h.entry.summary, facts: h.entry.facts.map((f) => `[${f.status}] ${f.text}`), causes: h.entry.causes, redFlags: h.entry.redFlags, whenToSeek: h.entry.whenToSeek }));
   const brief = hasRecords ? recordBrief(inp.events, inp.profile, inp.docs) : "";
   // Economy mode: only a short "what is X" question that the cited library clearly covers is answered without AI.
-  const strong = hits.length > 0 && hits[0].score >= 9 && DEFINITION_Q.test(message) && inp.language === "English" && !RECORD_Q.test(message) && message.split(/\s+/).length <= 8;
+  const strong = hits.length > 0 && hits[0].score >= 9 && DEFINITION_Q.test(message) && !foreign && !RECORD_Q.test(message) && message.split(/\s+/).length <= 8;
   const r = strong
     ? ({ ok: false, meta: { mode: "rules", provider: "SanoAI cited library (economy mode — no AI tokens used)" } } as const)
     : await runStructured({
     userId: inp.userId,
-    language: inp.language,
+    // the engine answers in English, passes the safety filter, then translates (see structured.ts)
+    language: foreign ? foreign.native : "English",
     module: "medical-chatbot",
     schemaName: "chat_answer",
     schema: LlmChatSchema as z.ZodType<z.infer<typeof LlmChatSchema>>,
@@ -197,7 +201,8 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
     if (r.data.known.length || r.data.unsure.length || r.data.missing.length) unsureBlock = { known: r.data.known, unsure: r.data.unsure, missing: r.data.missing };
     const used = new Set([...content.matchAll(/\[(\d+)\]/g)].map((m) => +m[1]));
     usedCitations = used.size ? citations.filter((c) => used.has(c.n)) : citations;
-    if (!/not a (doctor|diagnosis)|clinician|doctor/i.test(content)) content += "\n\n_SanoAI shares general health information, not a diagnosis. Please discuss concerns with a clinician._";
+    if (foreign) content += `\n\n_${foreign.disclaimer}_`;
+    else if (!/not a (doctor|diagnosis)|clinician|doctor/i.test(content)) content += "\n\n_SanoAI shares general health information, not a diagnosis. Please discuss concerns with a clinician._";
   } else {
     ai = r.meta;
     fups = followUps(hits, hasRecords, message);
@@ -212,7 +217,8 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
     if (inp.useRecords && !hasRecords && RECORD_Q.test(message)) content += "\n\n_You haven't uploaded any records yet — add some in [My Medical Records](/records) and I can answer questions about them._";
   }
 
-  if (tri.level === "urgent") content = `> **${tri.message}**\n\n${content}`;
+  if (foreign && foreign.englishOnly && !r.ok) content = `> ${foreign.englishOnly}\n\n${content}`;
+  if (tri.level === "urgent") content = `> **${foreign ? `${foreign.urgent} / ` : ""}${tri.message}**\n\n${content}`;
   return {
     content,
     meta: { ai, citations: usedCitations, followUps: fups, safety: tri.level === "urgent" ? { level: "urgent", message: tri.message } : null, uncertainty: unsureBlock, modules, usedRecords: hasRecords && recordLines.length > 0 },

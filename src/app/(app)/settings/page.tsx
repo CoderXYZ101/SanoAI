@@ -7,6 +7,7 @@ import { Badge, Button, Callout, Card, ErrorState, Field, LoadingBlock, Modal, P
 import AiKeysCard from "@/components/AiKeysCard";
 import { AiOptions } from "@/components/AiChoice";
 import { managedAiUrl } from "@/lib/aiKeys";
+import { LANGUAGES } from "@/lib/languages";
 import { deleteCurrentAccount, useAuth } from "@/lib/auth";
 import { apiFetch, downloadFile, useApi } from "@/lib/client";
 
@@ -15,7 +16,7 @@ interface Ai { provider: { id: string; label: string; model: string | null; conf
 interface Status { ai: { provider: string; label: string; model: string | null; configured: boolean; consent: boolean; effective: string; reason: string }; integrations: Record<string, { configured: boolean; implemented: boolean; note: string }>; security: { secretsConfigured: boolean; note: string } }
 interface Audit { entries: { id: string; module: string; provider: string; mode: string; sentToExternalService: boolean; consentGiven: boolean; payloadKB: number; outcome: string; detail: string | null; at: string }[] }
 
-const LANGS = ["English", "हिन्दी", "বাংলা", "తెలుగు", "मराठी", "தமிழ்", "ગુજરાતી", "ಕನ್ನಡ", "മലയാളം", "ਪੰਜਾਬੀ", "ଓଡ଼ିଆ", "অসমীয়া", "اردو"];
+const LANGS = LANGUAGES.map((l) => l.native);
 
 export default function SettingsPage() {
   const s = useApi<{ settings: Settings; ai: Ai }>("/api/settings");

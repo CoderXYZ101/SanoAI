@@ -9,6 +9,7 @@ import type { HealthProfile } from "@/lib/repo";
 import { formatDate } from "./dates";
 import { computeSignals, latestByKey } from "./signals";
 import { demoMeta, runStructured } from "../structured";
+import { replyLanguage } from "@/lib/languages";
 
 /**
  * Medical Uncertainty Engine.
@@ -144,7 +145,8 @@ export async function assessUncertainty(userId: string, question: string, events
 
   const r = await runStructured({
     userId,
-    language,
+    // a question typed in an Indian script is answered in that language, whatever the setting
+    language: replyLanguage(language, question)?.native ?? "English",
     module: "uncertainty-engine",
     schemaName: "uncertainty_assessment",
     schema: LlmUncertaintySchema as z.ZodType<z.infer<typeof LlmUncertaintySchema>>,

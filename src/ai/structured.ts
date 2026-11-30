@@ -147,7 +147,18 @@ const LANGUAGES: Record<string, { name: string; script: RegExp }> = {
   "ਪੰਜਾਬੀ": { name: "Punjabi (Gurmukhi script)", script: /[਀-੿]/u },
   "ଓଡ଼ିଆ": { name: "Odia", script: /[଀-୿]/u },
   "অসমীয়া": { name: "Assamese", script: /[ঀ-৿]/u },
-  "اردو": { name: "Urdu", script: /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/u },
+  "اردو": { name: "Urdu", script: /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/u },
+  "नेपाली": { name: "Nepali", script: /[\u0900-\u097F]/u },
+  "मैथिली": { name: "Maithili", script: /[\u0900-\u097F]/u },
+  "कोंकणी": { name: "Konkani", script: /[\u0900-\u097F]/u },
+  "डोगरी": { name: "Dogri", script: /[\u0900-\u097F]/u },
+  "बर'": { name: "Bodo", script: /[\u0900-\u097F]/u },
+  "संस्कृतम्": { name: "Sanskrit", script: /[\u0900-\u097F]/u },
+  "کٲشُر": { name: "Kashmiri", script: /[\u0600-\u06FF\u0750-\u077F]/u },
+  "سنڌي": { name: "Sindhi", script: /[\u0600-\u06FF\u0750-\u077F]/u },
+  "ꯃꯩꯇꯩꯂꯣꯟ": { name: "Manipuri", script: /[\uABC0-\uABFF\u0980-\u09FF]/u },
+  "ᱥᱟᱱᱛᱟᱲᱤ": { name: "Santali", script: /[\u1C50-\u1C7F]/u },
+  "Hinglish": { name: "Hinglish (Hindi written in English letters, never in Devanagari)", script: /\p{Script=Latin}/u },
 };
 
 /**
