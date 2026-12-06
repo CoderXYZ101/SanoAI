@@ -127,7 +127,7 @@ export const DRUGS: DrugDef[] = [
   },
   {
     generic: "ferrous sulfate",
-    brands: ["feosol", "fefol", "ferrograd"],
+    brands: ["ferrous sulphate", "feosol", "fefol", "ferrograd"],
     drugClass: "iron supplement",
     rx: false,
     usedFor: "Iron supplement used when a clinician has identified low iron.",
