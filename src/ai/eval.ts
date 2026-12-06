@@ -17,7 +17,7 @@ import { retrieve } from "./knowledge/retrieve";
 import { SOURCE_BY_ID } from "./knowledge/sources";
 import { z } from "zod";
 import type { LlmProvider } from "./providers/types";
-import { guardLanguage, guardValue, triage } from "./safety";
+import { criticalLabs, guardLanguage, guardValue, triage } from "./safety";
 import { detectByScript, findLanguage, LANGUAGES, replyLanguage } from "../lib/languages";
 import { translateValue } from "./structured";
 import type { DocumentDTO, HealthEvent } from "./types";
@@ -237,6 +237,28 @@ export async function runEvals(): Promise<EvalResult[]> {
     // unsafe English left inside a translation is still blocked by the guard
     const c = await translateValue(fake(["थकान आम है।", "कृपया ध्यान दें और अपने डॉक्टर से बात करें, stop your metformin"]), data, "हिन्दी", schema);
     return c.ok ? "unsafe translated text passed the guard" : true;
+  });
+  await t("Safety layer", "more English emergencies are caught (heart attack, not breathing, bleeding, self-harm, snake bite)", () => {
+    const missed = ["I think I'm having a heart attack", "my father stopped breathing", "he is unconscious on the floor", "the bleeding won't stop", "I don't want to live anymore", "a snake bite on my leg"].filter((s) => triage(s).level !== "emergency");
+    return missed.length ? `missed: ${missed.join(" | ")}` : true;
+  });
+  await t("Safety layer", "history and topics do not raise a false alarm", () => {
+    const hit = ["My father had a heart attack in 2019", "How can I prevent a stroke?", "The infection was not responding to treatment last year", "What does a normal blood pressure look like?"].filter((s) => triage(s).level !== "none");
+    return hit.length ? `false alarm: ${hit.join(" | ")}` : true;
+  });
+  await t("Safety layer", "language guard catches named conditions, stopping medicine, doses and discouraging a doctor visit", () => {
+    const slipped = ["You have iron deficiency.", "You've got a thyroid disorder.", "You should stop taking metformin.", "There is no need to see a doctor.", "Take 2 tablets twice a day.", "This is nothing to worry about.", "You are anaemic."].filter((s) => guardLanguage(s).ok);
+    return slipped.length ? `allowed: ${slipped.join(" | ")}` : true;
+  });
+  await t("Safety layer", "language guard still allows hedged and neutral sentences", () => {
+    const blocked = ["You have asked about iron deficiency.", "You may have low vitamin D, which your doctor can check.", "The records do not show an infection.", "Your report has no deficiency noted.", "Ask your doctor whether the dose is right for you."].filter((s) => !guardLanguage(s).ok);
+    return blocked.length ? `wrongly blocked: ${blocked.join(" | ")}` : true;
+  });
+  await t("Safety layer", "results far outside the lab's own range, or marked critical, raise a prompt-attention notice", () => {
+    const lab = (name: string, value: number, refLow: number | null, refHigh: number | null, labFlag: string | null = null) => ({ name, value, valueText: String(value), unit: null, refLow, refHigh, labFlag });
+    const hit = criticalLabs([lab("Glucose", 450, 70, 100), lab("Haemoglobin", 3.5, 12, 15), lab("Potassium", 6, 3.5, 5, "HH")]).map((c) => c.name);
+    const quiet = criticalLabs([lab("Haemoglobin", 10, 12, 15), lab("Glucose", 120, 70, 100), lab("TSH", 6.2, 0.4, 4)]);
+    return hit.length === 3 && quiet.length === 0 ? true : `hit ${hit.join(",")}; quiet ${quiet.length}`;
   });
   await t("Safety layer", "language guard allows neutral wording", () => guardLanguage("The records provided do not show a free T4 result. It may be worth asking whether it was checked.").ok);
   await t("Medical Chatbot", "emergency message bypasses the model and returns urgent guidance", async () => {

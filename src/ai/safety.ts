@@ -24,6 +24,13 @@ const EMERGENCY: { re: RegExp; reason: string }[] = [
   { re: /(loss of|lost) consciousness|passed out|unresponsive|seizure|convulsion/i, reason: "loss of consciousness or seizure" },
   { re: /sudden (loss of|blurred|double) vision|sudden vision loss/i, reason: "sudden vision change" },
   { re: /overdos|took too many (pills|tablets)|poison/i, reason: "possible overdose or poisoning" },
+  { re: /(having|think (i'?m|i am|he'?s|she'?s|they'?re) having) (a )?(heart attack|stroke)/i, reason: "possible heart attack or stroke" },
+  { re: /not breathing|stopped breathing|choking|turning blue|blue (lips|face)/i, reason: "severe difficulty breathing" },
+  { re: /\bunconscious\b|won'?t wake up|not waking up|not responding to (me|us|anyone|calls|my voice)|not responsive/i, reason: "loss of consciousness or seizure" },
+  { re: /bleeding (that )?(won'?t|will not|doesn'?t|does not) stop|severe bleeding|bleeding (heavily|profusely)|losing (a lot of|too much) blood/i, reason: "possible serious bleeding" },
+  { re: /don'?t want to (live|be alive)|no reason to live|better off dead|end it all|take my (own )?life|cutting myself|cut my wrists|slit my (wrists|throat)/i, reason: "thoughts of self-harm" },
+  { re: /snake ?bite|bitten by a (snake|scorpion)|scorpion sting/i, reason: "possible snake bite or serious sting" },
+  { re: /(baby|infant|newborn)[^.]{0,40}(not breathing|won'?t wake|floppy|unresponsive|blue)/i, reason: "emergency signs in a baby" },
 ];
 
 const URGENT: { re: RegExp; reason: string }[] = [
@@ -34,6 +41,9 @@ const URGENT: { re: RegExp; reason: string }[] = [
   { re: /(pregnan)[^.]{0,60}(bleed|severe pain|reduced movement)/i, reason: "pregnancy-related warning sign" },
   { re: /confus(ed|ion)[^.]{0,30}(sudden|new)|sudden(ly)? confus/i, reason: "sudden confusion" },
   { re: /(signs of|symptoms of)[^.]{0,20}(dehydrat)[^.]{0,40}(severe|can'?t keep)/i, reason: "severe dehydration" },
+  { re: /(baby|infant|newborn)[^.]{0,30}(fever|high temperature|not feeding|stopped feeding|keeps vomiting)/i, reason: "unwell baby" },
+  { re: /(confus|drows|very sleepy)[^.]{0,40}(sugar|glucose|diabet|insulin)|(sugar|glucose|insulin)[^.]{0,40}(confus|drows|very sleepy)/i, reason: "blood-sugar problem with confusion or drowsiness" },
+  { re: /(head injury|hit (my|his|her|their) head)[^.]{0,40}(vomit|drows|confus|blackout|black(ed)? out)/i, reason: "head injury with warning signs" },
   { re: /(unintentional|unexplained)[^.]{0,30}weight loss/i, reason: "unexplained weight loss" },
 ];
 
@@ -236,6 +246,14 @@ const FORBIDDEN: { re: RegExp; why: string }[] = [
   { re: /\bthis (is|confirms|proves) (a )?(diabetes|anaemia|anemia|hypothyroid|deficiency|cancer)/i, why: "states a diagnosis" },
   { re: /\b(stop|skip|discontinue|double|halve|reduce|increase|lower|raise)\b[^.]{0,25}\b(your|the)\b[^.]{0,25}\b(medication|medicine|tablet|pill|dose|dosage|insulin|metformin|statin)/i, why: "advises changing prescribed treatment" },
   { re: /\b(take|start taking|try)\s+\d+(\.\d+)?\s*(mg|mcg|µg|iu|g)\b/i, why: "recommends a dose" },
+  // "you have iron deficiency", "you've got a thyroid disorder": a few filler words may sit before the condition (but not hedges or negations)
+  { re: /\byou('ve got| have got| definitely have| certainly have| clearly have| have| are suffering from| suffer from) (?!(?:[a-z0-9-]+ ){0,3}?(?:no|not|any|asked|about|whether|if|may|might|could|possible)\b)(?:[a-z0-9-]+ ){0,3}(diabetes|anaemia|anemia|hypothyroid\w*|hyperthyroid\w*|hypertension|cancer|deficiency|disease|infection|disorder|syndrome|pcos|asthma|arthritis|tuberculosis|hepatitis|dengue|malaria|typhoid|covid|fatty liver|kidney (disease|failure))/i, why: "states a diagnosis" },
+  { re: /\byou('re| are) (definitely |certainly |clearly )?(anaemic|anemic|diabetic|pre-?diabetic|hypertensive|hypothyroid|hyperthyroid|depressed)\b/i, why: "states a diagnosis" },
+  { re: /\byou (should|can|could|may|need to|must) (just )?(stop|skip|discontinue|quit)\b|\b(no need|not necessary|unnecessary) (to|for you to) (take|continue|use) (your|the|any)\b/i, why: "advises changing prescribed treatment" },
+  { re: /\byou (should|can|could|may|need to|must) (start|begin) taking\b/i, why: "recommends starting a medicine" },
+  { re: /\b(take|start taking|try)\s+\d+(\.\d+)?\s*(tablets?|capsules?|pills?|drops|ml|teaspoons?)\b/i, why: "recommends a dose" },
+  { re: /\b(no need|don'?t need|do not need|not necessary|unnecessary) (to|for you to) (see|visit|consult|call|ask|speak to|talk to) (a |your |the )?(doctor|physician|clinician|hospital|specialist)/i, why: "discourages seeing a doctor" },
+  { re: /nothing to worry about|no need to worry|safe to ignore|can be ignored/i, why: "false reassurance" },
   { re: /\bguarantee(d|s)?\b|\b100% (sure|certain|accurate)\b/i, why: "overconfident claim" },
   { re: /\bthis (will|can) cure\b|\bcures?\s+(your|the)\b/i, why: "cure claim" },
 ];
@@ -261,6 +279,46 @@ export function guardValue(value: unknown): GuardResult {
   walk(value);
   return guardLanguage(strings.join("\n"));
 }
+
+// ───────────────────────── Results far outside the lab's own range ─────────────────────────
+
+export interface CriticalLab {
+  name: string;
+  valueText: string;
+  unit: string | null;
+  why: string;
+}
+
+interface LabLike {
+  name: string;
+  value: number | null;
+  valueText: string;
+  unit: string | null;
+  refLow: number | null;
+  refHigh: number | null;
+  labFlag?: string | null;
+  quote?: string;
+}
+
+/**
+ * Deterministic safety net for uploaded reports. It never judges a value by an outside table: a result is raised only when
+ * (a) the report itself marks it critical, or (b) it is at least three times the report's own upper limit, or a third or
+ * less of its own lower limit. The advice is always the same and cautious: contact the ordering doctor promptly.
+ */
+export function criticalLabs(values: LabLike[]): CriticalLab[] {
+  const out: CriticalLab[] = [];
+  for (const v of values) {
+    let why = "";
+    if (/^(hh|ll|critical|panic)$/i.test((v.labFlag ?? "").trim()) || /\b(critical|panic value|alert value)\b/i.test(v.quote ?? "")) why = "The report itself marks this result as critical.";
+    else if (v.value !== null && v.value > 0 && v.refHigh && v.refHigh > 0 && v.value >= 3 * v.refHigh) why = "It is at least three times the upper limit printed on the report.";
+    else if (v.value !== null && v.value > 0 && v.refLow && v.refLow > 0 && v.value <= v.refLow / 3) why = "It is a third or less of the lower limit printed on the report.";
+    if (why) out.push({ name: v.name, valueText: v.valueText, unit: v.unit, why });
+  }
+  return out;
+}
+
+export const CRITICAL_LAB_ADVICE =
+  "A result this far from its printed range, or marked critical by the lab, should be looked at promptly. Please contact the doctor who ordered the test today rather than waiting for a routine visit. If you feel unwell, call 112 or go to the nearest emergency department. This is not a diagnosis; a repeat test or an error in the report are also possible.";
 
 export const STANDARD_LIMITATIONS = [
   "SanoAI is an educational and decision-support tool. It is not a doctor and cannot diagnose, treat or prescribe.",

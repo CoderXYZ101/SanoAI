@@ -124,7 +124,8 @@ service cloud.firestore {
       allow get: if resource.data.revoked == false && resource.data.expires_ms > request.time.toMillis();
       allow list: if owns();
       allow create: if ownsNew();
-      allow update, delete: if owns();
+      allow update: if owns() && ownsNew();
+      allow delete: if owns();
     }
 
     // ── everything else: strictly owner-only ──

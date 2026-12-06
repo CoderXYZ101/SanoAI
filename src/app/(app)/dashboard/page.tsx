@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { DocumentDTO, HealthEvent } from "@/ai/types";
 import { formatDate } from "@/ai/engines/dates";
+import { CRITICAL_LAB_ADVICE, type CriticalLab } from "@/ai/safety";
 import { CATEGORY_META } from "@/components/common";
 import RangeBar, { type Reading } from "@/components/RangeBar";
-import { Button, Card, ErrorState, LoadingBlock, SectionTitle, useToast } from "@/components/ui";
+import { Button, Callout, Card, ErrorState, LoadingBlock, SectionTitle, useToast } from "@/components/ui";
 import { apiFetch, useApi } from "@/lib/client";
 
 interface Overview {
@@ -16,6 +17,7 @@ interface Overview {
   documents: DocumentDTO[];
   totalDocuments: number;
   attention: Reading[];
+  urgentResults?: CriticalLab[];
   timelinePreview: HealthEvent[];
   questions: { id: string; title: string; why: string }[];
 }
@@ -122,6 +124,14 @@ export default function HomePage() {
         </Card>
       ) : (
         <>
+          {data.urgentResults && data.urgentResults.length > 0 && (
+            <Callout tone="alert" title="Some results need prompt attention">
+              <ul className="mb-2 list-disc pl-5">
+                {data.urgentResults.slice(0, 5).map((r) => <li key={r.name}><strong>{r.name}: {r.valueText}{r.unit ? ` ${r.unit}` : ""}</strong>. {r.why}</li>)}
+              </ul>
+              {CRITICAL_LAB_ADVICE}
+            </Callout>
+          )}
           <section aria-label="Your numbers" className="grid grid-cols-3 gap-3">
             {[
               { v: stats.documents, l: "Reports read", href: "/records", c: "text-navy-900" },

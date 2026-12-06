@@ -14,7 +14,7 @@ cp .env.example .env.local        # Firebase web config, or use emulators
 npm run emulators                 # terminal 1 (Auth + Firestore)
 NEXT_PUBLIC_USE_EMULATORS=true NEXT_PUBLIC_DEMO_BILLING=true npm run dev   # terminal 2
 ```
-Register, verify the email (with emulators, open the link printed in the emulator terminal), then **Load synthetic demo records**. `npm run eval` runs 71 offline checks of the AI engines; `npm run test:rules` and `npm run test:ai` check the security rules and the AI proxy against the running emulators.
+Register, verify the email (with emulators, open the link printed in the emulator terminal), then **Load synthetic demo records**. `npm run eval` runs 96 offline checks of the AI engines and safety layer; `npm run test:rules` and `npm run test:ai` check the security rules and the AI proxy against the running emulators.
 
 ## Features
 Medical Timeline reconstruction (source-linked, uncertain dates flagged) · Blind-Spot Detector · Uncertainty Engine · Cross-Specialty map (3D) · Counterfactual Simulator (educational) · Deficiency Finder · AI Health Assistant with citations, voice and safety triage · **Health Diary** with trends · **Secure doctor links** (expiring, revocable) · Doctor Brief · Real nearby pharmacies, hospitals and clinics (OpenStreetMap) · medicine and label tools · Free/Plus/Pro plans · AI transparency ledger · data export and account deletion · Google sign-in and email verification · UPI payment claims with an admin approval page.
@@ -25,3 +25,9 @@ Medical Timeline reconstruction (source-linked, uncertain dates flagged) · Blin
 - Deployed to Firebase Hosting with the AI relay on Cloudflare. Signed-in features and live AI answers on the deployed site still need a full manual check. The Razorpay webhook worker has not been run.
 - Find care and pharmacies use real OpenStreetMap places (no booking or stock data). The knowledge base is a short summary of public sources and needs clinical review before real use.
 - A previous server-based version lives in `../SanoAI-server-edition`.
+
+## Known limits (be upfront with judges)
+- Plan limits for documents, conversations and share links are enforced in the browser; only the AI allowance is enforced server-side (Cloudflare relay + Firestore rules). A technical user could bypass the others.
+- Emergency and warning phrases for Indian languages are broad but unreviewed by native speakers or clinicians; coverage is not complete for all 22 languages.
+- The "far outside the lab's own range" notice uses only the range printed on the report (3x the upper limit, a third of the lower limit, or a "critical" mark). It is a safety net, not clinical decision support, and misses values that are dangerous but close to the range.
+- The free AI providers can rate-limit; the app then falls back to the built-in rule engines and says so on screen.
