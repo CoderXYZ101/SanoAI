@@ -7,8 +7,8 @@ import { managedAiUrl } from "@/lib/aiKeys";
 import { getSettings, updateSettings } from "@/lib/repo";
 
 const OPTIONS = [
-  { ai: true, icon: Sparkles, title: "SanoAI AI", tag: "Recommended", body: "Clearer, AI-written answers. Your questions and record text are sent to a third-party AI service. No key needed." },
-  { ai: false, icon: Cpu, title: "Built-in rules", tag: "Private", body: "Answers come from SanoAI's own rule engines in your browser. Nothing is sent to an AI service." },
+  { ai: true, icon: Sparkles, title: "SanoAI AI", tag: "Clearer answers", body: "AI-written answers. Your questions and record text are sent to a third-party AI service (Google Gemini, OpenRouter or NVIDIA, whichever is available). Free tiers of these services may keep it and use it to improve their models. No key needed." },
+  { ai: false, icon: Cpu, title: "Built-in rules", tag: "Most private", body: "Answers come from SanoAI's own rule engines in your browser. Nothing is sent to an AI service." },
 ];
 
 /** The two ways SanoAI can answer. `value` is undefined until the user has chosen. */
@@ -27,7 +27,7 @@ export function AiOptions({ value, onChoose }: { value?: boolean; onChoose: (ai:
           </button>
         ))}
       </div>
-      <p className="text-[12px] leading-relaxed text-navy-400">AI services, especially free ones, may keep what is sent and use it to improve their models. Don&apos;t share anything you would not want stored.</p>
+      <p className="text-[12px] leading-relaxed text-navy-400">AI services, especially free ones, may keep what is sent and use it to improve their models. Don&apos;t share anything you would not want stored. To try SanoAI with AI switched on, use the fictional sample patient rather than your own records.</p>
     </div>
   );
 }

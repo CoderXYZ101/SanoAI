@@ -54,6 +54,8 @@ export function findDates(text: string): ParsedDate[] {
   }
   // 4) numeric d/m/y or m/d/y — ambiguity is surfaced, never resolved silently
   for (const m of text.matchAll(/\b(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})\b/g)) {
+    // "8.6-10.2" is a lab range, not 8 June 2010: a real date uses the same separator twice
+    if (m[3].length === 2 && text[m.index! + m[1].length] !== text[m.index! + m[1].length + m[2].length + 1]) continue;
     const a = +m[1];
     const b = +m[2];
     let y = +m[3];

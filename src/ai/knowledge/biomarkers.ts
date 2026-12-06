@@ -257,7 +257,7 @@ export const BIOMARKERS: BiomarkerDef[] = [
   {
     key: "hba1c",
     name: "HbA1c",
-    aliases: ["glycated haemoglobin", "glycated hemoglobin", "glycosylated haemoglobin", "hba1c", "hb a1c", "a1c"],
+    aliases: ["glycated haemoglobin", "glycated hemoglobin", "glycosylated haemoglobin", "glycosylated hemoglobin", "glycosylated hb", "glycated hb", "hba1c", "hb a1c", "a1c"],
     specialty: "Endocrinology",
     panel: false,
     what: "HbA1c reflects average blood sugar over roughly the previous 2–3 months.",

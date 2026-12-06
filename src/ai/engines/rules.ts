@@ -38,6 +38,23 @@ function normaliseForAlias(line: string): string {
 const KNOWN_UNITS = new Set(["fl", "%", "pg", "iu", "mmol", "meq", "u", "g", "mg", "ng", "ug", "mcg", "µg", "μg"]);
 const FLAG_WORDS = new Set(["l", "h", "low", "high", "normal", "abnormal", "critical", "hh", "ll", "ref", "range"]);
 
+/** Adds a reference range that was printed on the line after the value. Only a plain "low - high", "< x" or "> x" is accepted. */
+function withNextLineRange(v: LabValue, next: string): LabValue {
+  if (v.value === null) return v;
+  const zone = maskDates(next.replace(/^[A-Za-z .]+[:\-]\s*/, ""));
+  const range = /^\s*(\d+(?:[.,]\d+)?)\s*(?:-|–|—|to)\s*(\d+(?:[.,]\d+)?)/.exec(zone);
+  const lt = /^\s*(?:<|≤|less than|upto|up to)\s*=?\s*(\d+(?:[.,]\d+)?)/i.exec(zone);
+  const gt = /^\s*(?:>|≥|greater than|more than)\s*=?\s*(\d+(?:[.,]\d+)?)/i.exec(zone);
+  let refLow: number | null = null, refHigh: number | null = null, refText: string | null = null;
+  if (range) { refLow = num(range[1]); refHigh = num(range[2]); refText = `${range[1]} - ${range[2]}`; }
+  else if (lt) { refHigh = num(lt[1]); refText = `< ${lt[1]}`; }
+  else if (gt) { refLow = num(gt[1]); refText = `> ${gt[1]}`; }
+  else return v;
+  if (v.unit) refText += ` ${v.unit}`;
+  const flag: LabValue["flag"] = refLow != null && v.value < refLow ? "low" : refHigh != null && v.value > refHigh ? "high" : "normal";
+  return { ...v, refLow, refHigh, refText, flag };
+}
+
 export function parseLabLine(line: string): LabValue | null {
   const cleaned = line.replace(/[|\t]+/g, "  ");
   const norm = normaliseForAlias(cleaned);
@@ -64,6 +81,8 @@ export function parseLabLine(line: string): LabValue | null {
     rem = rem.replace(/^(level|levels|serum|total|result|results|value|fasting|calculated|direct|plasma|blood)\b[\s:.-]*/i, "");
     if (rem === before) break;
   }
+  // a scan can turn 0 into the letter O (or 1 into l): "1O.4" would otherwise be read as 1. Better no value than a wrong one.
+  if (/^([<>≤≥]=?)?\s*(\d+[OoIl][\d.,]|[Oo][.,]?\d)/.test(rem)) return null;
   const vm = /^([<>≤≥]=?)?\s*(\d+(?:[.,]\d+)?)/.exec(rem);
   if (!vm) return null;
   const value = num(vm[2]);
@@ -137,6 +156,7 @@ export const SYMPTOMS: Sym[] = [
   { key: "headache", label: "Headache", re: /\b(headaches?|migraines?)\b/i, specialty: "Neurology" },
   { key: "gi", label: "Digestive symptoms", re: /\b(bloating|diarrh(o)?ea|constipation|abdominal pain|stomach pain|nausea|vomiting|heartburn|acid reflux|indigestion)\b/i, specialty: "Gastroenterology" },
   { key: "weight", label: "Weight change", re: /\b(weight (loss|gain)|lost weight|gained weight)\b/i, specialty: "Endocrinology" },
+  { key: "cough", label: "Cough", re: /\bcough(ing)?\b/i, specialty: "General Medicine" },
   { key: "cold", label: "Cold intolerance", re: /\b(cold intolerance|feeling cold|always cold|intolerance to cold)\b/i, specialty: "Endocrinology" },
   { key: "hair", label: "Hair loss / thinning", re: /\bhair (loss|thinning|fall)\b/i, specialty: "General Medicine" },
   { key: "bone", label: "Bone / muscle / joint pain", re: /\b(bone pain|joint pain|muscle pain|muscle weakness|muscle cramps?|myalgia)\b/i, specialty: "General Medicine" },
@@ -305,7 +325,9 @@ export function extractWithRules(doc: RawDoc): RuleResult {
   const labs: { v: LabValue; lineDates: ParsedDate[] }[] = [];
   lines.forEach((l, i) => {
     if (/^(patient|name|age|sex|ref(erred)?|doctor|dr\.?)\b/i.test(l)) return;
-    const v = parseLabLine(l);
+    let v = parseLabLine(l);
+    // some reports print the range on the next line: "Reference interval: 12.0 - 15.5"
+    if (v && v.refText === null && lines[i + 1] && /^(reference|ref\b|normal|biological|expected)/i.test(lines[i + 1])) v = withNextLineRange(v, lines[i + 1]);
     if (v) {
       labs.push({ v, lineDates: findDates(l) });
       consumed.add(i);

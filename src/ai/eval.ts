@@ -72,6 +72,12 @@ export async function runEvals(): Promise<EvalResult[]> {
     const v = parseLabLine("Ferritin 11 ng/mL");
     return v?.flag === "unknown" && v.refText === null ? true : JSON.stringify(v);
   });
+  await t("Extraction", "a printed range like 8.6-10.2 is not mistaken for a date, so the value is flagged", () => parseLabLine("Calcium: 6.2 mg/dL   Ref: 8.6-10.2  L")?.flag === "low" && findDates("Ref: 8.6-10.2").length === 0);
+  await t("Extraction", "a range printed on the next line is used", () => {
+    const v = extractWithRules({ id: "nl", docType: "lab_report", title: "r", text: "Date: 19 November 2026\nTSH  9.5 mIU/L\n   Reference interval: 0.4 - 4.0\n" }).events.flatMap((e) => e.values)[0];
+    return v?.flag === "high" ? true : JSON.stringify(v);
+  });
+  await t("Extraction", "a number misread by a scan (letter O for zero) is dropped, never read as a wrong value", () => parseLabLine("Haemoglobin   1O.4   g/dL   (12.0 - 15.5)") === null && parseLabLine("Ferritin  1O5  ng/mL (15 - 150)") === null);
   await t("Extraction", "25-OH vitamin D alias normalised", () => parseLabLine("25-OH Vitamin D    17     ng/mL   (30 - 100)")?.canonical === "vitamin_d");
   await t("Extraction", "medications: metformin 500 mg twice daily", () => {
     const m = events.find((e) => e.medication?.generic === "metformin")?.medication;

@@ -325,3 +325,12 @@ export const STANDARD_LIMITATIONS = [
   "Results depend on the documents you provide and may contain extraction errors — always check them against the original.",
   "Only a qualified clinician who can examine you and see your full history can interpret these findings.",
 ];
+
+/** For the printable reviewer sheets (scripts/make-review-sheet.ts): what the rules cover, so a clinician or native speaker can check them. */
+export const REVIEW_RULES = {
+  emergencyReasons: [...new Set(EMERGENCY.map((p) => p.reason))],
+  urgentReasons: [...new Set(URGENT.map((p) => p.reason))],
+  guardReasons: [...new Set(FORBIDDEN.map((f) => f.why))],
+  emergencyPhrases: ML_EMERGENCY,
+  urgentPhrases: ML_URGENT,
+};
