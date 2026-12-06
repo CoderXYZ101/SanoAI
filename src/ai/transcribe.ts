@@ -1,6 +1,6 @@
 import { managedAiUrl } from "@/lib/aiKeys";
 import { getIdToken } from "@/lib/auth";
-import { logAudit } from "@/lib/repo";
+import { getSettings, logAudit } from "@/lib/repo";
 
 const PROMPT =
   'Write down exactly what is said in this recording, in the speaker\'s own language and its usual script (any Indian language or English; mixed speech stays mixed). Do not translate, correct or answer it. Reply only with JSON: {"language": "<English name of the language>", "text": "<the words>"}. If nobody speaks, use an empty text.';
@@ -10,6 +10,8 @@ const PROMPT =
  * Call only when the user has allowed SanoAI AI. Every call is listed in the user's AI log.
  */
 export async function transcribeSpeech(userId: string, wavBase64: string): Promise<{ text: string; language: string }> {
+  // defence in depth: a recording of someone's voice is health information, so it never leaves the browser without consent
+  if (!(await getSettings(userId)).consentExternalAi) throw new Error("Voice typing sends your recording to an AI service. Switch on SanoAI AI in Settings first, or choose your language above the box.");
   let outcome = "failed";
   try {
     const res = await fetch(`${managedAiUrl()}/chat/completions`, {

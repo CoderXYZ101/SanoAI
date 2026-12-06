@@ -58,6 +58,13 @@ service cloud.firestore {
     }
 
     // ── manual payment claims ──
+    // The claimed amount must match the price list (KEEP IN SYNC with AMOUNTS in src/lib/billing.ts), so a claim cannot understate what was paid.
+    function priceOk() {
+      let d = request.resource.data;
+      return (d.item == 'plus' && ((d.period == 'month' && d.amount == 199) || (d.period == 'year' && d.amount == 1999)))
+          || (d.item == 'pro' && ((d.period == 'month' && d.amount == 499) || (d.period == 'year' && d.amount == 4999)))
+          || (d.item == 'report' && d.amount == 99);
+    }
     match /sano_payments/{claimId} {
       allow get: if isAdmin() || (signedIn() && (resource == null || resource.data.user_id == request.auth.uid));
       allow list: if isAdmin() || owns();
@@ -69,6 +76,7 @@ service cloud.firestore {
                     && request.resource.data.item in ['plus', 'pro', 'report']
                     && request.resource.data.period in ['month', 'year']
                     && request.resource.data.amount is number
+                    && priceOk()
                     && request.resource.data.method in ['upi', 'razorpay', 'bank']
                     && request.resource.data.created_at is string
                     && request.resource.data.reference is string
@@ -123,8 +131,15 @@ service cloud.firestore {
     match /sano_share_links/{linkId} {
       allow get: if resource.data.revoked == false && resource.data.expires_ms > request.time.toMillis();
       allow list: if owns();
-      allow create: if ownsNew();
-      allow update: if owns() && ownsNew();
+      // the 30-day expiry is also enforced here, so a modified browser cannot create a link that never expires
+      function shareOk() {
+        return request.resource.data.expires_ms is number
+          && request.resource.data.expires_ms <= request.time.toMillis() + 31 * 86400000
+          && request.resource.data.brief_json is string
+          && request.resource.data.brief_json.size() < 200000;
+      }
+      allow create: if ownsNew() && shareOk();
+      allow update: if owns() && ownsNew() && shareOk();
       allow delete: if owns();
     }
 
