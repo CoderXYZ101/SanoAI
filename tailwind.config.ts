@@ -31,6 +31,7 @@ const config: Config = {
           900: "#124C52",
         },
         cyanx: { 300: "#67E8F9", 400: "#22D3EE", 500: "#06B6D4" },
+        gold: { 300: "#FFDB8F", 400: "#FFC85C", 500: "#F5A524" },
         paper: "#F5F8FB",
       },
       fontFamily: {

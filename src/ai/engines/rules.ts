@@ -221,7 +221,13 @@ const FAMILY = /\bfamily (history|h\/o)\b|\b(mother|father|sibling|brother|siste
 // ───────────────────────── helpers ─────────────────────────
 
 function inferSpecialtyFromDoc(text: string, fallback: Specialty = "General Medicine"): Specialty {
-  const head = text.split("\n").slice(0, 12).join(" ");
+  // negated or history lines ("No known diabetes", "Past history: ...") say what the patient does NOT have, so they never decide the department
+  const head = text
+    .split("\n")
+    .slice(0, 12)
+    .filter((l) => !/^\s*(past|family|medical)?\s*history\b/i.test(l))
+    .join(" ")
+    .replace(/\b(no known|no history of|nil|denies|without|not on)\b[^.;\n]*/gi, " ");
   for (const [re, sp] of SPECIALTY_HEADERS) if (re.test(head)) return sp;
   return fallback;
 }

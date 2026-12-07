@@ -1,111 +1,169 @@
-import { ArrowRight, BadgeCheck, Droplets, EyeOff, FileSearch, Fingerprint, Gauge, HeartPulse, Lock, MessageSquareHeart, Network, Pill, ScanSearch, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Waypoints } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, Droplets, EyeOff, FileSearch, Fingerprint, Gauge, HeartPulse, Link2, Lock, MessageSquareHeart, Minus, Network, Pill, ScanSearch, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Waypoints } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui";
 import { FloatChip, Reveal } from "@/components/Reveal";
-import HeroOrbLazy from "@/components/three/HeroOrbLazy";
+import HeroBodyLazy from "@/components/three/HeroBodyLazy";
+import LiveDemo from "@/components/LiveDemo";
+
+const STATS = [
+  { k: "99", v: "automated accuracy & safety checks, all passing" },
+  { k: "275 / 277", v: "lab values read correctly in our 36-report test set (fictional reports)" },
+  { k: "37", v: "cited sources from WHO, NIH, CDC and MedlinePlus" },
+  { k: "24", v: "languages, from Hindi and Tamil to Bodo and Santali" },
+];
+
+const USP = [
+  {
+    icon: Link2,
+    tag: "Every fact has a receipt",
+    title: "Nothing appears without its source line",
+    body: "Each value, date and medicine is shown next to the exact words it was read from. If an AI proposes something that can’t be found word-for-word in your document, it is thrown away.",
+    visual: (
+      <div className="rounded-xl bg-navy-950/70 p-3.5 font-mono text-[11.5px] leading-relaxed ring-1 ring-white/10">
+        <p className="font-sans text-[13px] font-semibold text-white">TSH <span className="text-orange-300">5.9 mIU/L ↑</span></p>
+        <p className="mt-1.5 text-navy-300">
+          <span className="text-sano-300">↳ source:</span> “TSH &nbsp;&nbsp;5.9 &nbsp;mIU/L (0.4 - 4.0) HIGH”
+        </p>
+      </div>
+    ),
+  },
+  {
+    icon: ScanSearch,
+    tag: "It finds what’s missing",
+    title: "The blind-spot detector asks what your records leave out",
+    body: "A high TSH with no Free T4. A test advised but never reported. Two documents that disagree. SanoAI turns these into questions for your doctor, never accusations.",
+    visual: (
+      <div className="rounded-xl border border-dashed border-gold-400/50 bg-gold-400/[0.07] p-3.5 text-[12.5px]">
+        <p className="font-semibold text-gold-300">Free T4 — not found in your records</p>
+        <p className="mt-1 text-navy-200">TSH is above range. Worth asking whether a Free T4 was done.</p>
+      </div>
+    ),
+  },
+  {
+    icon: Gauge,
+    tag: "Honest about uncertainty",
+    title: "It shows what is known, possible and missing",
+    body: "No made-up confidence percentages. Every answer is split into what the records support, what is only possible, what is absent, and what only a clinician can settle.",
+    visual: (
+      <div className="space-y-1.5 text-[11.5px]">
+        {[
+          ["Supported", "bg-sano-400", "w-[82%]"],
+          ["Possible", "bg-gold-400", "w-[55%]"],
+          ["Missing", "bg-slate-400", "w-[38%]"],
+          ["Needs a doctor", "bg-rose-400", "w-[24%]"],
+        ].map(([k, c, w]) => (
+          <div key={k} className="flex items-center gap-2.5">
+            <span className="w-24 shrink-0 text-navy-200">{k}</span>
+            <span className="h-1.5 flex-1 rounded-full bg-white/10">
+              <span className={`block h-full rounded-full ${c} ${w}`} />
+            </span>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+];
+
+const COMPARE = [
+  ["Sounds certain about everything", "Separates known, possible and missing — no invented percentages"],
+  ["Answers from memory, no proof", "Every fact linked to the exact line it came from"],
+  ["Reads one report, one question at a time", "Connects reports across specialties and dates into one timeline"],
+  ["Never tells you what is absent", "Flags tests and answers your records don’t contain"],
+  ["Free to say “you have…”", "A language guard blocks diagnoses and treatment advice"],
+  ["English first", "24 languages, voice in and out"],
+];
 
 const CORE = [
-  { icon: Waypoints, title: "Medical history reconstruction", body: "Upload reports, prescriptions and discharge summaries. SanoAI builds one chronological timeline — every item linked to the exact line it came from, uncertain dates clearly marked.", href: "/timeline", wide: true },
-  { icon: ScanSearch, title: "Diagnostic blind-spot detector", body: "Surfaces what your records don't say: missing results, conflicting entries, unanswered questions — framed as questions for your doctor, never as accusations.", href: "/blind-spots", wide: true },
-  { icon: Gauge, title: "Uncertainty engine", body: "Every analysis separates what is supported, what is only possible, what is missing and what needs a professional. No invented confidence percentages.", href: "/uncertainty" },
-  { icon: Network, title: "Cross-specialty intelligence", body: "Connects cardiology, endocrinology, nutrition and more on an interactive 3D body map — so one specialist's finding isn't invisible to another.", href: "/cross-specialty" },
-  { icon: SlidersHorizontal, title: "Counterfactual simulator", body: "Explore “what if I slept more, moved more?” against public-health guidance — an educational model, never a prediction.", href: "/simulator" },
+  { icon: Waypoints, title: "Medical history reconstruction", body: "Reports, prescriptions and discharge summaries become one chronological timeline. Uncertain dates are clearly marked.", wide: true },
+  { icon: Network, title: "Cross-specialty intelligence", body: "Links cardiology, endocrinology, nutrition and more on an interactive 3D body map, so one specialist’s finding isn’t invisible to another.", wide: true },
+  { icon: SlidersHorizontal, title: "Counterfactual simulator", body: "“What if I slept more, moved more?” explored against public-health guidance. Educational, never a prediction." },
+  { icon: MessageSquareHeart, title: "AI Health Assistant", body: "Cited answers, voice in and out, and an urgent-care safety net that never depends on a model." },
+  { icon: Droplets, title: "Deficiency Finder", body: "B12, D, iron, ferritin, haemoglobin and more, read against your lab’s own printed ranges." },
 ];
 const MORE = [
-  { icon: MessageSquareHeart, t: "AI Health Assistant", d: "Cited answers, voice in/out, urgent-care safety net" },
-  { icon: Droplets, t: "Deficiency Finder", d: "B12, D, iron, ferritin, haemoglobin, calcium, folate — against your lab's own ranges" },
-  { icon: Stethoscope, t: "Find care", d: "Real hospitals and clinics near you, with call and directions" },
-  { icon: Pill, t: "Medicines", d: "Real pharmacies nearby, plain-language labels — never prescribes" },
-  { icon: HeartPulse, t: "Doctor Brief", d: "A printable one-page summary traceable to your documents" },
+  { icon: Stethoscope, t: "Find care", d: "Real clinics and hospitals nearby" },
+  { icon: Pill, t: "Medicines", d: "Plain-language labels, never prescribes" },
+  { icon: HeartPulse, t: "Doctor Brief", d: "One printable page, traceable to sources" },
 ];
 const STEPS = [
-  { n: "01", t: "Add your records", d: "Upload PDFs, photos or text — or explore with synthetic demo records. Everything is private to your account." },
-  { n: "02", t: "Extract & verify", d: "Facts are pulled out with the source quote attached. Anything an AI proposes that can't be found verbatim in your document is discarded." },
-  { n: "03", t: "Connect the dots", d: "Timeline, gaps, uncertainty and cross-specialty links are built from your verified facts — not from guesses." },
-  { n: "04", t: "Talk to your doctor", d: "Walk in with a clear brief and the right questions. Share only what you choose, and revoke it any time." },
+  { n: "01", t: "Add your records", d: "Upload PDFs, photos or text — or load the fictional sample patient. Private to your account." },
+  { n: "02", t: "Read & verify", d: "Facts are pulled out with the source quote attached. Anything that can’t be found verbatim is discarded." },
+  { n: "03", t: "Connect the dots", d: "A timeline, gaps, uncertainty and cross-specialty links built only from verified facts." },
+  { n: "04", t: "Talk to your doctor", d: "Walk in with a clear brief and the right questions. Share what you choose, revoke any time." },
 ];
+const LANGS = ["हिन्दी", "বাংলা", "తెలుగు", "मराठी", "தமிழ்", "ગુજરાતી", "ಕನ್ನಡ", "മലയാളം", "ਪੰਜਾਬੀ", "ଓଡ଼ିଆ", "অসমীয়া", "اردو", "Hinglish", "English"];
 const TRUST = [
-  { icon: Lock, t: "Private by design", d: "Per-account isolation enforced by Firestore security rules, with data encrypted at rest by Google Cloud. If you choose SanoAI AI, the text needed for an answer passes through SanoAI's relay to an AI provider." },
-  { icon: Fingerprint, t: "Consent before any AI call", d: "Nothing leaves SanoAI for an external AI service unless you switch that on. Turn it off any time." },
+  { icon: Lock, t: "Private by design", d: "Each account is isolated by Firestore security rules and encrypted at rest. If you choose SanoAI AI, only the text needed for an answer passes through our relay to an AI provider." },
+  { icon: Fingerprint, t: "Consent before any AI call", d: "Nothing leaves SanoAI for an AI service unless you switch it on. Turn it off any time." },
   { icon: FileSearch, t: "A ledger of every AI call", d: "See each request — module, provider, size, outcome — in your own audit log. Never the content." },
-  { icon: BadgeCheck, t: "Built not to fabricate", d: "Verbatim-quote verification, schema validation, a medical-language guard and cited references." },
-  { icon: ShieldCheck, t: "Safety net first", d: "Red-flag symptoms trigger urgent-care guidance from deterministic rules — never left to a model." },
+  { icon: BadgeCheck, t: "Built not to fabricate", d: "Quote verification, schema validation, a medical-language guard and cited references." },
+  { icon: ShieldCheck, t: "Safety net first", d: "Red-flag symptoms and critical lab values trigger urgent-care guidance from fixed rules, never left to a model." },
   { icon: Trash2, t: "Yours to delete", d: "Delete any document, export everything, or erase your account and files permanently." },
 ];
 
 export default function Landing() {
-  // Static page: signed-in visitors are forwarded from /register to their dashboard automatically.
-  const user = null as null | object;
-  const primary = { href: "/register", label: "Get Started" };
   return (
     <div className="bg-navy-950 text-white">
       {/* ───────── nav ───────── */}
-      <header className="absolute inset-x-0 top-0 z-30">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
+      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-navy-950/75 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
           <Link href="/" aria-label="SanoAI home">
-            <Logo dark size={34} />
+            <Logo dark size={32} />
           </Link>
           <nav aria-label="Primary" className="hidden items-center gap-8 text-sm text-navy-200 md:flex">
-            <a href="#features" className="transition hover:text-white">Features</a>
+            <a href="#different" className="transition hover:text-white">Why SanoAI</a>
+            <a href="#try" className="transition hover:text-white">Live demo</a>
             <a href="#how" className="transition hover:text-white">How it works</a>
-            <a href="#trust" className="transition hover:text-white">Privacy &amp; transparency</a>
+            <a href="#trust" className="transition hover:text-white">Trust</a>
             <Link href="/business" className="transition hover:text-white">For labs &amp; clinics</Link>
           </nav>
           <div className="flex items-center gap-2">
-            {!user && (
-              <Link href="/login" className="hidden rounded-xl px-4 py-2 text-sm font-medium text-navy-100 transition hover:bg-white/10 sm:block">
-                Sign in
-              </Link>
-            )}
-            <Link href={primary.href} className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-navy-900 transition hover:bg-sano-100">
-              {primary.label}
+            <Link href="/login" className="hidden rounded-xl px-4 py-2 text-sm font-medium text-navy-100 transition hover:bg-white/10 sm:block">
+              Sign in
+            </Link>
+            <Link href="/register" className="rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-4 py-2 text-sm font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
+              Get Started
             </Link>
           </div>
         </div>
       </header>
 
       {/* ───────── hero ───────── */}
-      <section className="relative isolate overflow-hidden bg-[radial-gradient(1200px_600px_at_75%_30%,rgba(20,175,177,0.22),transparent_60%),radial-gradient(900px_500px_at_10%_0%,rgba(27,123,224,0.2),transparent_55%)] pb-24 pt-32 sm:pt-40">
+      <section className="relative isolate overflow-hidden bg-[radial-gradient(1100px_620px_at_78%_35%,rgba(44,203,200,0.20),transparent_62%),radial-gradient(800px_480px_at_8%_0%,rgba(27,123,224,0.18),transparent_55%)] pb-16 pt-14 sm:pt-20">
         <div className="bg-grid absolute inset-0 -z-10" />
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 sm:px-8 lg:grid-cols-[1.05fr_1fr]">
+        <div className="mx-auto grid max-w-7xl items-center gap-6 px-5 sm:px-8 lg:grid-cols-[1.02fr_1fr]">
           <div>
             <Reveal>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-sano-200 backdrop-blur">
-                <Sparkles className="h-3.5 w-3.5" /> Spark X Tech Fest · Generative AI · HealGen
+                <Sparkles className="h-3.5 w-3.5" /> Techfest IIT Bombay · SparkX · HealGen
               </span>
             </Reveal>
             <Reveal delay={0.08}>
-              <h1 className="mt-6 text-[40px] font-semibold leading-[1.06] tracking-tight sm:text-6xl lg:text-[64px]">
-                Understand your health.
+              <h1 className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-[64px]">
+                The health AI that
                 <br />
-                <span className="text-gradient">Connect the dots.</span>
+                <span className="text-gradient">shows its working.</span>
               </h1>
             </Reveal>
             <Reveal delay={0.16}>
               <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-navy-200">
-                SanoAI turns scattered reports and prescriptions into one clear picture — a verified timeline, the questions your records leave open, and honest uncertainty about what can&apos;t be known. Not another chatbot that sounds sure.
+                Upload your reports and prescriptions. SanoAI links every fact to the exact line it came from, shows what your records <em className="text-gold-300 not-italic">don&apos;t</em> say, and is honest about what can&apos;t be known — in 24 languages.
               </p>
             </Reveal>
             <Reveal delay={0.24} className="mt-9 flex flex-wrap items-center gap-3">
-              <Link href={primary.href} className="group inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-6 text-[15px] font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
-                {primary.label}
+              <a href="#try" className="group inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-6 text-[15px] font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
+                Try it on a sample report
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-              </Link>
-              <a href="#features" className="inline-flex h-12 items-center rounded-xl border border-white/20 px-6 text-[15px] font-medium text-white transition hover:bg-white/10">
-                Explore SanoAI
               </a>
+              <Link href="/register" className="inline-flex h-12 items-center rounded-xl border border-white/20 px-6 text-[15px] font-medium text-white transition hover:bg-white/10">
+                Create free account
+              </Link>
             </Reveal>
-            <Reveal delay={0.28}>
-              <p className="mt-4 text-[13.5px] text-navy-300">
-                No records handy?{" "}
-                <Link href="/register" className="font-medium text-sano-300 underline">Create a free account</Link> and load a fictional sample patient in one click.
-              </p>
-            </Reveal>
-            <Reveal delay={0.32}>
-              <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-navy-300">
-                {["Information, not diagnosis", "Source-linked, never invented", "Built for India"].map((t) => (
+            <Reveal delay={0.3}>
+              <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-navy-300">
+                {["No sign-up for the demo", "Information, not diagnosis", "Built for India"].map((t) => (
                   <li key={t} className="inline-flex items-center gap-1.5">
-                    <BadgeCheck className="h-4 w-4 text-sano-300" />
+                    <Check className="h-4 w-4 text-sano-300" />
                     {t}
                   </li>
                 ))}
@@ -113,121 +171,176 @@ export default function Landing() {
             </Reveal>
           </div>
 
-          <div className="relative mx-auto aspect-square w-full max-w-[560px]">
-            <HeroOrbLazy className="absolute inset-0" />
-            <FloatChip className="absolute left-0 top-[14%] hidden sm:block" delay={0}>
-              <div className="glass rounded-2xl px-4 py-3 text-xs shadow-lift">
-                <p className="font-semibold text-white">Free T4 result not found</p>
-                <p className="mt-0.5 text-navy-300">TSH is above the lab range — worth asking</p>
-              </div>
-            </FloatChip>
-            <FloatChip className="absolute bottom-[18%] right-0 hidden sm:block" delay={0.4}>
-              <div className="glass rounded-2xl px-4 py-3 text-xs shadow-lift">
-                <p className="font-semibold text-white">Known 4 · Possible 3 · Missing 5</p>
-                <p className="mt-0.5 text-navy-300">Why SanoAI can&apos;t be definitive</p>
-              </div>
-            </FloatChip>
-            <FloatChip className="absolute bottom-[4%] left-[6%] hidden sm:block" delay={0.8}>
-              <div className="glass rounded-2xl px-4 py-3 text-xs shadow-lift">
-                <p className="font-semibold text-white">Cardiology ↔ Endocrinology</p>
-                <p className="mt-0.5 text-navy-300">Connection found in your records</p>
-              </div>
-            </FloatChip>
-            <p className="absolute -bottom-2 right-2 text-[10px] text-navy-400">Illustrative labels</p>
+          <div className="relative mx-auto aspect-[4/5] w-full max-w-[560px] lg:max-w-none">
+            <HeroBodyLazy className="absolute inset-0" />
+            <p className="absolute bottom-0 right-1 text-[10px] text-navy-400">Illustrative · fictional sample patient</p>
           </div>
+        </div>
+
+        {/* phones: the labels on the 3D body are hidden, so the same findings appear as chips */}
+        <div className="mx-auto mt-2 flex max-w-7xl flex-wrap gap-2 px-5 sm:hidden">
+          {[
+            ["TSH 5.9 ↑", "text-orange-300"],
+            ["Free T4 not in records", "text-gold-300"],
+            ["LDL 162 ↑", "text-orange-300"],
+            ["B12 190 ↓", "text-sky-300"],
+          ].map(([t, c]) => (
+            <FloatChip key={t}>
+              <span className={`glass inline-block rounded-full px-3 py-1 text-[11.5px] font-medium ${c}`}>{t}</span>
+            </FloatChip>
+          ))}
+        </div>
+
+        {/* proof strip */}
+        <div className="mx-auto mt-14 max-w-7xl px-5 sm:px-8">
+          <Reveal>
+            <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur lg:grid-cols-4">
+              {STATS.map((s, i) => (
+                <div key={s.k} className={`p-5 sm:p-6 ${i % 2 === 1 ? "border-l border-white/10" : ""} ${i >= 2 ? "border-t border-white/10 lg:border-t-0" : ""} ${i > 0 ? "lg:border-l lg:border-white/10" : ""}`}>
+                  <dt className="font-display text-3xl font-semibold text-white">{s.k}</dt>
+                  <dd className="mt-1 text-[12.5px] leading-snug text-navy-300">{s.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
         </div>
       </section>
 
-      {/* ───────── features ───────── */}
-      <section id="features" className="relative bg-paper py-24 text-navy-900">
+      {/* ───────── the USP ───────── */}
+      <section id="different" className="relative bg-navy-900/60 py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          <Reveal className="max-w-2xl">
-            <p className="eyebrow">More than a medical chatbot</p>
-            <h2 className="mt-2 text-3xl font-semibold sm:text-4xl">Five ways SanoAI connects your health information</h2>
-            <p className="mt-4 text-[17px] leading-relaxed text-navy-500">A chatbot answers a question. SanoAI reads across everything you&apos;ve been told, and shows you what fits together — and what doesn&apos;t.</p>
+          <Reveal className="max-w-3xl">
+            <p className="eyebrow !text-sano-300">Why SanoAI is different</p>
+            <h2 className="mt-2 text-3xl font-semibold sm:text-4xl">Other health AIs give you an answer. SanoAI gives you the receipts.</h2>
+            <p className="mt-4 text-[17px] leading-relaxed text-navy-200">A chatbot sounds sure. SanoAI shows where each fact came from, what it couldn&apos;t find, and what only a doctor can decide.</p>
           </Reveal>
-          <div className="mt-12 grid gap-4 md:grid-cols-6">
-            {CORE.map((f, i) => (
-              <Reveal key={f.title} delay={i * 0.06} className={f.wide ? "md:col-span-3" : i === 4 ? "md:col-span-6" : "md:col-span-3 lg:col-span-2"}>
-                <Link href="/register" className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-navy-100 bg-white p-7 shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift">
-                  <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-sano-200/30 blur-3xl transition group-hover:bg-sano-300/40" />
-                  <div className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-navy-800 to-navy-900 text-sano-300">
-                    <f.icon className="h-5 w-5" strokeWidth={1.8} />
+          <div className="mt-12 grid gap-4 lg:grid-cols-3">
+            {USP.map((u, i) => (
+              <Reveal key={u.tag} delay={i * 0.07}>
+                <div className="flex h-full flex-col rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6 sm:p-7">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sano-400/15 text-sano-300 ring-1 ring-sano-400/25">
+                      <u.icon className="h-5 w-5" strokeWidth={1.8} />
+                    </span>
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sano-300">{u.tag}</span>
                   </div>
-                  <h3 className="relative mt-5 text-lg font-semibold">{f.title}</h3>
-                  <p className="relative mt-2 text-[14.5px] leading-relaxed text-navy-500">{f.body}</p>
-                  <span className="relative mt-auto inline-flex items-center gap-1 pt-5 text-sm font-medium text-sano-700">
-                    Open module <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-                  </span>
-                </Link>
+                  <h3 className="mt-5 text-xl font-semibold leading-snug">{u.title}</h3>
+                  <p className="mt-2.5 text-[14.5px] leading-relaxed text-navy-200">{u.body}</p>
+                  <div className="mt-6 pt-1">{u.visual}</div>
+                </div>
               </Reveal>
             ))}
           </div>
-          <Reveal className="mt-10">
-            <p className="mb-4 text-sm font-semibold text-navy-400">Also in the platform</p>
-            <ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
-              {MORE.map((m) => (
-                <li key={m.t} className="flex gap-3">
-                  <m.icon className="mt-0.5 h-5 w-5 shrink-0 text-sano-600" strokeWidth={1.8} />
-                  <div>
-                    <p className="text-sm font-semibold">{m.t}</p>
-                    <p className="mt-0.5 text-[13px] leading-snug text-navy-500">{m.d}</p>
+
+          <Reveal className="mt-14">
+            <div className="overflow-hidden rounded-3xl border border-white/10">
+              <div className="grid grid-cols-[1fr_1fr] bg-white/[0.05] text-[12px] font-semibold uppercase tracking-[0.12em] sm:grid-cols-[1fr_1.15fr]">
+                <div className="px-5 py-3.5 text-navy-300 sm:px-7">A typical health chatbot</div>
+                <div className="bg-sano-400/10 px-5 py-3.5 text-sano-300 sm:px-7">SanoAI</div>
+              </div>
+              {COMPARE.map(([a, b]) => (
+                <div key={a} className="grid grid-cols-[1fr_1fr] border-t border-white/[0.07] text-[14px] leading-snug sm:grid-cols-[1fr_1.15fr]">
+                  <div className="flex gap-2.5 px-5 py-4 text-navy-300 sm:px-7">
+                    <Minus className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" /> {a}
                   </div>
-                </li>
+                  <div className="flex gap-2.5 bg-sano-400/[0.05] px-5 py-4 text-white sm:px-7">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-sano-300" /> {b}
+                  </div>
+                </div>
               ))}
-            </ul>
+            </div>
           </Reveal>
+        </div>
+      </section>
+
+      {/* ───────── live demo ───────── */}
+      <section id="try" className="relative overflow-hidden py-24">
+        <div className="pointer-events-none absolute left-1/2 top-10 h-[420px] w-[900px] -translate-x-1/2 rounded-full bg-sano-500/10 blur-[120px]" />
+        <div className="relative mx-auto max-w-6xl px-5 sm:px-8">
+          <Reveal className="mx-auto max-w-2xl text-center">
+            <p className="eyebrow !text-sano-300">Don&apos;t take our word for it</p>
+            <h2 className="mt-2 text-3xl font-semibold sm:text-4xl">Watch it read a report — live</h2>
+            <p className="mt-4 text-[17px] leading-relaxed text-navy-200">This is the real reader, running in your browser. Change a number and watch the flag, the source line and the missing-information check update.</p>
+          </Reveal>
+          <Reveal className="mt-10" delay={0.08}>
+            <LiveDemo />
+          </Reveal>
+          <p className="mx-auto mt-4 max-w-2xl text-center text-[12.5px] text-navy-400">The demo uses the built-in rule-based reader and works offline. In the full app an optional AI reads messier scans too, and every AI answer goes through the same source-line check. Educational information only.</p>
         </div>
       </section>
 
       {/* ───────── how it works ───────── */}
-      <section id="how" className="bg-white py-24 text-navy-900">
+      <section id="how" className="border-y border-white/[0.06] bg-navy-900/60 py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal className="max-w-2xl">
-            <p className="eyebrow">How it works</p>
+            <p className="eyebrow !text-sano-300">How it works</p>
             <h2 className="mt-2 text-3xl font-semibold sm:text-4xl">From a pile of PDFs to a clear conversation</h2>
           </Reveal>
-          <ol className="relative mt-14 grid gap-8 md:grid-cols-4">
-            <div className="absolute left-0 right-0 top-6 hidden h-px bg-gradient-to-r from-transparent via-sano-300 to-transparent md:block" />
+          <ol className="relative mt-12 grid gap-4 md:grid-cols-4">
             {STEPS.map((s, i) => (
-              <Reveal key={s.n} delay={i * 0.08}>
-                <li className="relative">
-                  <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-900 font-display text-sm font-semibold text-sano-300 shadow-lift">{s.n}</span>
-                  <h3 className="mt-5 text-base font-semibold">{s.t}</h3>
-                  <p className="mt-1.5 text-[14px] leading-relaxed text-navy-500">{s.d}</p>
+              <Reveal key={s.n} delay={i * 0.07}>
+                <li className="h-full rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                  <span className="font-display text-sm font-semibold text-gold-400">{s.n}</span>
+                  <h3 className="mt-3 text-base font-semibold">{s.t}</h3>
+                  <p className="mt-1.5 text-[14px] leading-relaxed text-navy-300">{s.d}</p>
                 </li>
               </Reveal>
             ))}
           </ol>
 
-          {/* uncertainty preview */}
-          <Reveal className="mt-20">
-            <div className="overflow-hidden rounded-3xl bg-navy-900 p-6 text-white shadow-lift sm:p-10">
-              <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.1fr]">
-                <div>
-                  <p className="eyebrow !text-sano-300">What an answer looks like</p>
-                  <h3 className="mt-2 text-2xl font-semibold">Confidence you can actually inspect</h3>
-                  <p className="mt-3 text-[15px] leading-relaxed text-navy-200">Most health bots sound certain. SanoAI shows its working: what&apos;s documented, what&apos;s merely possible, what&apos;s absent, what else could explain it, and what only a clinician can settle.</p>
-                </div>
-                <div className="space-y-2.5 text-[13px]">
-                  {[
-                    ["Supported", "Your latest B12 is below the range printed on the lab report", "bg-sano-400", "From your records"],
-                    ["Possible", "Long-term metformin is associated with lower B12", "bg-amber-400", "Cited: NIH ODS"],
-                    ["Missing", "No dietary history or follow-up plan in the records", "bg-slate-400", "Not found"],
-                    ["Alternatives", "Lab variation; recent supplements", "bg-sky-400", "Cited reference"],
-                    ["Needs a professional", "Interpretation and next steps", "bg-rose-400", "Clinician"],
-                  ].map(([k, v, c, b]) => (
-                    <div key={k} className="flex items-center gap-3 rounded-xl bg-white/[0.06] px-4 py-2.5 ring-1 ring-white/[0.07]">
-                      <span className={`h-8 w-1 rounded-full ${c}`} />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-navy-300">{k}</p>
-                        <p className="truncate text-white">{v}</p>
-                      </div>
-                      <span className="hidden shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-navy-200 sm:block">{b}</span>
+          {/* modules */}
+          <div className="mt-20">
+            <Reveal className="max-w-2xl">
+              <p className="eyebrow !text-sano-300">One platform</p>
+              <h3 className="mt-2 text-2xl font-semibold sm:text-3xl">Everything that connects your health information</h3>
+            </Reveal>
+            <div className="mt-8 grid gap-4 md:grid-cols-6">
+              {CORE.map((f, i) => (
+                <Reveal key={f.title} delay={i * 0.05} className={f.wide ? "md:col-span-3" : "md:col-span-2"}>
+                  <div className="group relative h-full overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition hover:border-sano-400/40 hover:bg-white/[0.05]">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sano-400/15 text-sano-300 ring-1 ring-sano-400/25">
+                      <f.icon className="h-5 w-5" strokeWidth={1.8} />
+                    </span>
+                    <h4 className="mt-4 text-[17px] font-semibold">{f.title}</h4>
+                    <p className="mt-1.5 text-[14px] leading-relaxed text-navy-300">{f.body}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+            <Reveal className="mt-4">
+              <ul className="grid gap-3 sm:grid-cols-3">
+                {MORE.map((m) => (
+                  <li key={m.t} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] px-5 py-4">
+                    <m.icon className="h-5 w-5 shrink-0 text-gold-400" strokeWidth={1.8} />
+                    <div>
+                      <p className="text-sm font-semibold">{m.t}</p>
+                      <p className="text-[12.5px] text-navy-300">{m.d}</p>
                     </div>
-                  ))}
-                  <p className="pt-1 text-[11px] text-navy-400">Illustrative example, built from synthetic data.</p>
-                </div>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────── built for India ───────── */}
+      <section className="py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <Reveal>
+            <div className="grid items-center gap-8 rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.06] to-transparent p-7 sm:p-10 lg:grid-cols-[1fr_1.1fr]">
+              <div>
+                <p className="eyebrow !text-gold-400">Built for India</p>
+                <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">Your report in English. Your answers in your language.</h2>
+                <p className="mt-3 text-[15px] leading-relaxed text-navy-200">Type or speak in any of 24 languages. The urgent-care warnings are written in each language, and the safety checks run before anything is translated. Plans are priced in ₹, with UPI.</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {LANGS.map((l) => (
+                  <span key={l} className="rounded-full border border-white/10 bg-white/[0.05] px-3.5 py-1.5 text-[14px] text-navy-100">
+                    {l}
+                  </span>
+                ))}
+                <span className="rounded-full px-3.5 py-1.5 text-[14px] text-navy-300">+ 10 more</span>
               </div>
             </div>
           </Reveal>
@@ -235,13 +348,12 @@ export default function Landing() {
       </section>
 
       {/* ───────── trust ───────── */}
-      <section id="trust" className="relative overflow-hidden bg-navy-950 py-24">
-        <div className="pointer-events-none absolute left-1/2 top-0 h-[480px] w-[900px] -translate-x-1/2 rounded-full bg-sano-500/10 blur-[120px]" />
+      <section id="trust" className="relative overflow-hidden border-t border-white/[0.06] bg-navy-900/60 py-24">
         <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal className="max-w-2xl">
             <p className="eyebrow !text-sano-300">Healthcare transparency &amp; privacy</p>
             <h2 className="mt-2 text-3xl font-semibold sm:text-4xl">Trust is a feature, not a footer</h2>
-            <p className="mt-4 text-[17px] leading-relaxed text-navy-200">Health data is the most personal data there is. SanoAI is designed so you can see, control and delete everything it knows — with consent, access, export and erasure controls in the spirit of India's DPDP Act (not a compliance certification).</p>
+            <p className="mt-4 text-[17px] leading-relaxed text-navy-200">Health data is the most personal data there is. You can see, control and delete everything SanoAI knows, with consent, access, export and erasure controls in the spirit of India&apos;s DPDP Act (not a compliance certification).</p>
           </Reveal>
           <div className="mt-12 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
             {TRUST.map((t, i) => (
@@ -259,10 +371,10 @@ export default function Landing() {
             ))}
           </div>
           <Reveal className="mt-14">
-            <div className="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.07] p-5 text-[14px] leading-relaxed text-amber-100">
-              <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+            <div className="flex items-start gap-3 rounded-2xl border border-gold-400/25 bg-gold-400/[0.07] p-5 text-[14px] leading-relaxed text-gold-300">
+              <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-gold-400" />
               <p>
-                <strong className="text-amber-200">SanoAI is not a doctor.</strong> It provides educational information and decision support. It does not diagnose, prescribe, or replace a qualified clinician. In an emergency, call 112.
+                <strong className="text-gold-300">SanoAI is not a doctor.</strong> It provides educational information and decision support. It does not diagnose, prescribe, or replace a qualified clinician. In an emergency, call 112.
               </p>
             </div>
           </Reveal>
@@ -270,13 +382,18 @@ export default function Landing() {
       </section>
 
       {/* ───────── CTA ───────── */}
-      <section className="bg-[radial-gradient(800px_300px_at_50%_0%,rgba(20,175,177,0.25),transparent_70%)] py-24">
+      <section className="bg-[radial-gradient(800px_300px_at_50%_0%,rgba(44,203,200,0.25),transparent_70%)] py-24">
         <Reveal className="mx-auto max-w-3xl px-5 text-center">
           <h2 className="text-3xl font-semibold sm:text-5xl">Ready to see the whole picture?</h2>
-          <p className="mx-auto mt-4 max-w-xl text-[17px] text-navy-200">Create a private account and explore with synthetic demo records in under a minute. Free to start, ₹0 and no AI key needed.</p>
-          <Link href={primary.href} className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-white px-7 text-[15px] font-semibold text-navy-900 transition hover:bg-sano-100">
-            {primary.label} <ArrowRight className="h-4 w-4" />
-          </Link>
+          <p className="mx-auto mt-4 max-w-xl text-[17px] text-navy-200">Create a private account and explore the fictional sample patient in under a minute. Free to start, ₹0, no AI key needed.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link href="/register" className="inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-7 text-[15px] font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
+              Get Started <ArrowRight className="h-4 w-4" />
+            </Link>
+            <a href="#try" className="inline-flex h-12 items-center rounded-xl border border-white/20 px-7 text-[15px] font-medium text-white transition hover:bg-white/10">
+              Back to the live demo
+            </a>
+          </div>
         </Reveal>
       </section>
 
@@ -284,7 +401,7 @@ export default function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 text-[13px] text-navy-300 sm:px-8 md:flex-row md:items-start md:justify-between">
           <div className="max-w-md">
             <Logo dark size={28} />
-            <p className="mt-3 leading-relaxed">“Sano” — Latin for <em>to heal</em>. Built for Spark X Tech Fest · Generative AI · Theme S2: HealGen (Accessible Healthcare &amp; Diagnostics).</p>
+            <p className="mt-3 leading-relaxed">“Sano” — Latin for <em>to heal</em>. Built for Techfest IIT Bombay · SparkX · Generative AI · Theme S2: HealGen (Accessible Healthcare &amp; Diagnostics).</p>
           </div>
           <div className="max-w-md leading-relaxed">
             <p>
