@@ -4,8 +4,8 @@ import { retrieve, type Retrieved } from "../knowledge/retrieve";
 import type { SourceRef, AiMeta, ChatCitation, ChatMessageDTO, DocumentDTO, HealthEvent } from "../types";
 import { LlmChatSchema } from "../types";
 import type { HealthProfile } from "@/lib/repo";
-import { triage } from "../safety";
-import { replyLanguage } from "@/lib/languages";
+import { triageAnyLanguage } from "../safetyNet";
+import { ENGLISH, replyLanguage } from "@/lib/languages";
 import { demoMeta, runStructured } from "../structured";
 import { formatDate } from "./dates";
 import { assessUncertaintyRules } from "./uncertainty";
@@ -123,16 +123,19 @@ export interface ChatInput {
 
 export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta: Meta }> {
   const { message } = inp;
-  const tri = triage(message);
+  // the phrase lists first; for languages they cover only partly, also a translated second look (see safetyNet.ts)
+  const tri = await triageAnyLanguage(inp.userId, message, inp.language);
   const lang = replyLanguage(inp.language, message);
   const foreign = lang !== null && lang.name !== "English" ? lang : null;
+  // fixed warning texts in the reader's language, unless that language borrows the English ones (shown below anyway)
+  const localWarn = foreign && foreign.emergency !== ENGLISH.emergency ? foreign : null;
   const modules = MODULES.filter((m) => m.re.test(message)).slice(0, 3).map((m) => ({ href: m.href, label: m.label }));
   const hasRecords = inp.useRecords && inp.events.length > 0;
 
   // Emergency: deterministic response only, never model-generated.
   if (tri.level === "emergency") {
     return {
-      content: `${foreign ? `### ${foreign.heading}\n\n${foreign.emergency}\n\n` : ""}### Please seek urgent help now\n\n${tri.message}\n\nI am an information tool and cannot assess an emergency. Once you are safe, I can help you understand your health information.`,
+      content: `${localWarn ? `### ${localWarn.heading}\n\n${localWarn.emergency}\n\n` : ""}### Please seek urgent help now\n\n${tri.message}\n\nI am an information tool and cannot assess an emergency. Once you are safe, I can help you understand your health information.`,
       meta: { ai: { mode: "rules", provider: "SanoAI safety layer" }, safety: { level: "emergency", message: tri.message }, citations: [], followUps: [], modules: [], usedRecords: false },
     };
   }
@@ -218,7 +221,7 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
   }
 
   if (foreign && foreign.englishOnly && !r.ok) content = `> ${foreign.englishOnly}\n\n${content}`;
-  if (tri.level === "urgent") content = `> **${foreign ? `${foreign.urgent} / ` : ""}${tri.message}**\n\n${content}`;
+  if (tri.level === "urgent") content = `> **${localWarn ? `${localWarn.urgent} / ` : ""}${tri.message}**\n\n${content}`;
   return {
     content,
     meta: { ai, citations: usedCitations, followUps: fups, safety: tri.level === "urgent" ? { level: "urgent", message: tri.message } : null, uncertainty: unsureBlock, modules, usedRecords: hasRecords && recordLines.length > 0 },
