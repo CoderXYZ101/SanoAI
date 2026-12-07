@@ -60,11 +60,67 @@ const ML_EMERGENCY: { reason: string; phrases: string[] }[] = [
   },
   {
     reason: "severe difficulty breathing",
-    phrases: ["सास फेर्न सकिन", "सास फेर्न सक्दिन"], // Nepali
+    phrases: [
+      "सास फेर्न सकिन", "सास फेर्न सक्दिन", "सास लिन सकिन", "सास लिन सक्दिन", // Nepali
+      "साँस नहि ले सकैत", "सांस नहि ले सकैत", "साँस नहि आबि रहल", "सांस नहि आबि रहल", // Maithili
+      "स्वास घेवंक जायना", "स्वास घेवपाक जायना", "उस्वास घेवंक जायना", // Konkani
+      "साह नेईं आवा करदा", "साह नेईं लेई सकदा", "साह नेईं लेई सकदी", // Dogri
+      "श्वसितुं न शक्नोमि", "श्वासं ग्रहीतुं न शक्नोमि", // Sanskrit
+      "شہ چھم نہ", "شہ ہیون چھم نہ", // Kashmiri
+      "ساهه نه ٿو اچي", "ساهه نٿو اچي", "ساهه کڻي نٿو سگهان", "ساهه کڻي نه ٿو سگهان", // Sindhi
+    ],
   },
   {
     reason: "thoughts of self-harm",
-    phrases: ["मर्न चाहन्छु", "मर्न मन लाग"], // Nepali
+    phrases: [
+      "मर्न चाहन्छु", "मर्न मन लाग", "आफूलाई मार्न", "बाँच्न मन छैन", // Nepali
+      "मरय चाहैत", "मरए चाहैत", "मरबाक मोन", "जीबय नहि चाहैत", // Maithili
+      "जीव दिवपाचो", "जीव दितां", "मरपाक जाय", // Konkani
+      "मरना चांह्दा", "मरना चांह्दी", "मरी जाना चांह्दा", // Dogri
+      "मर्तुम् इच्छामि", "मर्तुमिच्छामि", "प्राणान् त्यक्तुम्", "आत्मघात", // Sanskrit
+      "مرن چھم یژھان", "پانس مارن", // Kashmiri
+      "آپگهات", "مرڻ ٿو چاهيان", "مرڻ چاهيان", // Sindhi (خودڪشي matches the Urdu خودکشی once letters are folded)
+    ],
+  },
+  {
+    reason: "loss of consciousness or seizure",
+    phrases: [
+      "बेहोस", "होस छैन", "छारे रोग", // Nepali, Maithili
+      "भान ना", // Konkani (बेशुद्ध is in the Marathi list)
+      "मूर्च्छित", "संज्ञाहीन", "अपस्मार", // Sanskrit
+      "بےہوش", // Kashmiri
+      "بي هوش", "مرگهي", // Sindhi
+    ],
+  },
+  {
+    reason: "possible serious bleeding",
+    phrases: [
+      "रगत बान्ता", "रगतको बान्ता", // Nepali
+      "खूनक उल्टी", "खूनक उलटी", // Maithili
+      "रगताची ओकारी", "रगत ओकता", // Konkani
+      "खून दी उल्टी", "लहू दी उल्टी", // Dogri
+      "रक्तवमन", "रुधिरवमन", // Sanskrit
+      "رت جي الٽي", // Sindhi
+    ],
+  },
+  {
+    reason: "possible overdose or poisoning",
+    phrases: [
+      "बिष खा", // Nepali
+      "माहुर", // Maithili
+      "विख खाल्लें", "विख पियेलें", "विख घेतलें", // Konkani
+      "जैहर", "ज़ैहर", // Dogri
+      "विषं पीत", "विषं खादित", // Sanskrit
+      "زهر کاڌو", // Sindhi (زهر itself matches the Urdu زہر once letters are folded)
+    ],
+  },
+  {
+    reason: "possible stroke signs",
+    phrases: [
+      "पक्षघात", "पक्षाघात", // Nepali, Sanskrit
+      "लकवो", // Konkani
+      "अधरंग", // Dogri
+    ],
   },
   {
     reason: "severe difficulty breathing",
@@ -172,6 +228,28 @@ const ML_URGENT: { reason: string; phrases: string[] }[] = [
   {
     reason: "chest pain",
     phrases: [
+      "छाती दुख", "छातीमा दुख", // Nepali
+      "छाती मे दर्द", "छातीमे दर्द", "छाती मे दरद", // Maithili
+      "छातयेंत दुख", "काळजांत दुख", // Konkani
+      "छाती च दर्द", "सीने च दर्द", "छाती च पीड़", // Dogri
+      "वक्षसि वेदना", "हृदये वेदना", // Sanskrit
+      "سینس منز درد", "سینہ درد", // Kashmiri
+      "سيني ۾ سور", "ڇاتيءَ ۾ سور", // Sindhi
+    ],
+  },
+  {
+    reason: "difficulty breathing",
+    phrases: [
+      "सास फेर्न गाह्रो", "सास फुल", // Nepali
+      "स्वास घेवपाक त्रास", // Konkani
+      "साह लैने च तकलीफ", "साह चढ़", // Dogri
+      "श्वासकष्ट", // Sanskrit
+      "ساهه کڻڻ ۾ تڪليف", // Sindhi
+    ],
+  },
+  {
+    reason: "chest pain",
+    phrases: [
       "सीने में दर्द", "छाती में दर्द", "seene me dard", "seene mein dard", "sine me dard", "chhati me dard", "chati me dard", "chhati mein dard", // Hindi
       "سینے میں درد", "چھاتی میں درد", // Urdu
       "বুকে ব্যথা", // Bengali
@@ -204,7 +282,16 @@ const ML_URGENT: { reason: string; phrases: string[] }[] = [
   },
 ];
 
-const normalise = (t: string) => t.normalize("NFC").toLowerCase().replace(/’/g, "'");
+/**
+ * Languages whose phrase lists above cover every emergency group. Text in any other non-Latin language also gets the AI
+ * backup check (see safetyNet.ts): its message is translated to English and checked again.
+ */
+export const PHRASE_LANGUAGES = ["Hindi", "Hinglish", "Urdu", "Bengali", "Assamese", "Telugu", "Marathi", "Tamil", "Gujarati", "Kannada", "Malayalam", "Punjabi", "Odia"];
+
+// Arabic-script text is typed with Arabic, Urdu or Sindhi keyboards, which use different code points for the same letters
+// (ي/ی, ه/ہ, ك/ڪ/ک). Folding them, and dropping short-vowel marks, lets one phrase match all of them.
+const foldArabic = (t: string) => t.replace(/[ً-ٰٟ]/g, "").replace(/[يى]/g, "ی").replace(/ه/g, "ہ").replace(/[كڪ]/g, "ک");
+const normalise = (t: string) => foldArabic(t.normalize("NFC").toLowerCase().replace(/’/g, "'"));
 const ML_E = ML_EMERGENCY.map((g) => ({ reason: g.reason, phrases: g.phrases.map(normalise) }));
 const ML_U = ML_URGENT.map((g) => ({ reason: g.reason, phrases: g.phrases.map(normalise) }));
 const mlHits = (t: string, groups: typeof ML_E) => groups.filter((g) => g.phrases.some((p) => t.includes(p))).map((g) => g.reason);

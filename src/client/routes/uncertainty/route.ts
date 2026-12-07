@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { assessUncertainty } from "@/ai/engines/uncertainty";
-import { triage } from "@/ai/safety";
+import { triageAnyLanguage } from "@/ai/safetyNet";
 import { loadUserContext } from "@/lib/context";
 import { authed, parseBody } from "@/client/http";
 import { rateLimit } from "@/client/http";
@@ -13,7 +13,7 @@ export const POST = authed(async (req, { user }) => {
   const { question, useRecords } = await parseBody(req, Body);
   const ctx = (await loadUserContext(user.id));
   const use = useRecords && ctx.settings.consentChatMemory;
-  const tri = triage(question);
+  const tri = await triageAnyLanguage(user.id, question, ctx.settings.language);
   const result = await assessUncertainty(user.id, question, use ? ctx.events : [], use ? ctx.profile : undefined, ctx.settings.language, use ? ctx.diary : null);
   return { result, safety: tri.level === "none" ? null : { level: tri.level, message: tri.message }, usedRecords: use && (ctx.events.length > 0 || Boolean(ctx.diary)) };
 });
