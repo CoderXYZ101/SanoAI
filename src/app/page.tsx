@@ -6,6 +6,7 @@ import HeroBodyLazy from "@/components/three/HeroBodyLazy";
 import LiveDemo from "@/components/LiveDemo";
 import MobileNav from "@/components/MobileNav";
 import ProductPreview from "@/components/ProductPreview";
+import TechStack from "@/components/TechStack";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
@@ -147,10 +148,11 @@ export default function Landing() {
           <Link href="/" aria-label="SanoAI home">
             <Logo dark size={32} />
           </Link>
-          <nav aria-label="Primary" className="hidden items-center gap-8 text-sm text-navy-200 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-7 text-sm text-navy-200 lg:flex">
             <a href="#different" className="transition hover:text-white">Why SanoAI</a>
             <a href="#try" className="transition hover:text-white">Live demo</a>
             <a href="#how" className="transition hover:text-white">How it works</a>
+            <a href="#tech" className="transition hover:text-white">Tech</a>
             <a href="#trust" className="transition hover:text-white">Trust</a>
             <Link href="/business" className="transition hover:text-white">For labs &amp; clinics</Link>
           </nav>
@@ -377,6 +379,20 @@ export default function Landing() {
               </ul>
             </Reveal>
           </div>
+        </div>
+      </section>
+
+      {/* ───────── under the hood ───────── */}
+      <section id="tech" className="border-t border-white/[0.06] py-24">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <Reveal className="max-w-2xl">
+            <p className="eyebrow !text-sano-300">Under the hood</p>
+            <h2 className="mt-2 text-3xl font-semibold sm:text-4xl">The stack, the models and the checks</h2>
+            <p className="mt-4 text-[17px] leading-relaxed text-navy-200">SanoAI is not tied to one AI. A built-in reader works offline, and any of several models can be added on top, with the same safety checks applied to all of them.</p>
+          </Reveal>
+          <Reveal className="mt-10" delay={0.06}>
+            <TechStack />
+          </Reveal>
         </div>
       </section>
 

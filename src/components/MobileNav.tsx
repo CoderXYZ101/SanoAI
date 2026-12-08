@@ -7,6 +7,7 @@ const LINKS: [string, string][] = [
   ["Why SanoAI", "#different"],
   ["Live demo", "#try"],
   ["How it works", "#how"],
+  ["Tech stack", "#tech"],
   ["Trust", "#trust"],
 ];
 
@@ -14,7 +15,7 @@ const LINKS: [string, string][] = [
 export default function MobileNav() {
   const [open, setOpen] = useState(false);
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         aria-label={open ? "Close menu" : "Open menu"}
