@@ -124,7 +124,7 @@ export default function LiveDemo() {
               <SearchX className="h-5 w-5" /> No lab lines recognised. Use lines like “TSH 5.9 mIU/L (0.4 - 4.0)”.
             </div>
           ) : (
-            <ul className="max-h-[330px] space-y-1.5 overflow-auto pr-1">
+            <ul aria-live="polite" className="max-h-[330px] space-y-1.5 overflow-auto pr-1">
               {out.labs.map((v, i) => {
                 const f = FLAG[v.flag] ?? FLAG.unknown;
                 const verified = !!v.quote && debounced.includes(v.quote.trim());

@@ -118,7 +118,7 @@ export default function Landing() {
             <Link href="/business" className="transition hover:text-white">For labs &amp; clinics</Link>
           </nav>
           <div className="flex items-center gap-2">
-            <Link href="/login" className="hidden rounded-xl px-4 py-2 text-sm font-medium text-navy-100 transition hover:bg-white/10 sm:block">
+            <Link href="/login" className="rounded-xl px-3 py-2 text-sm font-medium text-navy-100 transition hover:bg-white/10 sm:px-4">
               Sign in
             </Link>
             <Link href="/register" className="rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-4 py-2 text-sm font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
@@ -128,6 +128,7 @@ export default function Landing() {
         </div>
       </header>
 
+<main>
       {/* ───────── hero ───────── */}
       <section className="relative isolate overflow-hidden bg-[radial-gradient(1100px_620px_at_78%_35%,rgba(44,203,200,0.20),transparent_62%),radial-gradient(800px_480px_at_8%_0%,rgba(27,123,224,0.18),transparent_55%)] pb-16 pt-14 sm:pt-20">
         <div className="bg-grid absolute inset-0 -z-10" />
@@ -173,7 +174,7 @@ export default function Landing() {
 
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[560px] lg:max-w-none">
             <HeroBodyLazy className="absolute inset-0" />
-            <p className="absolute bottom-0 right-1 text-[10px] text-navy-400">Illustrative · fictional sample patient</p>
+            <p className="absolute bottom-0 right-1 text-[10px] text-navy-300">Illustrative · fictional sample patient</p>
           </div>
         </div>
 
@@ -241,7 +242,7 @@ export default function Landing() {
               {COMPARE.map(([a, b]) => (
                 <div key={a} className="grid grid-cols-[1fr_1fr] border-t border-white/[0.07] text-[14px] leading-snug sm:grid-cols-[1fr_1.15fr]">
                   <div className="flex gap-2.5 px-5 py-4 text-navy-300 sm:px-7">
-                    <Minus className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" /> {a}
+                    <Minus className="mt-0.5 h-4 w-4 shrink-0 text-navy-300" /> {a}
                   </div>
                   <div className="flex gap-2.5 bg-sano-400/[0.05] px-5 py-4 text-white sm:px-7">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-sano-300" /> {b}
@@ -265,7 +266,7 @@ export default function Landing() {
           <Reveal className="mt-10" delay={0.08}>
             <LiveDemo />
           </Reveal>
-          <p className="mx-auto mt-4 max-w-2xl text-center text-[12.5px] text-navy-400">The demo uses the built-in rule-based reader and works offline. In the full app an optional AI reads messier scans too, and every AI answer goes through the same source-line check. Educational information only.</p>
+          <p className="mx-auto mt-4 max-w-2xl text-center text-[12.5px] text-navy-300">The demo uses the built-in rule-based reader and works offline. In the full app an optional AI reads messier scans too, and every AI answer goes through the same source-line check. Educational information only.</p>
         </div>
       </section>
 
@@ -278,13 +279,15 @@ export default function Landing() {
           </Reveal>
           <ol className="relative mt-12 grid gap-4 md:grid-cols-4">
             {STEPS.map((s, i) => (
-              <Reveal key={s.n} delay={i * 0.07}>
-                <li className="h-full rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-                  <span className="font-display text-sm font-semibold text-gold-400">{s.n}</span>
-                  <h3 className="mt-3 text-base font-semibold">{s.t}</h3>
-                  <p className="mt-1.5 text-[14px] leading-relaxed text-navy-300">{s.d}</p>
-                </li>
-              </Reveal>
+              <li key={s.n}>
+                <Reveal delay={i * 0.07} className="h-full">
+                  <div className="h-full rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                    <span className="font-display text-sm font-semibold text-gold-400">{s.n}</span>
+                    <h3 className="mt-3 text-base font-semibold">{s.t}</h3>
+                    <p className="mt-1.5 text-[14px] leading-relaxed text-navy-300">{s.d}</p>
+                  </div>
+                </Reveal>
+              </li>
             ))}
           </ol>
 
@@ -397,6 +400,8 @@ export default function Landing() {
         </Reveal>
       </section>
 
+</main>
+
       <footer className="border-t border-white/10 bg-navy-950 py-10">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 text-[13px] text-navy-300 sm:px-8 md:flex-row md:items-start md:justify-between">
           <div className="max-w-md">
@@ -407,8 +412,9 @@ export default function Landing() {
             <p>
               Educational information only. SanoAI cannot diagnose, treat or prescribe. Sample records are fictional. Places are from OpenStreetMap. Always consult a qualified healthcare professional; in an emergency call 112.
             </p>
-            <p className="mt-3 text-navy-400">
+            <p className="mt-3 text-navy-300">
               © {new Date().getFullYear()} SanoAI ·{" "}
+              <Link href="/business" className="underline hover:text-white">For labs &amp; clinics</Link> ·{" "}
               <Link href="/privacy" className="underline hover:text-white">Privacy &amp; responsible AI</Link> ·{" "}
               <Link href="/terms" className="underline hover:text-white">Terms</Link>
             </p>
