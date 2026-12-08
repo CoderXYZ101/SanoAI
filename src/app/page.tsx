@@ -5,6 +5,7 @@ import { FloatChip, Reveal } from "@/components/Reveal";
 import HeroBodyLazy from "@/components/three/HeroBodyLazy";
 import LiveDemo from "@/components/LiveDemo";
 import MobileNav from "@/components/MobileNav";
+import ProductPreview from "@/components/ProductPreview";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
@@ -128,6 +129,18 @@ const TRUST = [
 export default function Landing() {
   return (
     <div className="bg-navy-950 text-white">
+      <a href="#main" className="sr-only z-50 rounded-lg bg-white px-4 py-2 font-semibold text-navy-950 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+        Skip to content
+      </a>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify([
+            { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "SanoAI", applicationCategory: "HealthApplication", operatingSystem: "Web", url: "https://sanoai-india.web.app/", description: "Health information platform that links every fact to its source line, shows what records don't say, and explains uncertainty in 24 languages. Not a medical device and not a diagnosis.", offers: { "@type": "Offer", price: "0", priceCurrency: "INR" } },
+            { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+          ]).replace(/</g, "\\u003c"),
+        }}
+      />
       {/* ───────── nav ───────── */}
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-navy-950/75 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
@@ -153,7 +166,7 @@ export default function Landing() {
         </div>
       </header>
 
-<main>
+<main id="main">
       {/* ───────── hero ───────── */}
       <section className="relative isolate overflow-hidden bg-[radial-gradient(1100px_620px_at_78%_35%,rgba(44,203,200,0.20),transparent_62%),radial-gradient(800px_480px_at_8%_0%,rgba(27,123,224,0.18),transparent_55%)] pb-16 pt-14 sm:pt-20">
         <div className="bg-grid absolute inset-0 -z-10" />
@@ -292,6 +305,21 @@ export default function Landing() {
             <LiveDemo />
           </Reveal>
           <p className="mx-auto mt-4 max-w-2xl text-center text-[12.5px] text-navy-300">The demo uses the built-in rule-based reader and works offline. In the full app an optional AI reads messier scans too, and every AI answer goes through the same source-line check. Educational information only.</p>
+        </div>
+      </section>
+
+      {/* ───────── inside the app ───────── */}
+      <section id="product" className="pb-24">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <Reveal className="mx-auto max-w-2xl text-center">
+            <p className="eyebrow !text-sano-300">Inside the app</p>
+            <h2 className="mt-2 text-3xl font-semibold sm:text-4xl">One timeline. Every gap marked.</h2>
+            <p className="mt-4 text-[17px] leading-relaxed text-navy-200">Five documents, two specialist visits and one hospital stay, pulled into a single view, with the questions they leave open.</p>
+          </Reveal>
+          <Reveal className="mt-10" delay={0.08}>
+            <ProductPreview />
+          </Reveal>
+          <p className="mx-auto mt-4 max-w-2xl text-center text-[12.5px] text-navy-300">Snapshot of what SanoAI returns for the fictional sample patient. The same view opens in one click after you create an account.</p>
         </div>
       </section>
 
