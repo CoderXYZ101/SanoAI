@@ -14,7 +14,7 @@ cp .env.example .env.local        # Firebase web config, or use emulators
 npm run emulators                 # terminal 1 (Auth + Firestore)
 NEXT_PUBLIC_USE_EMULATORS=true NEXT_PUBLIC_DEMO_BILLING=true npm run dev   # terminal 2
 ```
-Register, verify the email (with emulators, open the link printed in the emulator terminal), then **Load synthetic demo records**. `npm run eval` runs 99 offline checks of the AI engines and safety layer; `npm run test:rules` and `npm run test:ai` check the security rules and the AI proxy against the running emulators.
+Register, verify the email (with emulators, open the link printed in the emulator terminal), then **Load synthetic demo records**. `npm run eval` runs 107 offline checks of the AI engines and safety layer; `npm run test:rules` and `npm run test:ai` check the security rules and the AI proxy against the running emulators.
 
 ## Features
 Medical Timeline reconstruction (source-linked, uncertain dates flagged) · Blind-Spot Detector · Uncertainty Engine · Cross-Specialty map (3D) · Counterfactual Simulator (educational) · Deficiency Finder · AI Health Assistant with citations, voice and safety triage · **Health Diary** with trends · **Secure doctor links** (expiring, revocable) · Doctor Brief · Real nearby pharmacies, hospitals and clinics (OpenStreetMap) · medicine and label tools · Free/Plus/Pro plans · AI transparency ledger · data export and account deletion · Google sign-in and email verification · UPI payment claims with an admin approval page.

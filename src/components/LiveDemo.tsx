@@ -137,6 +137,9 @@ export default function LiveDemo() {
                       </span>
                       <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-medium ring-1 ${f.cls}`}>{f.text}</span>
                     </div>
+                    {v.labFlag && ((/^(H|HIGH|HH)$/.test(v.labFlag) && v.flag !== "high") || (/^(L|LOW|LL)$/.test(v.labFlag) && v.flag !== "low")) && v.flag !== "unknown" && (
+                      <p className="mt-1 text-[11.5px] text-gold-300">The report printed “{v.labFlag}”, which does not match the range printed beside it. SanoAI follows the range and flags the mismatch so you can ask the lab.</p>
+                    )}
                     <p className="mt-1 flex items-center gap-1.5 truncate font-mono text-[10.5px] text-navy-300">
                       {verified ? <CheckCircle2 className="h-3 w-3 shrink-0 text-sano-300" aria-label="source line found in your text" /> : <AlertTriangle className="h-3 w-3 shrink-0 text-gold-400" />}
                       <span className="truncate">“{v.quote?.replace(/\s+/g, " ")}”</span>

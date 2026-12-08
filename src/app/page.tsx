@@ -6,7 +6,7 @@ import HeroBodyLazy from "@/components/three/HeroBodyLazy";
 import LiveDemo from "@/components/LiveDemo";
 
 const STATS = [
-  { k: "99", v: "automated accuracy & safety checks, all passing" },
+  { k: "107", v: "automated accuracy & safety checks, all passing" },
   { k: "275 / 277", v: "lab values read correctly in our 36-report test set (fictional reports)" },
   { k: "37", v: "cited sources from WHO, NIH, CDC and MedlinePlus" },
   { k: "24", v: "languages, from Hindi and Tamil to Bodo and Santali" },
@@ -332,7 +332,7 @@ export default function Landing() {
               <div>
                 <p className="eyebrow !text-gold-400">Built for India</p>
                 <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">Your report in English. Your answers in your language.</h2>
-                <p className="mt-3 text-[15px] leading-relaxed text-navy-200">Type or speak in any of 24 languages. The urgent-care warnings are written in each language, and the safety checks run before anything is translated. Plans are priced in ₹, with UPI.</p>
+                <p className="mt-3 text-[15px] leading-relaxed text-navy-200">Type or speak in any of 24 languages. Urgent-care warnings are shown in your language and the safety checks run before anything is translated. The wording is still waiting for native-speaker review. Plans are priced in ₹, with UPI.</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {LANGS.map((l) => (
