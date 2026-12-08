@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Check, Droplets, EyeOff, FileSearch, Fingerprint, Gauge, HeartPulse, Link2, Lock, MessageSquareHeart, Minus, Network, Pill, ScanSearch, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Waypoints } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, ChevronDown, Droplets, EyeOff, FileSearch, Fingerprint, Gauge, HeartPulse, Link2, Lock, MessageSquareHeart, Minus, Network, Pill, ScanSearch, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Waypoints } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui";
 import { FloatChip, Reveal } from "@/components/Reveal";
@@ -6,6 +6,10 @@ import HeroBodyLazy from "@/components/three/HeroBodyLazy";
 import LiveDemo from "@/components/LiveDemo";
 import MobileNav from "@/components/MobileNav";
 import type { ReactNode } from "react";
+import type { Metadata } from "next";
+
+// the public landing page holds no personal data, so search engines may list it (the signed-in app stays unlisted)
+export const metadata: Metadata = { robots: { index: true, follow: true }, alternates: { canonical: "/" } };
 
 /** Hero fade-in done in CSS, so the headline paints at once instead of waiting for JavaScript (faster first paint). */
 function Rise({ d = 0, className, children }: { d?: number; className?: string; children: ReactNode }) {
@@ -103,6 +107,15 @@ const STEPS = [
   { n: "04", t: "Talk to your doctor", d: "Walk in with a clear brief and the right questions. Share what you choose, revoke any time." },
 ];
 const LANGS = ["हिन्दी", "বাংলা", "తెలుగు", "मराठी", "தமிழ்", "ગુજરાતી", "ಕನ್ನಡ", "മലയാളം", "ਪੰਜਾਬੀ", "ଓଡ଼ିଆ", "অসমীয়া", "اردو", "Hinglish", "English"];
+const FAQ = [
+  { q: "Is SanoAI a doctor?", a: "No. It gives educational information and decision support. It does not diagnose, prescribe or replace a qualified clinician. In an emergency, call 112." },
+  { q: "Where does my data go?", a: "Your records stay in your own account, isolated by database security rules and encrypted at rest. Nothing is sent to an AI service unless you switch SanoAI AI on. If you do, only the text needed for that answer goes through our relay to an AI provider, and free provider tiers may keep data. Every call is listed in your audit log." },
+  { q: "Does it work without AI?", a: "Yes. A built-in rule-based reader extracts values, medicines and symptoms with no outside service, and it is what the live demo above runs. The optional AI helps with messier scans, and its output goes through the same source-line check." },
+  { q: "How accurate is the reader?", a: "On our own 36 fictional test reports it read 275 of 277 lab values correctly. Real-world reports vary, so always compare against the original. No doctor has reviewed it yet, and we say so rather than imply otherwise." },
+  { q: "Which languages are supported?", a: "24, including Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia, Assamese, Urdu and English. You can type or speak in any of them." },
+  { q: "What does it cost?", a: "Free to start, with no AI key needed. Paid plans are priced in ₹ and can be paid by UPI." },
+  { q: "Who built it?", a: "Team SanoAI, from Chrysalis, Varthur, for the Techfest IIT Bombay SparkX AI Challenge (HealGen)." },
+];
 const TRUST = [
   { icon: Lock, t: "Private by design", d: "Each account is isolated by Firestore security rules and encrypted at rest. If you choose SanoAI AI, only the text needed for an answer passes through our relay to an AI provider." },
   { icon: Fingerprint, t: "Consent before any AI call", d: "Nothing leaves SanoAI for an AI service unless you switch it on. Turn it off any time." },
@@ -391,6 +404,29 @@ export default function Landing() {
               <p>
                 <strong className="text-gold-300">SanoAI is not a doctor.</strong> It provides educational information and decision support. It does not diagnose, prescribe, or replace a qualified clinician. In an emergency, call 112.
               </p>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ───────── FAQ ───────── */}
+      <section id="faq" className="py-20">
+        <div className="mx-auto max-w-3xl px-5 sm:px-8">
+          <Reveal className="text-center">
+            <p className="eyebrow !text-sano-300">Questions, answered plainly</p>
+            <h2 className="mt-2 text-3xl font-semibold sm:text-4xl">Before you try it</h2>
+          </Reveal>
+          <Reveal className="mt-10" delay={0.06}>
+            <div className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+              {FAQ.map((f) => (
+                <details key={f.q} className="group px-5 py-4 sm:px-6">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold marker:hidden [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <ChevronDown className="h-4 w-4 shrink-0 text-sano-300 transition group-open:rotate-180" aria-hidden />
+                  </summary>
+                  <p className="mt-2.5 text-[14.5px] leading-relaxed text-navy-200">{f.a}</p>
+                </details>
+              ))}
             </div>
           </Reveal>
         </div>
