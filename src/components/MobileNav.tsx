@@ -26,7 +26,7 @@ export default function MobileNav() {
         {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
       </button>
       {open && (
-        <nav id="mobile-menu" aria-label="Mobile" className="absolute inset-x-0 top-16 border-b border-white/10 bg-navy-950/95 px-5 py-3 backdrop-blur-xl">
+        <nav id="mobile-menu" aria-label="Mobile" className="absolute inset-x-0 top-16 border-b border-white/10 bg-navy-950 px-5 py-3 shadow-lift">
           <ul className="space-y-1 text-[15px] text-navy-100">
             {LINKS.map(([t, h]) => (
               <li key={h}>
