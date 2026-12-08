@@ -1,0 +1,48 @@
+"use client";
+import { Menu, X } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+
+const LINKS: [string, string][] = [
+  ["Why SanoAI", "#different"],
+  ["Live demo", "#try"],
+  ["How it works", "#how"],
+  ["Trust", "#trust"],
+];
+
+/** Phone menu for the landing page (the desktop links are hidden below 768px). */
+export default function MobileNav() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="md:hidden">
+      <button
+        type="button"
+        aria-label={open ? "Close menu" : "Open menu"}
+        aria-expanded={open}
+        aria-controls="mobile-menu"
+        onClick={() => setOpen((o) => !o)}
+        className="flex h-10 w-10 items-center justify-center rounded-xl text-navy-100 transition hover:bg-white/10"
+      >
+        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+      </button>
+      {open && (
+        <nav id="mobile-menu" aria-label="Mobile" className="absolute inset-x-0 top-16 border-b border-white/10 bg-navy-950/95 px-5 py-3 backdrop-blur-xl">
+          <ul className="space-y-1 text-[15px] text-navy-100">
+            {LINKS.map(([t, h]) => (
+              <li key={h}>
+                <a href={h} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2.5 hover:bg-white/10">
+                  {t}
+                </a>
+              </li>
+            ))}
+            <li>
+              <Link href="/business" className="block rounded-lg px-3 py-2.5 hover:bg-white/10">
+                For labs &amp; clinics
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      )}
+    </div>
+  );
+}

@@ -4,6 +4,17 @@ import { Logo } from "@/components/ui";
 import { FloatChip, Reveal } from "@/components/Reveal";
 import HeroBodyLazy from "@/components/three/HeroBodyLazy";
 import LiveDemo from "@/components/LiveDemo";
+import MobileNav from "@/components/MobileNav";
+import type { ReactNode } from "react";
+
+/** Hero fade-in done in CSS, so the headline paints at once instead of waiting for JavaScript (faster first paint). */
+function Rise({ d = 0, className, children }: { d?: number; className?: string; children: ReactNode }) {
+  return (
+    <div className={`animate-fadeUp ${className ?? ""}`} style={{ animationDelay: `${d}s` }}>
+      {children}
+    </div>
+  );
+}
 
 const STATS = [
   { k: "107", v: "automated accuracy & safety checks, all passing" },
@@ -117,11 +128,12 @@ export default function Landing() {
             <a href="#trust" className="transition hover:text-white">Trust</a>
             <Link href="/business" className="transition hover:text-white">For labs &amp; clinics</Link>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <MobileNav />
             <Link href="/login" className="rounded-xl px-3 py-2 text-sm font-medium text-navy-100 transition hover:bg-white/10 sm:px-4">
               Sign in
             </Link>
-            <Link href="/register" className="rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-4 py-2 text-sm font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
+            <Link href="/register" className="rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-3 py-2 sm:px-4 text-sm font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
               Get Started
             </Link>
           </div>
@@ -134,24 +146,24 @@ export default function Landing() {
         <div className="bg-grid absolute inset-0 -z-10" />
         <div className="mx-auto grid max-w-7xl items-center gap-6 px-5 sm:px-8 lg:grid-cols-[1.02fr_1fr]">
           <div>
-            <Reveal>
+            <Rise>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-sano-200 backdrop-blur">
                 <Sparkles className="h-3.5 w-3.5" /> Techfest IIT Bombay · SparkX · HealGen
               </span>
-            </Reveal>
-            <Reveal delay={0.08}>
+            </Rise>
+            <Rise d={0.08}>
               <h1 className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-[64px]">
                 The health AI that
                 <br />
                 <span className="text-gradient">shows its working.</span>
               </h1>
-            </Reveal>
-            <Reveal delay={0.16}>
+            </Rise>
+            <Rise d={0.16}>
               <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-navy-200">
                 Upload your reports and prescriptions. SanoAI links every fact to the exact line it came from, shows what your records <em className="text-gold-300 not-italic">don&apos;t</em> say, and is honest about what can&apos;t be known — in 24 languages.
               </p>
-            </Reveal>
-            <Reveal delay={0.24} className="mt-9 flex flex-wrap items-center gap-3">
+            </Rise>
+            <Rise d={0.24} className="mt-9 flex flex-wrap items-center gap-3">
               <a href="#try" className="group inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-6 text-[15px] font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
                 Try it on a sample report
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
@@ -159,8 +171,8 @@ export default function Landing() {
               <Link href="/register" className="inline-flex h-12 items-center rounded-xl border border-white/20 px-6 text-[15px] font-medium text-white transition hover:bg-white/10">
                 Create free account
               </Link>
-            </Reveal>
-            <Reveal delay={0.3}>
+            </Rise>
+            <Rise d={0.3}>
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-navy-300">
                 {["No sign-up for the demo", "Information, not diagnosis", "Built for India"].map((t) => (
                   <li key={t} className="inline-flex items-center gap-1.5">
@@ -169,7 +181,7 @@ export default function Landing() {
                   </li>
                 ))}
               </ul>
-            </Reveal>
+            </Rise>
           </div>
 
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[560px] lg:max-w-none">

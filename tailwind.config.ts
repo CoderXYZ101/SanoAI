@@ -47,6 +47,7 @@ const config: Config = {
       borderRadius: { xl2: "1.25rem", xl3: "1.75rem" },
       keyframes: {
         shimmer: { "100%": { transform: "translateX(100%)" } },
+        fadeUp: { "0%": { opacity: "0", transform: "translateY(18px)" }, "100%": { opacity: "1", transform: "none" } },
         floaty: { "0%,100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-6px)" } },
         pulseRing: {
           "0%": { transform: "scale(.9)", opacity: ".7" },
@@ -55,6 +56,7 @@ const config: Config = {
       },
       animation: {
         shimmer: "shimmer 1.6s infinite",
+        fadeUp: "fadeUp 0.6s cubic-bezier(0.22,1,0.36,1) both",
         floaty: "floaty 6s ease-in-out infinite",
         pulseRing: "pulseRing 2.4s ease-out infinite",
       },
