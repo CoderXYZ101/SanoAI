@@ -7,6 +7,7 @@ import LiveDemo from "@/components/LiveDemo";
 import MobileNav from "@/components/MobileNav";
 import ProductPreview from "@/components/ProductPreview";
 import TechStack from "@/components/TechStack";
+import ThemeToggle from "@/components/ThemeToggle";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
@@ -129,7 +130,7 @@ const TRUST = [
 
 export default function Landing() {
   return (
-    <div className="bg-navy-950 text-white">
+    <div className="site bg-navy-950 text-white">
       <a href="#main" className="sr-only z-50 rounded-lg bg-white px-4 py-2 font-semibold text-navy-950 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Skip to content
       </a>
@@ -157,11 +158,12 @@ export default function Landing() {
             <Link href="/business" className="transition hover:text-white">For labs &amp; clinics</Link>
           </nav>
           <div className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle />
             <MobileNav />
-            <Link href="/login" className="rounded-xl px-3 py-2 text-sm font-medium text-navy-100 transition hover:bg-white/10 sm:px-4">
+            <Link href="/login" className="hidden rounded-xl px-3 py-2 text-sm font-medium text-navy-100 transition hover:bg-white/10 sm:inline-block sm:px-4">
               Sign in
             </Link>
-            <Link href="/register" className="rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-3 py-2 sm:px-4 text-sm font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
+            <Link href="/register" className="rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-3 py-2 sm:px-4 text-sm font-semibold text-onaccent shadow-glow transition hover:brightness-110">
               Get Started
             </Link>
           </div>
@@ -170,7 +172,7 @@ export default function Landing() {
 
 <main id="main">
       {/* ───────── hero ───────── */}
-      <section className="relative isolate overflow-hidden bg-[radial-gradient(1100px_620px_at_78%_35%,rgba(44,203,200,0.20),transparent_62%),radial-gradient(800px_480px_at_8%_0%,rgba(27,123,224,0.18),transparent_55%)] pb-16 pt-14 sm:pt-20">
+      <section className="hero-glow relative isolate overflow-hidden pb-16 pt-14 sm:pt-20">
         <div className="bg-grid absolute inset-0 -z-10" />
         <div className="mx-auto grid max-w-7xl items-center gap-6 px-5 sm:px-8 lg:grid-cols-[1.02fr_1fr]">
           <div>
@@ -192,7 +194,7 @@ export default function Landing() {
               </p>
             </Rise>
             <Rise d={0.24} className="mt-9 flex flex-wrap items-center gap-3">
-              <a href="#try" className="group inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-6 text-[15px] font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
+              <a href="#try" className="group inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-6 text-[15px] font-semibold text-onaccent shadow-glow transition hover:brightness-110">
                 Try it on a sample report
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </a>
@@ -212,7 +214,7 @@ export default function Landing() {
             </Rise>
           </div>
 
-          <div className="relative mx-auto aspect-[4/5] w-full max-w-[560px] lg:max-w-none">
+          <div className="hero-stage site-dark relative mx-auto aspect-[4/5] w-full max-w-[560px] lg:max-w-none">
             <HeroBodyLazy className="absolute inset-0" />
             <p className="absolute bottom-0 right-1 text-[10px] text-navy-300">Illustrative · fictional sample patient</p>
           </div>
@@ -477,12 +479,12 @@ export default function Landing() {
       </section>
 
       {/* ───────── CTA ───────── */}
-      <section className="bg-[radial-gradient(800px_300px_at_50%_0%,rgba(44,203,200,0.25),transparent_70%)] py-24">
+      <section className="cta-glow py-24">
         <Reveal className="mx-auto max-w-3xl px-5 text-center">
           <h2 className="text-3xl font-semibold sm:text-5xl">Ready to see the whole picture?</h2>
           <p className="mx-auto mt-4 max-w-xl text-[17px] text-navy-200">Create a private account and explore the fictional sample patient in under a minute. Free to start, ₹0, no AI key needed.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/register" className="inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-7 text-[15px] font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
+            <Link href="/register" className="inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-7 text-[15px] font-semibold text-onaccent shadow-glow transition hover:brightness-110">
               Get Started <ArrowRight className="h-4 w-4" />
             </Link>
             <a href="#try" className="inline-flex h-12 items-center rounded-xl border border-white/20 px-7 text-[15px] font-medium text-white transition hover:bg-white/10">

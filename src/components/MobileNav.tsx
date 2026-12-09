@@ -41,6 +41,12 @@ export default function MobileNav() {
                 For labs &amp; clinics
               </Link>
             </li>
+            {/* the header's own "Sign in" button is hidden on phones to make room for the theme button */}
+            <li className="sm:hidden">
+              <Link href="/login" className="block rounded-lg px-3 py-2.5 font-medium hover:bg-white/10">
+                Sign in
+              </Link>
+            </li>
           </ul>
         </nav>
       )}

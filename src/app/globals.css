@@ -6,7 +6,153 @@
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Sora Variable", "Inter Variable", ui-sans-serif, sans-serif;
   --ink: #0a1428;
-  --paper: #f5f8fb;
+  --paper-hex: #f5f8fb;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   COLOUR TOKENS
+   Every colour utility in tailwind.config.ts (navy, sano, cyanx, gold, white, paper, onaccent) reads one of these
+   variables as "R G B". The values below are the original SanoAI colours (the Midnight theme), so everything
+   outside the landing page keeps its look.
+
+   Themes only re-map the tokens inside `.site` (the landing page wrapper), keyed by html[data-theme="…"].
+   Midnight has no block of its own because it is the default.
+   To add a theme: copy a block, change the numbers, add it to THEMES in src/lib/theme.ts.
+   ───────────────────────────────────────────────────────────────────────────── */
+:root,
+html[data-theme="daylight"] .site-dark {
+  --navy-50: 238 243 250;
+  --navy-100: 214 224 240;
+  --navy-200: 169 188 219;
+  --navy-300: 123 147 188;
+  --navy-400: 81 110 155;
+  --navy-500: 51 80 124;
+  --navy-600: 35 59 99;
+  --navy-700: 24 43 76;
+  --navy-800: 15 30 58;
+  --navy-900: 10 20 40;
+  --navy-950: 5 11 26;
+  --sano-50: 236 253 252;
+  --sano-100: 207 250 246;
+  --sano-200: 160 242 236;
+  --sano-300: 95 227 220;
+  --sano-400: 44 203 200;
+  --sano-500: 20 175 177;
+  --sano-600: 14 143 150;
+  --sano-700: 15 114 122;
+  --sano-800: 17 91 98;
+  --sano-900: 18 76 82;
+  --cyanx-300: 103 232 249;
+  --cyanx-400: 34 211 238;
+  --cyanx-500: 6 182 212;
+  --gold-300: 255 219 143;
+  --gold-400: 255 200 92;
+  --gold-500: 245 165 36;
+  --paper: 245 248 251;
+  --white: 255 255 255;
+  --on-accent: 5 11 26;
+  /* decorative */
+  --grad-end: 143 184 255; /* last stop of the headline gradient */
+  --glow-a: 44 203 200; /* big soft glow behind the hero and the closing call to action */
+  --glow-b: 27 123 224; /* second glow, top left of the hero */
+}
+
+/* Aurora: indigo night, violet and pink */
+html[data-theme="aurora"] .site {
+  --navy-50: 243 241 252;
+  --navy-100: 226 222 247;
+  --navy-200: 199 192 238;
+  --navy-300: 163 153 220;
+  --navy-400: 123 111 192;
+  --navy-500: 91 78 163;
+  --navy-600: 62 51 128;
+  --navy-700: 42 32 94;
+  --navy-800: 27 20 64;
+  --navy-900: 19 14 43;
+  --navy-950: 11 8 24;
+  --sano-50: 245 240 255;
+  --sano-100: 235 224 255;
+  --sano-200: 217 199 255;
+  --sano-300: 196 165 255;
+  --sano-400: 166 123 255;
+  --sano-500: 139 92 246;
+  --sano-600: 124 58 237;
+  --sano-700: 109 40 217;
+  --sano-800: 91 33 182;
+  --sano-900: 76 29 149;
+  --cyanx-300: 249 168 212;
+  --cyanx-400: 244 114 182;
+  --cyanx-500: 236 72 153;
+  --on-accent: 11 8 24;
+  --grad-end: 255 183 235;
+  --glow-a: 139 92 246;
+  --glow-b: 236 72 153;
+}
+
+/* Ember: warm charcoal and amber */
+html[data-theme="ember"] .site {
+  --navy-50: 250 244 238;
+  --navy-100: 239 226 213;
+  --navy-200: 220 199 180;
+  --navy-300: 191 160 136;
+  --navy-400: 154 116 85;
+  --navy-500: 117 83 59;
+  --navy-600: 84 58 40;
+  --navy-700: 58 39 26;
+  --navy-800: 39 26 17;
+  --navy-900: 27 18 12;
+  --navy-950: 18 12 8;
+  --sano-50: 255 247 237;
+  --sano-100: 255 237 213;
+  --sano-200: 254 215 170;
+  --sano-300: 253 186 116;
+  --sano-400: 251 146 60;
+  --sano-500: 249 115 22;
+  --sano-600: 234 88 12;
+  --sano-700: 194 65 12;
+  --sano-800: 154 52 18;
+  --sano-900: 124 45 18;
+  --cyanx-300: 253 230 138;
+  --cyanx-400: 252 211 77;
+  --cyanx-500: 251 191 36;
+  --gold-300: 253 230 138;
+  --gold-400: 252 211 77;
+  --gold-500: 245 158 11;
+  --on-accent: 18 12 8;
+  --grad-end: 253 224 71;
+  --glow-a: 249 115 22;
+  --glow-b: 190 60 30;
+}
+
+/* Daylight: light surfaces. The navy scale is flipped (950 is now the lightest) and "white" becomes the ink colour,
+   so every text-white / border-white/10 / bg-white/5 on the page turns into a dark-on-light equivalent. */
+html[data-theme="daylight"] .site {
+  --navy-50: 15 30 58;
+  --navy-100: 34 58 96;
+  --navy-200: 53 78 117;
+  --navy-300: 74 99 136;
+  --navy-400: 91 117 153;
+  --navy-500: 138 162 198;
+  --navy-600: 181 198 224;
+  --navy-700: 211 222 238;
+  --navy-800: 227 235 246;
+  --navy-900: 238 243 250;
+  --navy-950: 247 250 253;
+  --sano-200: 15 114 122;
+  --sano-300: 15 114 122;
+  --sano-400: 14 143 150;
+  --sano-500: 14 143 150;
+  --cyanx-300: 14 116 144;
+  --cyanx-400: 8 145 178;
+  --cyanx-500: 8 145 178;
+  --gold-300: 133 77 14;
+  --gold-400: 161 98 7;
+  --gold-500: 180 83 9;
+  --white: 10 20 40;
+  --on-accent: 5 11 26;
+  --grad-end: 79 70 229;
+  --glow-a: 14 143 150;
+  --glow-b: 79 70 229;
 }
 
 @layer base {
@@ -49,16 +195,30 @@
     @apply border border-white/60 bg-white/70 backdrop-blur-xl;
   }
   .text-gradient {
-    background: linear-gradient(95deg, #5fe3dc 0%, #22d3ee 55%, #8fb8ff 100%);
+    background: linear-gradient(95deg, rgb(var(--sano-300)) 0%, rgb(var(--cyanx-400)) 55%, rgb(var(--grad-end)) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+  }
+  /* soft coloured light behind the hero and behind the closing call to action: follows the theme */
+  .hero-glow {
+    background-image: radial-gradient(1100px 620px at 78% 35%, rgb(var(--glow-a) / 0.2), transparent 62%), radial-gradient(800px 480px at 8% 0%, rgb(var(--glow-b) / 0.18), transparent 55%);
+  }
+  .cta-glow {
+    background-image: radial-gradient(800px 300px at 50% 0%, rgb(var(--glow-a) / 0.25), transparent 70%);
+  }
+  /* the 3D body glows additively, which needs a dark backdrop: in Daylight it sits on its own dark panel */
+  html[data-theme="daylight"] .site .hero-stage {
+    background: radial-gradient(70% 55% at 55% 45%, #12304a 0%, #0a1428 70%);
+    border: 1px solid rgb(10 20 40 / 0.12);
+    border-radius: 1.75rem;
+    box-shadow: 0 30px 70px -30px rgb(10 20 40 / 0.45);
   }
   .eyebrow {
     @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-sano-600;
   }
   .bg-grid {
-    background-image: linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-image: linear-gradient(rgb(var(--white) / 0.04) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--white) / 0.04) 1px, transparent 1px);
     background-size: 56px 56px;
     mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 75%);
   }
@@ -88,6 +248,21 @@
   scrollbar-color: #cbd5e1 transparent;
 }
 
+/* Daylight: the few colours that are not theme tokens (Tailwind's own orange and sky, used for "high" and "low")
+   need to be darker to read on a light page */
+html[data-theme="daylight"] .site .text-orange-300 {
+  color: #c2410c;
+}
+html[data-theme="daylight"] .site .text-sky-300 {
+  color: #0369a1;
+}
+
+/* smooth change when the visitor picks a theme (the class is added for half a second by ThemeToggle) */
+html.theme-transition .site,
+html.theme-transition .site * {
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, fill 0.35s ease, stroke 0.35s ease, box-shadow 0.35s ease !important;
+}
+
 @media print {
   .no-print {
     display: none !important;
@@ -107,5 +282,9 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  html.theme-transition .site,
+  html.theme-transition .site * {
+    transition: none !important;
   }
 }
