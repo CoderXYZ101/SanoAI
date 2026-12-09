@@ -65,16 +65,15 @@ const USP = [
     visual: (
       <div className="space-y-1.5 text-[11.5px]">
         {[
-          ["Supported", "bg-sano-400", "w-[82%]"],
-          ["Possible", "bg-gold-400", "w-[55%]"],
-          ["Missing", "bg-slate-400", "w-[38%]"],
-          ["Needs a doctor", "bg-rose-400", "w-[24%]"],
-        ].map(([k, c, w]) => (
+          ["Supported", "bg-sano-400", "what the records say"],
+          ["Possible", "bg-gold-400", "fits, but not proven"],
+          ["Missing", "bg-slate-400", "not in the records"],
+          ["Needs a doctor", "bg-rose-400", "only a clinician can settle"],
+        ].map(([k, c, d]) => (
           <div key={k} className="flex items-center gap-2.5">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${c}`} />
             <span className="w-24 shrink-0 text-navy-200">{k}</span>
-            <span className="h-1.5 flex-1 rounded-full bg-white/10">
-              <span className={`block h-full rounded-full ${c} ${w}`} />
-            </span>
+            <span className="text-navy-300">{d}</span>
           </div>
         ))}
       </div>
@@ -114,8 +113,8 @@ const FAQ = [
   { q: "Is SanoAI a doctor?", a: "No. It gives educational information and decision support. It does not diagnose, prescribe or replace a qualified clinician. In an emergency, call 112." },
   { q: "Where does my data go?", a: "Your records stay in your own account, isolated by database security rules and encrypted at rest. Nothing is sent to an AI service unless you switch SanoAI AI on. If you do, only the text needed for that answer goes through our relay to an AI provider, and free provider tiers may keep data. Every call is listed in your audit log." },
   { q: "Does it work without AI?", a: "Yes. A built-in rule-based reader extracts values, medicines and symptoms with no outside service, and it is what the live demo above runs. The optional AI helps with messier scans, and its output goes through the same source-line check." },
-  { q: "How accurate is the reader?", a: "On our own 36 fictional test reports it read 275 of 277 lab values correctly. Real-world reports vary, so always compare against the original. No doctor has reviewed it yet, and we say so rather than imply otherwise." },
-  { q: "Which languages are supported?", a: "24, including Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia, Assamese, Urdu and English. You can type or speak in any of them." },
+  { q: "How accurate is the reader?", a: "On our own 36 fictional test reports it read 275 of 277 lab values correctly. Real-world reports vary, so always compare against the original. We have not yet measured accuracy on real phone photos, skewed scans or handwriting. No doctor has reviewed it yet, and we say so rather than imply otherwise." },
+  { q: "Which languages are supported?", a: "24, including Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia, Assamese, Urdu and English. You can type or speak in any of them. The fixed urgent-care phrases were machine-translated with Google Translate, and no language has been checked by a native speaker yet." },
   { q: "What does it cost?", a: "Free to start, with no AI key needed. Paid plans are priced in ₹ and can be paid by UPI." },
   { q: "Who built it?", a: "Team SanoAI, from Chrysalis, Varthur, for the Techfest IIT Bombay SparkX AI Challenge (HealGen)." },
 ];
@@ -406,7 +405,7 @@ export default function Landing() {
               <div>
                 <p className="eyebrow !text-gold-400">Built for India</p>
                 <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">Your report in English. Your answers in your language.</h2>
-                <p className="mt-3 text-[15px] leading-relaxed text-navy-200">Type or speak in any of 24 languages. Urgent-care warnings are shown in your language and the safety checks run before anything is translated. The wording is still waiting for native-speaker review. Plans are priced in ₹, with UPI.</p>
+                <p className="mt-3 text-[15px] leading-relaxed text-navy-200">Type or speak in any of 24 languages. Urgent-care warnings are shown in your language and the safety checks run before anything is translated. The urgent-care wording was translated with Google Translate and has not yet been checked by native speakers, so no language is marked human-verified. Plans are priced in ₹, with UPI.</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {LANGS.map((l) => (

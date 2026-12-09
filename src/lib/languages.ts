@@ -1,6 +1,7 @@
 /**
  * Languages SanoAI can chat in, with short fixed phrases for the moments that must not depend on an AI model.
- * The phrases are simple translations that should be checked by native speakers before real-world use.
+ * The phrases are machine translations (Google Translate) that must be checked by native speakers before real-world use;
+ * no language is human-verified yet.
  */
 export interface Language {
   name: string; // English name, used when instructing a model

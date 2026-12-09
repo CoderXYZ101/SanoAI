@@ -28,7 +28,7 @@ Medical Timeline reconstruction (source-linked, uncertain dates flagged) · Blin
 
 ## Known limits (be upfront with judges)
 - Plan limits for documents, conversations and share links are enforced in the browser; only the AI allowance is enforced server-side (Cloudflare relay + Firestore rules). A technical user could bypass the others.
-- Emergency and warning phrases for Indian languages are broad but unreviewed by native speakers or clinicians; coverage is not complete for all 22 languages.
+- Emergency and warning phrases for Indian languages were machine-translated (Google Translate) and are unreviewed by native speakers or clinicians, so no language counts as human-verified; coverage is not complete for all 22 languages.
 - The "far outside the lab's own range" notice uses only the range printed on the report (3x the upper limit, a third of the lower limit, or a "critical" mark). It is a safety net, not clinical decision support, and misses values that are dangerous but close to the range.
 - The free AI providers can rate-limit; the app then falls back to the built-in rule engines and says so on screen.
 
