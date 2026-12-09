@@ -158,7 +158,7 @@ export default function Landing() {
             <Link href="/business" className="transition hover:text-white">For labs &amp; clinics</Link>
           </nav>
           <div className="flex items-center gap-1 sm:gap-2">
-            <ThemeToggle />
+            <ThemeToggle variant="site" fallback="midnight" />
             <MobileNav />
             <Link href="/login" className="hidden rounded-xl px-3 py-2 text-sm font-medium text-navy-100 transition hover:bg-white/10 sm:inline-block sm:px-4">
               Sign in
@@ -214,7 +214,7 @@ export default function Landing() {
             </Rise>
           </div>
 
-          <div className="hero-stage site-dark relative mx-auto aspect-[4/5] w-full max-w-[560px] lg:max-w-none">
+          <div className="hero-stage chrome relative mx-auto aspect-[4/5] w-full max-w-[560px] lg:max-w-none">
             <HeroBodyLazy className="absolute inset-0" />
             <p className="absolute bottom-0 right-1 text-[10px] text-navy-300">Illustrative · fictional sample patient</p>
           </div>

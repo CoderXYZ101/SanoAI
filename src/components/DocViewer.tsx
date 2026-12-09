@@ -50,7 +50,7 @@ export default function DocViewer({ docId, highlight, onClose }: { docId: string
             data.text ? (
               <div>
                 <p className="mb-2 text-[12px] text-navy-400">This is the document as stored — SanoAI never edits it. {highlight ? "The highlighted passage is the source for the item you opened." : ""}</p>
-                <pre className="max-h-[52vh] overflow-auto whitespace-pre-wrap rounded-2xl bg-navy-950 p-5 font-mono text-[12.5px] leading-relaxed text-navy-100">
+                <pre className="chrome max-h-[52vh] overflow-auto whitespace-pre-wrap rounded-2xl bg-navy-950 p-5 font-mono text-[12.5px] leading-relaxed text-navy-100">
                   {parts ? (
                     <>
                       {parts[0]}

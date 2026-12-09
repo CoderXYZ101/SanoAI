@@ -20,7 +20,9 @@
    To add a theme: copy a block, change the numbers, add it to THEMES in src/lib/theme.ts.
    ───────────────────────────────────────────────────────────────────────────── */
 :root,
-html[data-theme="daylight"] .site-dark {
+html[data-theme="midnight"] .site,
+html[data-theme="midnight"] .chrome,
+html[data-theme="daylight"] .chrome {
   --navy-50: 238 243 250;
   --navy-100: 214 224 240;
   --navy-200: 169 188 219;
@@ -58,7 +60,10 @@ html[data-theme="daylight"] .site-dark {
 }
 
 /* Aurora: indigo night, violet and pink */
-html[data-theme="aurora"] .site {
+html[data-theme="aurora"] .site,
+html[data-theme="aurora"] .chrome {
+  --white: 255 255 255;
+  --paper: 245 248 251;
   --navy-50: 243 241 252;
   --navy-100: 226 222 247;
   --navy-200: 199 192 238;
@@ -90,7 +95,10 @@ html[data-theme="aurora"] .site {
 }
 
 /* Ember: warm charcoal and amber */
-html[data-theme="ember"] .site {
+html[data-theme="ember"] .site,
+html[data-theme="ember"] .chrome {
+  --white: 255 255 255;
+  --paper: 245 248 251;
   --navy-50: 250 244 238;
   --navy-100: 239 226 213;
   --navy-200: 220 199 180;
@@ -153,6 +161,127 @@ html[data-theme="daylight"] .site {
   --grad-end: 79 70 229;
   --glow-a: 14 143 150;
   --glow-b: 79 70 229;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   WHOLE-SITE DARK THEMES (signed-in app, login, legal pages, business page)
+   Outside the landing page the interface is light by default (white cards, dark text), so a dark theme flips the
+   scale: navy-50 becomes a dark tint, navy-900 becomes the light text colour, and "white" becomes the card colour.
+   Always-dark blocks (sidebar, page headers, hero panels) carry the class "chrome", which puts the theme's dark
+   palette back inside them. Everything here sits in @media screen, so printing (the doctor summary) stays light.
+   Daylight needs no block: its app palette is simply the defaults in :root.
+   ───────────────────────────────────────────────────────────────────────────── */
+@media screen {
+  html[data-theme="midnight"] {
+    --paper: 7 14 28;
+    --white: 14 26 50;
+    --navy-50: 20 36 66;
+    --navy-100: 31 50 86;
+    --navy-200: 44 66 108;
+    --navy-300: 110 134 175;
+    --navy-400: 129 152 190;
+    --navy-500: 155 176 208;
+    --navy-600: 182 199 224;
+    --navy-700: 202 215 235;
+    --navy-800: 222 231 245;
+    --navy-900: 241 245 251;
+    --navy-950: 250 252 255;
+    --sano-50: 12 40 46;
+    --sano-100: 14 52 58;
+    --sano-200: 18 80 86;
+    --sano-600: 44 190 192;
+    --sano-700: 95 227 220;
+    --sano-800: 160 242 236;
+    --sano-900: 190 247 242;
+  }
+  html[data-theme="aurora"] {
+    --paper: 12 9 26;
+    --white: 22 16 48;
+    --navy-50: 33 25 70;
+    --navy-100: 46 36 94;
+    --navy-200: 64 52 124;
+    --navy-300: 128 118 190;
+    --navy-400: 150 140 210;
+    --navy-500: 176 168 226;
+    --navy-600: 198 191 238;
+    --navy-700: 214 208 245;
+    --navy-800: 230 226 250;
+    --navy-900: 244 242 253;
+    --navy-950: 251 250 255;
+    --sano-50: 40 26 80;
+    --sano-100: 54 36 104;
+    --sano-200: 84 56 150;
+    --sano-300: 196 165 255;
+    --sano-400: 166 123 255;
+    --sano-500: 139 92 246;
+    --sano-600: 167 139 250;
+    --sano-700: 196 170 255;
+    --sano-800: 216 198 255;
+    --sano-900: 232 220 255;
+    --cyanx-300: 249 168 212;
+    --cyanx-400: 244 114 182;
+    --cyanx-500: 236 72 153;
+  }
+  html[data-theme="ember"] {
+    --paper: 20 14 9;
+    --white: 33 23 16;
+    --navy-50: 46 33 23;
+    --navy-100: 62 45 31;
+    --navy-200: 86 62 43;
+    --navy-300: 160 132 108;
+    --navy-400: 184 156 130;
+    --navy-500: 205 181 158;
+    --navy-600: 222 202 182;
+    --navy-700: 235 220 204;
+    --navy-800: 244 233 221;
+    --navy-900: 251 246 240;
+    --navy-950: 254 251 247;
+    --sano-50: 52 30 14;
+    --sano-100: 70 40 18;
+    --sano-200: 107 58 22;
+    --sano-300: 253 186 116;
+    --sano-400: 251 146 60;
+    --sano-500: 249 115 22;
+    --sano-600: 251 146 60;
+    --sano-700: 253 186 116;
+    --sano-800: 254 215 170;
+    --sano-900: 255 237 213;
+    --cyanx-300: 253 230 138;
+    --cyanx-400: 252 211 77;
+    --cyanx-500: 251 191 36;
+    --gold-300: 253 230 138;
+    --gold-400: 252 211 77;
+    --gold-500: 245 158 11;
+  }
+
+  /* native controls and scrollbars follow the dark themes */
+  html[data-mode="dark"] {
+    color-scheme: dark;
+  }
+
+  /* The status colours (rose, amber, sky, emerald, slate) come from Tailwind's own palette. On a dark page their pale
+     tints become soft translucent tints and their dark text becomes a light shade of the same colour. */
+  html[data-mode="dark"] :is(.bg-rose-50, .bg-rose-100, .bg-rose-50\/60) { background-color: rgb(244 63 94 / 0.14); }
+  html[data-mode="dark"] :is(.bg-amber-50, .bg-amber-100, .bg-amber-50\/60) { background-color: rgb(245 158 11 / 0.14); }
+  html[data-mode="dark"] :is(.bg-sky-50, .bg-sky-100) { background-color: rgb(14 165 233 / 0.14); }
+  html[data-mode="dark"] :is(.bg-emerald-50, .bg-emerald-100) { background-color: rgb(16 185 129 / 0.14); }
+  html[data-mode="dark"] :is(.bg-slate-50, .bg-slate-100) { background-color: rgb(148 163 184 / 0.14); }
+
+  html[data-mode="dark"] :is(.text-rose-600, .text-rose-700, .text-rose-800, .text-rose-900, .text-rose-950, .text-rose-800\/90) { color: rgb(253 164 175); }
+  html[data-mode="dark"] :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950, .text-amber-900\/80) { color: rgb(252 211 77); }
+  html[data-mode="dark"] :is(.text-sky-600, .text-sky-700, .text-sky-800, .text-sky-900, .text-sky-950) { color: rgb(125 211 252); }
+  html[data-mode="dark"] :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900) { color: rgb(110 231 183); }
+  html[data-mode="dark"] :is(.text-slate-600, .text-slate-700) { color: rgb(203 213 225); }
+
+  html[data-mode="dark"] :is(.border-rose-200, .border-rose-300, .border-rose-200\/80) { border-color: rgb(244 63 94 / 0.35); }
+  html[data-mode="dark"] :is(.border-amber-200, .border-amber-300, .border-amber-200\/80) { border-color: rgb(245 158 11 / 0.35); }
+  html[data-mode="dark"] :is(.border-sky-200, .border-sky-200\/80) { border-color: rgb(14 165 233 / 0.35); }
+  html[data-mode="dark"] :is(.border-slate-200, .border-slate-300) { border-color: rgb(148 163 184 / 0.35); }
+  html[data-mode="dark"] :is(.ring-rose-200, .ring-rose-300) { --tw-ring-color: rgb(244 63 94 / 0.35); }
+  html[data-mode="dark"] :is(.ring-amber-200, .ring-amber-300) { --tw-ring-color: rgb(245 158 11 / 0.35); }
+  html[data-mode="dark"] :is(.ring-sky-200) { --tw-ring-color: rgb(14 165 233 / 0.35); }
+  html[data-mode="dark"] :is(.ring-emerald-200) { --tw-ring-color: rgb(16 185 129 / 0.35); }
+  html[data-mode="dark"] :is(.ring-slate-200) { --tw-ring-color: rgb(148 163 184 / 0.35); }
 }
 
 @layer base {
@@ -258,8 +387,8 @@ html[data-theme="daylight"] .site .text-sky-300 {
 }
 
 /* smooth change when the visitor picks a theme (the class is added for half a second by ThemeToggle) */
-html.theme-transition .site,
-html.theme-transition .site * {
+html.theme-transition,
+html.theme-transition * {
   transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, fill 0.35s ease, stroke 0.35s ease, box-shadow 0.35s ease !important;
 }
 
@@ -283,8 +412,8 @@ html.theme-transition .site * {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  html.theme-transition .site,
-  html.theme-transition .site * {
+  html.theme-transition,
+  html.theme-transition * {
     transition: none !important;
   }
 }

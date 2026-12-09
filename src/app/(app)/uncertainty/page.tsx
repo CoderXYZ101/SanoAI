@@ -114,7 +114,7 @@ export default function UncertaintyPage() {
                 <li key={l.key} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-full ${l.bar}`} />{l.title} <strong>{r[l.key].length}</strong></li>
               ))}
             </ul>
-            <div className="mt-5 rounded-2xl bg-navy-900 p-5 text-white">
+            <div className="chrome mt-5 rounded-2xl bg-navy-900 p-5 text-white">
               <p className="text-[12px] font-semibold uppercase tracking-wide text-sano-300">Why SanoAI cannot give a definitive answer</p>
               <ul className="mt-2 space-y-2">
                 {r.whyNotDefinitive.map((w, i) => (

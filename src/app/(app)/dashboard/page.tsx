@@ -68,7 +68,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-7">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-sano-700 p-6 text-white shadow-lift sm:p-9">
+      <section className="chrome relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-sano-700 p-6 text-white shadow-lift sm:p-9">
         <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-cyanx-500/30 blur-3xl" />
         <p className="text-[13px] font-medium text-sano-200">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
         <h1 className="mt-1 text-[28px] font-semibold sm:text-[38px]">{greeting()}, {data.user.name.split(" ")[0]}</h1>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui";
+import ThemeToggle from "@/components/ThemeToggle";
 
 /** Shared layout for the public privacy and terms pages. */
 export default function LegalPage({ title, intro, sections }: { title: string; intro: string; sections: { h: string; p?: string; items?: string[] }[] }) {
@@ -9,10 +10,13 @@ export default function LegalPage({ title, intro, sections }: { title: string; i
         <Link href="/" aria-label="SanoAI home">
           <Logo size={30} />
         </Link>
-        <nav aria-label="Legal" className="flex gap-4 text-sm font-medium text-sano-700">
-          <Link href="/privacy" className="hover:underline">Privacy</Link>
-          <Link href="/terms" className="hover:underline">Terms</Link>
-        </nav>
+        <div className="flex items-center gap-3">
+          <nav aria-label="Legal" className="flex gap-4 text-sm font-medium text-sano-700">
+            <Link href="/privacy" className="hover:underline">Privacy</Link>
+            <Link href="/terms" className="hover:underline">Terms</Link>
+          </nav>
+          <ThemeToggle variant="app" />
+        </div>
       </header>
       <main className="mx-auto max-w-3xl px-5 pb-16">
         <h1 className="text-3xl font-semibold">{title}</h1>

@@ -189,7 +189,7 @@ function Records() {
               <li key={d.id}>
                 <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
                   <div className="flex min-w-0 flex-1 items-center gap-3.5">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-sano-300">{d.mime.startsWith("image/") ? <ImageIcon className="h-5 w-5" /> : <FileText className="h-5 w-5" />}</span>
+                    <span className="chrome flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-sano-300">{d.mime.startsWith("image/") ? <ImageIcon className="h-5 w-5" /> : <FileText className="h-5 w-5" />}</span>
                     <div className="min-w-0">
                       <button onClick={() => setView(d.id)} className="block max-w-full truncate text-left text-[15px] font-semibold text-navy-900 hover:text-sano-700">
                         {d.title}

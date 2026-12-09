@@ -20,7 +20,7 @@ export default function FindCarePage() {
 
       <NearbyPlaces groups={[{ id: "hospitals", label: "Hospitals", kinds: ["hospital"] }, { id: "clinics", label: "Clinics & doctors", kinds: ["clinic", "doctors"] }]} />
 
-      <Card className="flex flex-col gap-4 bg-gradient-to-r from-navy-900 to-navy-800 p-6 text-white sm:flex-row sm:items-center">
+      <Card className="chrome flex flex-col gap-4 bg-gradient-to-r from-navy-900 to-navy-800 p-6 text-white sm:flex-row sm:items-center">
         <FileText className="h-9 w-9 shrink-0 text-sano-300" />
         <div className="flex-1">
           <h2 className="text-lg font-semibold">Before your visit</h2>

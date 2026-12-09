@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, Callout, Field, Logo } from "@/components/ui";
 import HeroOrbLazy from "@/components/three/HeroOrbLazy";
+import ThemeToggle from "@/components/ThemeToggle";
 import { authMessage, resetPassword, signIn, signInWithGoogle, signUp, useAuth } from "@/lib/auth";
 import { useEffect } from "react";
 
@@ -83,7 +84,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-navy-950 lg:block">
+      <aside className="chrome relative hidden overflow-hidden bg-navy-950 lg:block">
         <div className="absolute inset-0 bg-[radial-gradient(700px_500px_at_70%_40%,rgba(20,175,177,0.28),transparent_65%),radial-gradient(600px_400px_at_0%_0%,rgba(27,123,224,0.22),transparent_60%)]" />
         <div className="bg-grid absolute inset-0" />
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
@@ -98,7 +99,10 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         </div>
       </aside>
 
-      <main className="flex items-center justify-center bg-paper px-5 py-12">
+      <main className="relative flex items-center justify-center bg-paper px-5 py-12">
+        <div className="absolute right-3 top-3">
+          <ThemeToggle variant="app" />
+        </div>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full max-w-[420px]">
           <Link href="/" className="mb-8 inline-block lg:hidden" aria-label="SanoAI home">
             <Logo />

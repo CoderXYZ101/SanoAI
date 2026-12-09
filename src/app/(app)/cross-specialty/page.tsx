@@ -100,7 +100,7 @@ export default function CrossSpecialtyPage() {
       ) : (
         <>
           <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-navy-900 to-navy-950 shadow-lift">
+            <div className="chrome relative overflow-hidden rounded-3xl bg-gradient-to-b from-navy-900 to-navy-950 shadow-lift">
               <div className="bg-grid pointer-events-none absolute inset-0 opacity-70" />
               <BodyNetworkLazy className="relative h-[440px] w-full sm:h-[520px]" nodes={r.specialtiesInvolved.map((s) => ({ specialty: s.specialty, count: s.items.length }))} edges={r.edges.map((e) => ({ a: e.a, b: e.b, count: e.count }))} selected={selected} onSelect={setSelected} />
               <div className="pointer-events-none absolute bottom-3 left-4 right-4 flex items-end justify-between text-[11.5px] text-navy-300">

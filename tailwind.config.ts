@@ -21,6 +21,8 @@ const config: Config = {
         white: token("white"),
         /** text that sits on the bright accent gradient (buttons): dark in every theme */
         onaccent: token("on-accent"),
+        /** pure white that never changes with the theme (text on saturated fills such as the red danger button) */
+        snow: "#ffffff",
       },
       fontFamily: {
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],

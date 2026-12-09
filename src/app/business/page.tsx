@@ -4,6 +4,7 @@ import { doc, setDoc } from "firebase/firestore";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button, Callout, Card, Field, Logo } from "@/components/ui";
+import ThemeToggle from "@/components/ThemeToggle";
 import { fbDb } from "@/lib/firebase";
 import { uuid } from "@/lib/uuid";
 
@@ -35,10 +36,13 @@ export default function BusinessPage() {
 
   return (
     <div className="min-h-screen bg-paper">
-      <header className="bg-navy-950 text-white">
+      <header className="chrome bg-navy-950 text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
           <Link href="/" aria-label="SanoAI home"><Logo dark size={32} /></Link>
-          <Link href="/login" className="text-sm font-medium text-navy-100 hover:text-white">Sign in</Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle variant="site" fallback="daylight" />
+            <Link href="/login" className="text-sm font-medium text-navy-100 hover:text-white">Sign in</Link>
+          </div>
         </div>
         <div className="mx-auto max-w-6xl px-5 pb-16 pt-8">
           <p className="eyebrow !text-sano-300">SanoAI for business</p>
@@ -51,7 +55,7 @@ export default function BusinessPage() {
         <section className="grid gap-5 md:grid-cols-3">
           {OFFERS.map((o) => (
             <Card key={o.who} className="card-pad flex flex-col">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-navy-900 text-sano-300"><o.icon className="h-5 w-5" /></span>
+              <span className="flex h-11 w-11 items-center justify-center chrome rounded-2xl bg-navy-900 text-sano-300"><o.icon className="h-5 w-5" /></span>
               <h2 className="mt-4 text-lg font-semibold text-navy-900">{o.who}</h2>
               <p className="mt-2"><span className="font-display text-3xl font-semibold text-navy-900">{o.price}</span> <span className="text-[13px] text-navy-400">{o.unit}</span></p>
               <ul className="mt-4 space-y-2">

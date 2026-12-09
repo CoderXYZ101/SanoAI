@@ -98,7 +98,7 @@ export default function NearbyPlaces({ groups, medicineAsk = false }: { groups: 
                   <li key={p.id}>
                     <Card className="flex h-full flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-lift">
                       <div className="flex items-start gap-3.5">
-                        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${k.tint} text-white shadow-sm`}>
+                        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${k.tint} text-snow shadow-sm`}>
                           <k.icon className="h-6 w-6" strokeWidth={1.8} />
                         </span>
                         <div className="min-w-0 flex-1">

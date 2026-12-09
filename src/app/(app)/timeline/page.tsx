@@ -212,7 +212,7 @@ function EventCard({ e, doc, index, onOpen }: { e: HealthEvent; doc?: DocumentDT
     <motion.li initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: Math.min(index, 4) * 0.04 }}>
       <button onClick={onOpen} className="group w-full rounded-2xl border border-navy-100 bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:border-sano-200 hover:shadow-lift">
         <div className="flex items-start gap-3.5">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-sano-300">{m.icon}</span>
+          <span className="chrome mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-sano-300">{m.icon}</span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone={m.tone}>{m.label}</Badge>
