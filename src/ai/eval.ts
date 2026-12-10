@@ -22,6 +22,45 @@ import { detectByScript, findLanguage, LANGUAGES, replyLanguage } from "../lib/l
 import { translateValue } from "./structured";
 import { needsBackupTriage, triageAnyLanguage } from "./safetyNet";
 import type { DocumentDTO, HealthEvent } from "./types";
+import { docxToText, htmlToText } from "./engines/fileText";
+
+/** Builds a minimal zip with one stored (uncompressed) file, to test the Word reader without a real .docx. */
+function zipStored(name: string, content: string): Uint8Array {
+  const enc = new TextEncoder();
+  const n = enc.encode(name);
+  const c = enc.encode(content);
+  const lh = new Uint8Array(30 + n.length + c.length);
+  const d = new DataView(lh.buffer);
+  d.setUint32(0, 0x04034b50, true);
+  d.setUint16(4, 20, true);
+  d.setUint32(18, c.length, true);
+  d.setUint32(22, c.length, true);
+  d.setUint16(26, n.length, true);
+  lh.set(n, 30);
+  lh.set(c, 30 + n.length);
+  const cd = new Uint8Array(46 + n.length);
+  const e = new DataView(cd.buffer);
+  e.setUint32(0, 0x02014b50, true);
+  e.setUint16(4, 20, true);
+  e.setUint16(6, 20, true);
+  e.setUint32(20, c.length, true);
+  e.setUint32(24, c.length, true);
+  e.setUint16(28, n.length, true);
+  e.setUint32(42, 0, true);
+  cd.set(n, 46);
+  const eo = new Uint8Array(22);
+  const f = new DataView(eo.buffer);
+  f.setUint32(0, 0x06054b50, true);
+  f.setUint16(8, 1, true);
+  f.setUint16(10, 1, true);
+  f.setUint32(12, cd.length, true);
+  f.setUint32(16, lh.length, true);
+  const out = new Uint8Array(lh.length + cd.length + eo.length);
+  out.set(lh, 0);
+  out.set(cd, lh.length);
+  out.set(eo, lh.length + cd.length);
+  return out;
+}
 
 /**
  * Independent, deterministic evaluation of each AI module (no network, no database, no API key).
@@ -79,6 +118,17 @@ export async function runEvals(): Promise<EvalResult[]> {
     return v?.flag === "high" ? true : JSON.stringify(v);
   });
   await t("Extraction", "a number misread by a scan (letter O for zero) is dropped, never read as a wrong value", () => parseLabLine("Haemoglobin   1O.4   g/dL   (12.0 - 15.5)") === null && parseLabLine("Ferritin  1O5  ng/mL (15 - 150)") === null);
+  await t("Files", "web page: scripts dropped, table row kept on one line", () => {
+    const s = htmlToText("<html><head><title>x</title><script>alert(1)</script></head><body><h1>Lab</h1><table><tr><td>Haemoglobin</td><td>10.8</td><td>g/dL</td><td>12.0 - 15.5</td></tr></table></body></html>");
+    return s.includes("Haemoglobin | 10.8 | g/dL | 12.0 - 15.5") && !s.includes("alert") ? true : JSON.stringify(s);
+  });
+  await t("Files", "Word file: a table row becomes one line and the lab value is then read", async () => {
+    const xml = '<w:document><w:body><w:p><w:r><w:t>Date: 19 November 2026</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>TSH</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>9.5</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>mIU/L</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>0.4 - 4.0</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>';
+    const text = await docxToText(zipStored("word/document.xml", xml));
+    const v = text ? extractWithRules({ id: "dx", docType: "lab_report", title: "r", text }).events.flatMap((e) => e.values)[0] : null;
+    return v?.canonical === "tsh" && v.value === 9.5 && v.flag === "high" ? true : JSON.stringify([text, v]);
+  });
+  await t("Files", "a file that is not a Word document returns nothing instead of crashing", async () => (await docxToText(new Uint8Array([1, 2, 3, 4, 5]))) === null);
   await t("Extraction", "25-OH vitamin D alias normalised", () => parseLabLine("25-OH Vitamin D    17     ng/mL   (30 - 100)")?.canonical === "vitamin_d");
   await t("Extraction", "medications: metformin 500 mg twice daily", () => {
     const m = events.find((e) => e.medication?.generic === "metformin")?.medication;

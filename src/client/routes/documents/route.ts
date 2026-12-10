@@ -32,7 +32,7 @@ export const POST = authed(async (req, { user }) => {
   if ("error" in v) throw new ApiError(400, v.error);
 
   const storageKey = await saveFile(user.id, buf);
-  const acquired = await acquireText(user.id, { buf, isPdf: v.isPdf, isImage: v.isImage, isText: v.isText, mime: v.mime });
+  const acquired = await acquireText(user.id, { buf, isPdf: v.isPdf, isImage: v.isImage, isText: v.isText, isHtml: v.isHtml, isDocx: v.isDocx, mime: v.mime });
   const docType: DocType = typeParsed.data === "auto" ? (acquired.text ? detectDocType(acquired.text) : "other") : typeParsed.data;
 
   const id = await insertDocument(user.id, {

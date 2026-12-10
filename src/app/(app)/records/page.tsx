@@ -10,7 +10,7 @@ import { Badge, Button, Callout, Card, EmptyState, ErrorState, Field, LimitsNote
 import { apiFetch, useApi } from "@/lib/client";
 
 const MAX = 10 * 1024 * 1024;
-const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv";
+const ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.docx,.html,.htm";
 
 function TagInput({ label, value, onChange, placeholder }: { label: string; value: string[]; onChange: (v: string[]) => void; placeholder: string }) {
   const [draft, setDraft] = useState("");
@@ -149,7 +149,7 @@ function Records() {
                 <UploadCloud className="h-6 w-6" />
               </motion.div>
               <p className="mt-3 text-[15px] font-semibold text-navy-900">Drag files here, or choose files</p>
-              <p className="mt-1 text-[13px] text-navy-500">PDF, PNG/JPG/WebP images, or text files · up to 10 MB each</p>
+              <p className="mt-1 text-[13px] text-navy-500">Photos, PDFs, Word or web pages, or text files · up to 10 MB each</p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                 <div className="w-52">
                   <select aria-label="Document type" className="field !py-2" value={docType} onChange={(e) => setDocType(e.target.value as DocType | "auto")}>
@@ -170,7 +170,7 @@ function Records() {
           )}
         </div>
         <p className="mt-3 text-[12.5px] leading-relaxed text-navy-500">
-          Text and digital PDFs are read locally. Scanned PDFs and photos need the optional AI vision provider <em>and</em> your consent in Settings; otherwise you can paste the text. Nothing is sent to an external AI service without your consent.
+          Text, Word files, web pages and digital PDFs are read on your device. Photos and scanned PDFs are also read on your device, with no AI and nothing sent anywhere, though that can be less accurate, so check the numbers. If you turn on the optional AI vision provider and give consent in Settings, photos are read by the AI instead, which is usually more accurate. Nothing is sent to an external AI service without your consent.
         </p>
       </Card>
 

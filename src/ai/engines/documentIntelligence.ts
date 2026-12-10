@@ -1,4 +1,5 @@
-import { toBase64, utf8 } from "@/lib/bytes";
+import { fromBase64, toBase64, utf8 } from "@/lib/bytes";
+import { docxToText, htmlToText, ocrImages } from "./fileText";
 import { uuid } from "@/lib/uuid";
 import { z } from "zod";
 import { ALIAS_INDEX } from "../knowledge/biomarkers";
@@ -115,29 +116,57 @@ async function transcribeWithAi(userId: string, buf: Uint8Array, mime: string): 
   return { text: null, notice: r.ok ? "The AI returned too little text." : r.meta.notice };
 }
 
-export async function acquireText(userId: string, file: { buf: Uint8Array; isPdf: boolean; isImage: boolean; isText: boolean; mime: string }): Promise<{ text: string | null; source: string; detail?: string }> {
-  if (file.isText) return { text: utf8(file.buf).replace(/^\uFEFF/, ""), source: "direct" };
+/** Photos and scanned pages read on the user's own device (OCR). Works with no AI key and sends nothing anywhere. */
+async function readOnDevice(file: { buf: Uint8Array; isPdf: boolean; mime: string }): Promise<{ text: string; detail: string } | null> {
+  let images: { data: Uint8Array; mime: string }[];
+  let extra = "";
+  if (file.isPdf) {
+    try {
+      const pages = await pdfToImages(file.buf, MAX_SCANNED_PAGES, 2000);
+      images = pages.images.map((a) => ({ data: fromBase64(a.base64), mime: a.mime }));
+      if (pages.totalPages > pages.images.length) extra = ` Only the first ${pages.images.length} of ${pages.totalPages} pages were read.`;
+    } catch {
+      return null;
+    }
+  } else images = [{ data: file.buf, mime: file.mime }];
+  const r = await ocrImages(images);
+  if (!r) return null;
+  const low = r.confidence < 60 ? " The picture was hard to read, so some numbers may be wrong." : "";
+  return { text: r.text, detail: `Read on your device, without AI (text recognition), so it can be less accurate than AI reading.${low} Please check every number against your original.${extra}` };
+}
+
+export async function acquireText(userId: string, file: { buf: Uint8Array; isPdf: boolean; isImage: boolean; isText: boolean; mime: string; isHtml?: boolean; isDocx?: boolean }): Promise<{ text: string | null; source: string; detail?: string }> {
+  if (file.isHtml) {
+    const t = htmlToText(utf8(file.buf));
+    return t.length >= 10 ? { text: t, source: "web-page" } : { text: null, source: "none", detail: "No readable text was found in this web page. Paste the text below." };
+  }
+  if (file.isDocx) {
+    const t = await docxToText(file.buf);
+    return t ? { text: t, source: "word-document" } : { text: null, source: "none", detail: "This Word file could not be read. Save it as PDF or paste the text below." };
+  }
+  if (file.isText) return { text: utf8(file.buf).replace(/^﻿/, ""), source: "direct" };
   if (file.isPdf) {
     try {
       const t = await pdfToText(file.buf);
       if (t.length >= 40) return { text: t, source: "pdf-text" };
     } catch {
-      /* fall through to vision */
+      /* fall through to vision / on-device reading */
     }
   }
-  // scanned PDF or image → AI vision, if allowed
-  const st = (await aiStatus(userId));
+  // scanned PDF or photo → AI vision when allowed (most accurate), otherwise read on the device
+  let aiNote = "";
+  const st = await aiStatus(userId);
   if (st.effective === "live") {
     const r = await transcribeWithAi(userId, file.buf, file.mime);
     if (r.text) return { text: r.text, source: "ai-vision", detail: r.notice };
-    return { text: null, source: "none", detail: `Could not read this file automatically (${r.notice ?? "unknown reason"}). Paste its text below.` };
+    aiNote = `The AI could not read it (${r.notice ?? "unknown reason"}), so it was read on your device instead. `;
   }
+  const local = await readOnDevice(file);
+  if (local) return { text: local.text, source: "on-device-ocr", detail: aiNote + local.detail };
   return {
     text: null,
     source: "none",
-    detail: file.isPdf
-      ? "This PDF has no selectable text (it looks scanned). Reading scanned pages needs an AI key (Settings → AI keys) and your consent — or paste the text below."
-      : "Images need an AI vision provider (not configured, or no consent given). Paste the text of the document below to include it.",
+    detail: `${aiNote}No text could be read from this ${file.isPdf ? "PDF" : "photo"}. Try a clearer, straight-on photo in good light, or paste the text below.`,
   };
 }
 

@@ -310,7 +310,7 @@ function Assistant() {
               <span className="text-[12px] text-navy-400">{listening ? "Listening… speak now, then pause" : understanding ? "Working out your language…" : chosen ? "Tap the microphone to speak" : aiAllowed && managedAiUrl() && !detectFailed ? "Tap the microphone and speak any language" : "To speak your language, choose it here"}</span>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-end gap-2 rounded-2xl border border-navy-100 bg-white p-2 shadow-soft focus-within:border-sano-400 focus-within:ring-4 focus-within:ring-sano-200/50">
-              <input ref={fileRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
+              <input ref={fileRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.docx,.html,.htm" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
               <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="Upload a medical document" title="Upload a document to your records" className="rounded-xl p-2.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-700 disabled:opacity-50">
                 <Paperclip className={`h-5 w-5 ${uploading ? "animate-pulse" : ""}`} />
               </button>

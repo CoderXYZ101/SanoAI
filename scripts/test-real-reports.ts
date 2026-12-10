@@ -2,18 +2,22 @@
  * No-AI test on REAL reports. Runs only SanoAI's built-in rule reader (no AI service, no network),
  * so you can see what it reads and what it misses on real layouts.
  *
- *   1. Put redacted reports in data/real-reports/   (.txt and text-layer .pdf work; photos do NOT, see below)
+ *   1. Put redacted reports in data/real-reports/   (.pdf, .png/.jpg/.webp photos, .docx, .html, .txt)
  *      data/ is git-ignored, so real files never get committed.
  *   2. npx tsx scripts/test-real-reports.ts          (or: npx tsx scripts/test-real-reports.ts --demo   to try it on the fictional sample)
  *   3. Open data/real-reports/results/summary.md, then each <file>.md, and grade against the original report.
  *
- * Honest scope: it measures the rule-based reader on the text it can get. A phone photo or a scanned PDF has no text
- * without an AI/vision model (SanoAI has no built-in OCR), so those files are listed as "not testable without AI".
+ * Same path as the app with no AI on: text PDFs, Word and web pages are read directly; photos and scanned PDFs are read by
+ * on-device OCR (Tesseract). OCR is less accurate than an AI vision model, which is exactly what this test measures.
+ * The first OCR run downloads the small English language file (needs internet once).
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { extractWithRules } from "../src/ai/engines/rules";
 import { SAMPLE_DOCS } from "../src/ai/demo/sampleRecords";
+import { docxToText, htmlToText, ocrImages } from "../src/ai/engines/fileText";
+
+const IMAGE_MIME: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 
 const demo = process.argv.includes("--demo");
 const argDir = process.argv.slice(2).find((a) => !a.startsWith("--"));
@@ -26,15 +30,37 @@ const RANGE = /\d\s*[-–—]\s*\d|[<>≤≥]\s*\d|\bto\b\s*\d/i;
 
 async function readText(path: string): Promise<{ text: string; note?: string }> {
   const ext = extname(path).toLowerCase();
-  if (ext === ".txt" || ext === ".md") return { text: readFileSync(path, "utf8") };
+  if (ext === ".txt" || ext === ".md" || ext === ".csv") return { text: readFileSync(path, "utf8") };
+  if (ext === ".html" || ext === ".htm") return { text: htmlToText(readFileSync(path, "utf8")), note: "web page text" };
+  if (ext === ".docx") {
+    const t = await docxToText(new Uint8Array(readFileSync(path)));
+    return t ? { text: t, note: "Word document text" } : { text: "", note: "Could not read this Word file." };
+  }
+  if (IMAGE_MIME[ext]) {
+    const r = await ocrImages([{ data: new Uint8Array(readFileSync(path)), mime: IMAGE_MIME[ext] }]);
+    return r ? { text: r.text, note: `Read by on-device OCR (no AI), engine confidence ${r.confidence}/100. This is what the app does with a photo when no AI is on.` } : { text: "", note: "OCR found no readable text in this photo." };
+  }
   if (ext === ".pdf") {
-    const { extractText, getDocumentProxy } = await import("unpdf");
-    const pdf = await getDocumentProxy(new Uint8Array(readFileSync(path)));
+    const { extractText, getDocumentProxy, renderPageAsImage } = await import("unpdf");
+    const data = new Uint8Array(readFileSync(path));
+    const pdf = await getDocumentProxy(data.slice());
     const { text } = await extractText(pdf, { mergePages: true });
     const t = (Array.isArray(text) ? text.join("\n") : text) ?? "";
-    return { text: t, note: t.replace(/\s/g, "").length < 40 ? "NO TEXT LAYER: scanned PDF. Needs an AI/vision model, so it is not testable without AI." : undefined };
+    if (t.replace(/\s/g, "").length >= 40) return { text: t, note: "PDF text layer" };
+    // scanned PDF: draw each page (first 8) and OCR it, like the app does
+    try {
+      const pages: { data: Uint8Array; mime: string }[] = [];
+      for (let n = 1; n <= Math.min(pdf.numPages, 8); n++) {
+        const png = await renderPageAsImage(data.slice(), n, { canvasImport: () => import("@napi-rs/canvas"), scale: 2.5 });
+        pages.push({ data: new Uint8Array(png), mime: "image/png" });
+      }
+      const r = await ocrImages(pages);
+      return r ? { text: r.text, note: `Scanned PDF, read by on-device OCR (no AI), ${pages.length} page(s), engine confidence ${r.confidence}/100.` } : { text: "", note: "Scanned PDF: OCR found no readable text." };
+    } catch (e) {
+      return { text: "", note: `Scanned PDF: could not draw the pages for OCR here (${(e as Error).message}). Test it in the app instead.` };
+    }
   }
-  return { text: "", note: `${ext || "file"}: a photo/image has no text without an AI/vision model. Not testable without AI.` };
+  return { text: "", note: `${ext || "file"}: this file type is not supported by the app. HEIC photos: export as JPEG first.` };
 }
 
 interface Row { file: string; chars: number; values: number; meds: number; other: number; candidates: number; note?: string }
@@ -86,7 +112,7 @@ async function main() {
   const sum = ["# No-AI test on real reports: summary", "", "Rule-based reader only. No AI service was used. Grade each report file against the original, then fill the last columns.", "",
     "| Report | Text found (chars) | Values read | Medicines read | Other read | Lines to check (likely misses) | Printed on report | Read correctly | Wrong | Missed | Invented | Note |", "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ...rows.map((r) => `| ${r.file} | ${r.chars} | ${r.values} | ${r.meds} | ${r.other} | ${r.candidates} | | | | | | ${r.note ?? ""} |`),
-    "", "How to read it: 'Text found = 0' means the file has no text without AI (photo or scanned PDF). It is not a failure of the reader; say so honestly in the pitch.",
+    "", "How to read it: 'Text found = 0' means nothing could be read from the file at all (for example a very blurry photo). Count its values as Missed; do not hide it. A photo read by OCR with wrong numbers counts as Wrong.",
     "'Lines to check' lists result-looking lines the reader skipped. Count the real ones as Missed."];
   writeFileSync(join(OUT, "summary.md"), sum.join("\n"));
   console.log(sum.slice(4, 4 + 2 + rows.length).join("\n"));
