@@ -62,7 +62,7 @@ function line(layout: (typeof LAYOUTS)[number], a: Item): string {
   const r = rangeText(a, " - ");
   const mark = a.truth === "low" ? "L" : a.truth === "high" ? "H" : "";
   switch (layout) {
-    case "columns": return `${a.label.padEnd(24)}${v.padEnd(9)}${a.unit.padEnd(9)}${r ? `(${r})` : ""}   ${a.truth === "low" ? "LOW" : a.truth === "high" ? "HIGH" : ""}`.trimEnd();
+    case "columns": return `${a.label.padEnd(Math.max(24, a.label.length + 2))}${v.padEnd(9)}${a.unit.padEnd(9)}${r ? `(${r})` : ""}   ${a.truth === "low" ? "LOW" : a.truth === "high" ? "HIGH" : ""}`.trimEnd();
     case "colon": return `${a.label}: ${v} ${a.unit}${r ? `   Ref: ${rangeText(a, "-")}` : ""}${mark ? "  " + mark : ""}`;
     case "pipes": return `${a.label} | ${v} | ${a.unit} | ${r} | ${a.truth === "low" ? "Low" : a.truth === "high" ? "High" : "Normal"}`;
     case "brackets": return `${a.label}   ${v} ${a.unit}   ${r ? `[${rangeText(a, "–")}]` : ""}${mark ? " " + mark : ""}`;
