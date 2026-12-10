@@ -23,7 +23,7 @@ export function analyseBiomarkers(events: HealthEvent[], docs: DocumentDTO[]): O
     const v = p.value;
     const limitations = [...def.limitations];
     if (v.flag === "unknown") limitations.unshift("No reference range was printed next to this result, so SanoAI does not label it high or low.");
-    if (p.event.dateCertainty === "ambiguous") limitations.push("The report date is ambiguous, so the order relative to other results is uncertain.");
+    if (p.event.dateCertainty === "ambiguous") limitations.push("The report date is written in numbers that can be read two ways (day/month or month/day), so its order relative to other results is uncertain.");
     if (!p.date) limitations.push("No report date was found.");
     const explanation =
       v.flag === "low"

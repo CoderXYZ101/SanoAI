@@ -146,15 +146,15 @@ html[data-theme="daylight"] .site {
   --navy-800: 227 235 246;
   --navy-900: 238 243 250;
   --navy-950: 247 250 253;
-  --sano-200: 15 114 122;
-  --sano-300: 15 114 122;
+  --sano-200: 12 100 108;
+  --sano-300: 12 100 108;
   --sano-400: 14 143 150;
   --sano-500: 14 143 150;
   --cyanx-300: 14 116 144;
   --cyanx-400: 8 145 178;
   --cyanx-500: 8 145 178;
   --gold-300: 133 77 14;
-  --gold-400: 161 98 7;
+  --gold-400: 146 86 4;
   --gold-500: 180 83 9;
   --white: 10 20 40;
   --on-accent: 5 11 26;
@@ -379,6 +379,9 @@ html[data-theme="daylight"] .site {
 
 /* Daylight: the few colours that are not theme tokens (Tailwind's own orange and sky, used for "high" and "low")
    need to be darker to read on a light page */
+html[data-theme="daylight"] .site .text-sano-400 {
+  color: rgb(12 100 108); /* the "AI" in the logo and other small teal text: darker so it reads on a light page */
+}
 html[data-theme="daylight"] .site .text-orange-300 {
   color: #c2410c;
 }

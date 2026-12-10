@@ -293,7 +293,7 @@ function Compare({ tl }: { tl: TimelineResult }) {
                 {s.points.map((p, i) => (
                   <tr key={i}>
                     <td className="py-2.5 pr-4 text-navy-700">
-                      {formatDate(p.date)} {p.dateCertainty === "ambiguous" && <Badge tone="amber">date ambiguous</Badge>}
+                      {formatDate(p.date)} {p.dateCertainty === "ambiguous" && <Badge tone="amber">read as DD/MM</Badge>}
                     </td>
                     <td className="py-2.5 pr-4 font-medium text-navy-900">
                       {p.valueText} {p.unit}

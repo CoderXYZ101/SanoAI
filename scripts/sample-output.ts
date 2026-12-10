@@ -7,6 +7,17 @@ import { analyseCrossSpecialty } from "../src/ai/engines/crossSpecialty";
 import { assessUncertaintyRules } from "../src/ai/engines/uncertainty";
 import type { HealthEvent } from "../src/ai/types";
 
+// plain-language wording for how sure the date is (the engine's internal word for the DD/MM case is "ambiguous")
+const DATE_WORDS: Record<string, string> = {
+  explicit: "date as printed",
+  document: "date taken from the document header",
+  ambiguous: "written in numbers like 04/03/2024: read as day/month (DD/MM/YYYY); could also be read month/day, so flagged to confirm",
+  partial: "month and year only",
+  unlabeled: "date not labelled",
+  missing: "no date found",
+};
+const dateWords = (c: string) => DATE_WORDS[c] ?? c;
+
 const out: string[] = [];
 const p = (s = "") => out.push(s);
 const line = "=".repeat(78);
@@ -26,9 +37,9 @@ SAMPLE_DOCS.forEach((d, i) => {
   const r = extractWithRules({ id: `d${i}`, docType: d.docType, title: d.title, text: d.text });
   events.push(...r.events);
   p();
-  p(`WHAT SANOAI READ FROM INPUT ${i + 1} (document date: ${r.documentDate?.iso ?? "not found"}${r.documentDate ? ", " + r.documentDate.certainty : ""})`);
+  p(`WHAT SANOAI READ FROM INPUT ${i + 1} (document date: ${r.documentDate?.iso ?? "not found"}${r.documentDate ? ", " + dateWords(r.documentDate.certainty) : ""})`);
   for (const e of r.events) {
-    p(`  * [${e.category} / ${e.specialty}] ${e.title}${e.date ? "  (" + e.date + ", date " + e.dateCertainty + ")" : "  (no date printed)"}`);
+    p(`  * [${e.category} / ${e.specialty}] ${e.title}${e.date ? "  (" + e.date + ", " + dateWords(e.dateCertainty) + ")" : "  (no date printed)"}`);
     for (const v of e.values) p(`      - ${v.name}: ${v.valueText} ${v.unit ?? ""}  range ${v.refText ?? "not printed"}  -> ${v.flag.toUpperCase()}`);
     if (e.medication) p(`      - medicine: ${e.medication.name} ${e.medication.dose ?? ""} ${e.medication.frequency ?? ""}`);
     p(`      source line: "${e.sourceQuote.replace(/\s+/g, " ").slice(0, 160)}"`);
