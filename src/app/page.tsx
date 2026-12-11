@@ -202,6 +202,9 @@ export default function Landing() {
               <Link href="/register" className="inline-flex h-12 items-center rounded-xl border border-white/20 px-6 text-[15px] font-medium text-white transition hover:bg-white/10">
                 Create free account
               </Link>
+              <Link href="/login?demo=1" className="inline-flex h-12 items-center rounded-xl px-3 text-[15px] font-medium text-sano-300 underline-offset-4 transition hover:underline">
+                Explore the app, no sign-in
+              </Link>
             </Rise>
             <Rise d={0.3}>
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-navy-300">
