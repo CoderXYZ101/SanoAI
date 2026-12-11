@@ -235,7 +235,20 @@ interface EventRow {
   original_json: string;
   user_edited: boolean;
   hidden: boolean;
+  /** True only for items the user added by hand. Everything read from a document is locked: it cannot be edited, reset or hidden. */
+  manual?: boolean;
   created_at: string;
+}
+
+/** Why report-derived items cannot be changed (shown to the user if a locked item is somehow edited). */
+export const LOCKED_EVENT_MESSAGE = "Items read from your documents can't be changed, so your health story always matches what your reports say. You can add a missing item instead.";
+
+/** Only items the user added by hand may be edited, reset or hidden. */
+async function editableRow(userId: string, id: string): Promise<EventRow | null> {
+  const r = await eventRow(userId, id);
+  if (!r) return null;
+  if (!r.manual) throw new Error(LOCKED_EVENT_MESSAGE);
+  return r;
 }
 export async function replaceEventsForDoc(userId: string, docId: string, events: HealthEvent[]) {
   // Re-extraction replaces everything for the document — callers warn the user.
@@ -263,26 +276,26 @@ async function eventRow(userId: string, id: string): Promise<EventRow | null> {
   const r = (await store.get("events", id)) as unknown as EventRow | null;
   return r && r.user_id === userId ? r : null;
 }
-export async function getEvent(userId: string, id: string): Promise<{ event: HealthEvent; original: HealthEvent; hidden: boolean } | null> {
+export async function getEvent(userId: string, id: string): Promise<{ event: HealthEvent; original: HealthEvent; hidden: boolean; manual: boolean } | null> {
   const r = await eventRow(userId, id);
   if (!r) return null;
-  return { event: { ...(JSON.parse(r.json) as HealthEvent), userEdited: !!r.user_edited }, original: JSON.parse(r.original_json), hidden: !!r.hidden };
+  return { event: { ...(JSON.parse(r.json) as HealthEvent), userEdited: !!r.user_edited }, original: JSON.parse(r.original_json), hidden: !!r.hidden, manual: !!r.manual };
 }
 export async function saveEventEdit(userId: string, event: HealthEvent) {
-  const r = await eventRow(userId, event.id);
+  const r = await editableRow(userId, event.id);
   if (r) await store.set("events", { ...r, json: JSON.stringify({ ...event, userEdited: true }), user_edited: true });
 }
 export async function resetEvent(userId: string, id: string) {
-  const r = await eventRow(userId, id);
+  const r = await editableRow(userId, id);
   if (r) await store.set("events", { ...r, json: r.original_json, user_edited: false, hidden: false });
 }
 export async function setEventHidden(userId: string, id: string, hidden: boolean) {
-  const r = await eventRow(userId, id);
+  const r = await editableRow(userId, id);
   if (r) await store.set("events", { ...r, hidden });
 }
 export async function insertManualEvent(userId: string, event: HealthEvent) {
   const json = JSON.stringify(event);
-  await store.set("events", { id: event.id, user_id: userId, doc_id: event.docId, json, original_json: json, user_edited: true, hidden: false, created_at: now() } satisfies EventRow);
+  await store.set("events", { id: event.id, user_id: userId, doc_id: event.docId, json, original_json: json, user_edited: true, hidden: false, manual: true, created_at: now() } satisfies EventRow);
 }
 
 // ───────────────────────── analyses cache ─────────────────────────
