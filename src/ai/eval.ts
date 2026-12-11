@@ -117,6 +117,24 @@ export async function runEvals(): Promise<EvalResult[]> {
     const v = extractWithRules({ id: "nl", docType: "lab_report", title: "r", text: "Date: 19 November 2026\nTSH  9.5 mIU/L\n   Reference interval: 0.4 - 4.0\n" }).events.flatMap((e) => e.values)[0];
     return v?.flag === "high" ? true : JSON.stringify(v);
   });
+  await t("Extraction", "everyday tests are read, with the flag taken only from the printed range", () => {
+    const cases: [string, string, number, string][] = [
+      ["Sodium 131 mmol/L (135 - 145) LOW", "sodium", 131, "low"],
+      ["Potassium 4.2 mmol/L (3.5 - 5.1)", "potassium", 4.2, "normal"],
+      ["WBC 7.2 10^3/uL (4.0 - 10.0)", "wbc", 7.2, "normal"],
+      ["Platelet Count 98 10^3/uL (150 - 410) L", "platelets", 98, "low"],
+      ["ALT (SGPT) 62 U/L (7 - 40) HIGH", "alt", 62, "high"],
+      ["Direct Bilirubin 0.2 mg/dL (0.0 - 0.3)", "bilirubin_direct", 0.2, "normal"],
+      ["Glucose, Fasting 92 mg/dL (70 - 99)", "fasting_glucose", 92, "normal"],
+      ["Uric Acid 7.9 mg/dL (3.5 - 7.2) H", "uric_acid", 7.9, "high"],
+    ];
+    for (const [line, key, value, flag] of cases) {
+      const v = parseLabLine(line);
+      if (!v || v.canonical !== key || v.value !== value || v.flag !== flag) return `${line} -> ${v ? `${v.canonical} ${v.value} ${v.flag}` : "not read"}`;
+    }
+    return parseLabLine("Sodium 131 mmol/L")?.flag === "unknown" ? true : "no printed range must stay unflagged";
+  });
+  await t("Extraction", "a urine or body-fluid result is not read as the blood test of the same name", () => parseLabLine("Urine Glucose 20 mg/dL") === null && parseLabLine("Urine Albumin 30 mg/L") === null);
   await t("Extraction", "a number misread by a scan (letter O for zero) is dropped, never read as a wrong value", () => parseLabLine("Haemoglobin   1O.4   g/dL   (12.0 - 15.5)") === null && parseLabLine("Ferritin  1O5  ng/mL (15 - 150)") === null);
   await t("Files", "web page: scripts dropped, table row kept on one line", () => {
     const s = htmlToText("<html><head><title>x</title><script>alert(1)</script></head><body><h1>Lab</h1><table><tr><td>Haemoglobin</td><td>10.8</td><td>g/dL</td><td>12.0 - 15.5</td></tr></table></body></html>");

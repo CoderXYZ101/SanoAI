@@ -25,7 +25,7 @@ const line = "=".repeat(78);
 p(line);
 p("SANOAI - WHAT IT READ AND WHAT IT GAVE BACK (FICTIONAL SAMPLE PATIENT)");
 p("No real patient data was used. Every record below is invented. Built-in rule engines only (no AI service).");
-p("SanoAI gives information, not diagnosis. It has NOT been reviewed by a doctor yet.");
+p("SanoAI gives information, not diagnosis. A doctor has given first feedback, but it has not had a full clinical review.");
 p(line);
 
 const events: HealthEvent[] = [];

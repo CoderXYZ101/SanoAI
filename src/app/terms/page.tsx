@@ -13,7 +13,7 @@ export default function TermsPage() {
           h: "Not medical advice",
           items: [
             "SanoAI gives general information and helps you organise records. It does not diagnose, treat or prescribe, and it is not a medical device.",
-            "Its content has not been reviewed by a clinician. Check everything with a qualified health professional.",
+            "A doctor has given us feedback on the app, but its content has not had a full clinical review. Check everything with a qualified health professional.",
             "Do not start, stop or change any medicine because of something SanoAI shows.",
             "In an emergency, call 112 (108 for an ambulance where available) or go to the nearest emergency department.",
           ],

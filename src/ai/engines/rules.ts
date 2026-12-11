@@ -69,6 +69,8 @@ export function parseLabLine(line: string): LabValue | null {
     if (!best || idx < best.idx || (idx === best.idx && alias.length > best.alias.length)) best = { alias, key, idx, end: idx + alias.length };
   }
   if (!best) return null;
+  // a urine, stool or body-fluid result is not the blood test of the same name ("Urine Glucose", "Urine Albumin")
+  if (best.idx > 0 && /\b(urine|urinary|stool|faecal|fecal|csf|ascitic|pleural|synovial)\b/.test(norm.slice(0, best.idx))) return null;
   const def = BIOMARKER_BY_KEY.get(best.key)!;
 
   const remainderNorm = norm.slice(best.end);

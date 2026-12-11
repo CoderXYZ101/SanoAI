@@ -1,4 +1,5 @@
 import type { Specialty } from "../types";
+import { MORE_BIOMARKERS } from "./moreBiomarkers";
 
 /**
  * Biomarker dictionary: aliases for deterministic extraction + conservative, source-linked
@@ -26,7 +27,7 @@ const COMMON_LIMITS = [
   "A single result is a snapshot; clinicians interpret it alongside symptoms, history and repeat tests.",
 ];
 
-export const BIOMARKERS: BiomarkerDef[] = [
+const CORE_BIOMARKERS: BiomarkerDef[] = [
   {
     key: "vitamin_b12",
     name: "Vitamin B12",
@@ -271,7 +272,7 @@ export const BIOMARKERS: BiomarkerDef[] = [
   {
     key: "fasting_glucose",
     name: "Fasting glucose",
-    aliases: ["fasting blood glucose", "fasting blood sugar", "glucose fasting", "glucose (fasting)", "fasting glucose", "fasting plasma glucose", "fbs", "fbg", "fpg"],
+    aliases: ["fasting blood glucose", "fasting blood sugar", "glucose fasting", "glucose, fasting", "glucose - fasting", "glucose (fasting)", "fasting glucose", "fasting plasma glucose", "fbs", "fbg", "fpg"],
     specialty: "Endocrinology",
     panel: false,
     what: "Fasting glucose is the blood sugar level after not eating for at least 8 hours.",
@@ -369,6 +370,9 @@ export const BIOMARKERS: BiomarkerDef[] = [
     sourceIds: ["medlineplus-ckd"],
   },
 ];
+
+/** The core list above (the ones the panels are built around) plus the everyday tests in moreBiomarkers. */
+export const BIOMARKERS: BiomarkerDef[] = [...CORE_BIOMARKERS, ...MORE_BIOMARKERS];
 
 export const BIOMARKER_BY_KEY = new Map(BIOMARKERS.map((b) => [b.key, b]));
 
