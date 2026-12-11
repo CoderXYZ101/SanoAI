@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { GUEST_ID } from "@/lib/guest";
 import { useEffect, useState } from "react";
@@ -9,7 +8,7 @@ import AppShell from "@/components/shell/AppShell";
 import { Spinner } from "@/components/ui";
 import VerifyEmail from "@/components/VerifyEmail";
 import { isAdmin } from "@/lib/payments";
-import { useAuth } from "@/lib/auth";
+import { signOutUser, useAuth } from "@/lib/auth";
 import { listDocuments } from "@/lib/repo";
 
 /** Client-side route guard: every page in this group requires a signed-in Firebase user. */
@@ -63,7 +62,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       {guest && (
         <p role="note" className="mb-4 rounded-xl border border-sano-300 bg-sano-50 px-4 py-2 text-[13px] text-navy-800">
           <strong>Demo mode:</strong> a fictional sample patient, answered by the built-in engines only (no AI). Nothing is saved and it resets when you close the tab.{" "}
-          <Link href="/login" className="font-semibold underline">Sign in</Link> for AI and your own records.
+          <button type="button" onClick={() => void signOutUser().then(() => router.push("/login"))} className="font-semibold underline">Sign in</button> for AI and your own records.
         </p>
       )}
       {sample && !guest && (

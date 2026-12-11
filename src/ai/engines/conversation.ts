@@ -10,6 +10,7 @@ import { demoMeta, runStructured } from "../structured";
 import { formatDate } from "./dates";
 import { assessUncertaintyRules } from "./uncertainty";
 import { buildTimeline } from "./timeline";
+import { detectBlindSpots } from "./blindspots";
 import { latestByKey } from "./signals";
 
 /**
@@ -36,7 +37,9 @@ const MODULES: { re: RegExp; href: string; label: string }[] = [
 
 const RECORD_Q = /\b(my|mine)\b.*\b(result|report|test|record|medication|medicine|history|level|value|blood|document)s?\b|\bsummari[sz]e\b|\bwhat (do|does) my\b|\bin my (records|reports)\b/i;
 const SUMMARISE = /\b(summari[sz]e|summary|overview|what('s| is) in)\b.*\b(my|the)\b.*\b(records?|reports?|history|documents?|timeline)\b|\bsummari[sz]e (my|the)\b/i;
-const DEFINITION_Q = /^\s*(what is|what's|what are|what does|tell me about|explain)\b/i;
+const MISSING_Q = /\b(missing|gaps?|overlooked|left out)\b.*\b(my|the)\b.*\b(records?|reports?|history)\b|\bwhat (information |info )?(might be|is|could be) missing\b/i;
+const RANGE_Q = /\b(outside|out of|abnormal|flagged)\b.*\b(range|results?)\b|\bwhich of my (results|values|tests)\b/i;
+const DEFINITION_Q =/^\s*(what is|what's|what are|what does|tell me about|explain)\b/i;
 const CONSULT_BRIEF = /\b(prepare|prep|brief|summary).*(consult|appointment|visit|doctor)|consultation (summary|brief)/i;
 
 export function recordBrief(events: HealthEvent[], profile?: HealthProfile, docs: DocumentDTO[] = []): string {
@@ -158,6 +161,34 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
       "_This restates your documents; it is not a diagnosis. Extracted details can contain errors — check them against the originals._",
     ].join("\n\n");
     return { content, meta: { ai: (await demoMetaFor(inp.userId)), citations: [], followUps: ["What information might be missing from my records?", "Which of my results are outside the lab's range?", "Prepare questions for my next appointment"], safety: tri.level === "urgent" ? { level: "urgent", message: tri.message } : null, modules: [{ href: "/timeline", label: "Health story" }, { href: "/brief", label: "Doctor Brief" }], usedRecords: true } };
+  }
+
+  // "What is missing from my records?" and "which of my results are out of range?" are answered from the user's own data,
+  // so the built-in chat can answer the questions it suggests itself.
+  if (hasRecords && MISSING_Q.test(message)) {
+    const bs = detectBlindSpots(inp.events, inp.profile);
+    const items = [...bs.unclear, ...bs.questions].slice(0, 6);
+    if (items.length) {
+      const content = [
+        "### What may be missing from your records",
+        items.map((f) => `- **${f.title}**: ${f.detail}`).join("\n"),
+        "Open [What's missing](/blind-spots) to see the exact lines behind each point.",
+        "_These are questions to raise with your doctor. They do not mean anyone made a mistake, and your doctor may hold information that is not in these records._",
+      ].join("\n\n");
+      return { content, meta: { ai: (await demoMetaFor(inp.userId)), citations: [], followUps: ["Which of my results are outside the lab's range?", "Prepare questions for my next appointment"], safety: tri.level === "urgent" ? { level: "urgent", message: tri.message } : null, modules: [{ href: "/blind-spots", label: "What's missing" }], usedRecords: true } };
+    }
+  }
+  if (hasRecords && RANGE_Q.test(message)) {
+    const abn = [...latestByKey(inp.events).values()].filter((p) => p.value.flag === "low" || p.value.flag === "high");
+    const content = abn.length
+      ? [
+          "### Results outside the range printed on your reports",
+          abn.map((p) => `- **${p.value.name}**: ${p.value.valueText}${p.value.unit ? " " + p.value.unit : ""} (${p.value.flag}, ${formatDate(p.date)})`).join("\n"),
+          "Open the [Health story](/timeline) to see the exact line each value came from.",
+          "_Each flag compares the value with the range printed on that report. Only a doctor can say what a result means for you._",
+        ].join("\n\n")
+      : "None of your most recent results are outside the range printed on your reports. Open the [Health story](/timeline) to see them all.";
+    return { content, meta: { ai: (await demoMetaFor(inp.userId)), citations: [], followUps: ["What information might be missing from my records?", "Prepare questions for my next appointment"], safety: tri.level === "urgent" ? { level: "urgent", message: tri.message } : null, modules: [{ href: "/timeline", label: "Health story" }], usedRecords: true } };
   }
 
   const unc = hits.length ? assessUncertaintyRules(q, hasRecords ? inp.events : [], inp.profile, hits) : null;

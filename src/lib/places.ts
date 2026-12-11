@@ -31,6 +31,7 @@ interface Raw {
   lon: string;
   name?: string;
   type: string;
+  category?: string;
   display_name: string;
   address?: Record<string, string>;
   extratags?: Record<string, string> | null;
@@ -90,8 +91,12 @@ export function distanceKm(a: { lat: number; lon: number }, b: { lat: number; lo
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
+/** Map types that really are health services. A free-text search for "hospital" also returns things like police stations on "Hospital Road". */
+const HEALTH_TYPES = new Set(["hospital", "clinic", "doctors", "doctor", "dentist", "pharmacy", "chemist", "healthcare", "medical_centre", "health_centre", "nursing_home", "diagnostic", "laboratory", "physiotherapist", "alternative", "optometrist"]);
+
 export function toPlace(r: Raw, kind: PlaceKind, from: Spot): Place | null {
   if (!r.name) return null; // unnamed map points are not useful to a person
+  if (!HEALTH_TYPES.has(r.type) && r.category !== "healthcare") return null;
   const t = r.extratags ?? {};
   const a = r.address ?? {};
   const at = { lat: Number(r.lat), lon: Number(r.lon) };

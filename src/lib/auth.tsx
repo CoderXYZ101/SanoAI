@@ -256,6 +256,7 @@ export async function signOutUser(): Promise<void> {
  * password accounts supply the password; Google accounts confirm in a Google pop-up (call directly from a click).
  */
 export async function deleteCurrentAccount(password?: string): Promise<void> {
+  if (isGuest()) throw new Error("Demo mode has no account to delete. Close this tab and everything is gone.");
   const u = fbAuth().currentUser;
   if (!u || !u.email) throw new Error("Please sign in again.");
   try {

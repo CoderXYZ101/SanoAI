@@ -2,6 +2,7 @@ import { doc, getDoc, writeBatch } from "firebase/firestore";
 import { z } from "zod";
 import { ApiError, authed, parseBody, rateLimit } from "@/client/http";
 import { PLAN_BY_ID } from "@/lib/billing";
+import { GUEST_ID } from "@/lib/guest";
 import { fbDb } from "@/lib/firebase";
 import { now } from "@/lib/repo";
 
@@ -10,6 +11,7 @@ import { now } from "@/lib/repo";
  * Firestore rules verify (unused code, plan and expiry copied exactly), so no server is needed.
  */
 export const POST = authed(async (req, { user }) => {
+  if (user.id === GUEST_ID) throw new ApiError(403, "Sign in with an account to redeem a code. Demo mode has no account.");
   if (!rateLimit(`redeem:${user.id}`, 6, 10 * 60_000)) throw new ApiError(429, "Too many attempts. Please wait a few minutes.");
   const { code } = await parseBody(req, z.object({ code: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{6,32}$/, "That does not look like a sponsor code") }));
   const codeRef = doc(fbDb(), "sano_codes", code);

@@ -41,6 +41,16 @@ export default function MobileNav() {
                 For labs &amp; clinics
               </Link>
             </li>
+            <li>
+              <Link href="/login?demo=1" className="block rounded-lg px-3 py-2.5 hover:bg-white/10">
+                Try the demo, no sign-in
+              </Link>
+            </li>
+            <li>
+              <a href="https://sanodownload.netlify.app" target="_blank" rel="noopener noreferrer" className="block rounded-lg px-3 py-2.5 hover:bg-white/10">
+                Download app
+              </a>
+            </li>
             {/* the header's own "Sign in" button is hidden on phones to make room for the theme button */}
             <li className="sm:hidden">
               <Link href="/login" className="block rounded-lg px-3 py-2.5 font-medium hover:bg-white/10">

@@ -3,6 +3,7 @@ import { buildDoctorBrief } from "@/ai/engines/brief";
 import { ApiError, authed, parseBody } from "@/client/http";
 import { assertWithin, PlanLimitError } from "@/lib/billing";
 import { loadUserContext } from "@/lib/context";
+import { GUEST_ID } from "@/lib/guest";
 import { now } from "@/lib/repo";
 import { store } from "@/lib/store";
 
@@ -44,6 +45,7 @@ const Body = z.object({
 });
 
 export const POST = authed(async (req, { user }) => {
+  if (user.id === GUEST_ID) throw new ApiError(403, "Doctor links need an account, so they are off in demo mode. Sign in to create one.");
   const b = await parseBody(req, Body);
   const active = ((await store.where("share_links", { user_id: user.id })) as unknown as LinkDoc[]).filter((l) => !l.revoked && l.expires_ms > Date.now()).length;
   try {
