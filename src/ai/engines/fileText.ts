@@ -168,10 +168,11 @@ async function prepare(data: Uint8Array, mime: string): Promise<unknown> {
  */
 export async function ocrImages(images: { data: Uint8Array; mime: string }[]): Promise<OcrResult | null> {
   if (!images.length) return null;
-  let worker: { recognize(i: never): Promise<{ data: { text: string; confidence: number } }>; setParameters(p: Record<string, string>): Promise<unknown>; terminate(): Promise<unknown> } | null = null;
+  type OcrWorker = { recognize(i: never): Promise<{ data: { text: string; confidence: number } }>; setParameters(p: Record<string, string>): Promise<unknown>; terminate(): Promise<unknown> };
+  let worker: OcrWorker | null = null;
   try {
     const { createWorker } = await import("tesseract.js");
-    worker = (await createWorker("eng")) as unknown as NonNullable<typeof worker>;
+    worker = (await createWorker("eng")) as unknown as OcrWorker;
     try {
       await worker.setParameters({ preserve_interword_spaces: "1" }); // keeps table columns apart
     } catch {
