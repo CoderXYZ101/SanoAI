@@ -134,8 +134,8 @@ export default function LiveDemo() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="border-b border-white/10 p-4 sm:p-5 lg:border-b-0 lg:border-r">
+      <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="min-w-0 border-b border-white/10 p-4 sm:p-5 lg:border-b-0 lg:border-r">
           <label htmlFor="demo-text" className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-300">
             1 · The record (fictional — edit it or paste your own lines)
           </label>
@@ -161,7 +161,7 @@ export default function LiveDemo() {
           </p>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="min-w-0 p-4 sm:p-5">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-300">2 · What SanoAI read — every fact tied to its source line</p>
           {failed ? (
             <p className="rounded-xl bg-white/5 p-4 text-sm text-navy-200">The live demo could not load in this browser. Create a free account to try the same reader on the sample patient.</p>

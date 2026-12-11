@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Privacy and responsible AI" };
+export const metadata: Metadata = { title: "Privacy and responsible AI", robots: { index: true, follow: true }, alternates: { canonical: "/privacy" } };
 
 export default function PrivacyPage() {
   return (
