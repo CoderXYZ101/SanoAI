@@ -21,7 +21,7 @@ export const POST = authed(async (req, { user }) => {
   const title = String(form.get("title") ?? "").trim().slice(0, 120) || file.name.replace(/\.[^.]+$/, "").slice(0, 120);
 
   try {
-    await assertWithin(user.id, "documents", (await listDocuments(user.id)).length);
+    await assertWithin(user.id, "documents", (await listDocuments(user.id)).filter((d) => !d.isDemo).length); // the built-in sample records do not use up the plan's document slots
   } catch (e) {
     if (e instanceof PlanLimitError) throw new ApiError(402, e.message);
     throw e;
@@ -32,7 +32,7 @@ export const POST = authed(async (req, { user }) => {
   if ("error" in v) throw new ApiError(400, v.error);
 
   const storageKey = await saveFile(user.id, buf);
-  const acquired = await acquireText(user.id, { buf, isPdf: v.isPdf, isImage: v.isImage, isText: v.isText, mime: v.mime });
+  const acquired = await acquireText(user.id, { buf, isPdf: v.isPdf, isImage: v.isImage, isText: v.isText, isHtml: v.isHtml, isDocx: v.isDocx, mime: v.mime });
   const docType: DocType = typeParsed.data === "auto" ? (acquired.text ? detectDocType(acquired.text) : "other") : typeParsed.data;
 
   const id = await insertDocument(user.id, {

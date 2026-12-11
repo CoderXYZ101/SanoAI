@@ -46,7 +46,7 @@ function BiomarkerCard({ rows, sources }: { rows: BiomarkerRow[]; sources: Bioma
             <div>
               <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-navy-400">Across your reports</p>
               <SeriesChart points={rows.map((r) => ({ date: r.date, value: r.value ?? 0, valueText: r.valueText, flag: r.flag, refLow: r.refLow, refHigh: r.refHigh }))} unit={latest.unit} height={170} />
-              {prev.some((p) => p.dateCertainty === "ambiguous") && <p className="text-[12px] text-amber-700">One or more report dates are ambiguous.</p>}
+              {prev.some((p) => p.dateCertainty === "ambiguous") && <p className="text-[12px] text-amber-700">One or more report dates can be read two ways (shown day-first, DD/MM/YYYY).</p>}
             </div>
           )}
           <div>

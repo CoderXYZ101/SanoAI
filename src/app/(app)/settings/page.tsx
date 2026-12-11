@@ -7,6 +7,7 @@ import { Badge, Button, Callout, Card, ErrorState, Field, LoadingBlock, Modal, P
 import AiKeysCard from "@/components/AiKeysCard";
 import { AiOptions } from "@/components/AiChoice";
 import { managedAiUrl } from "@/lib/aiKeys";
+import { isGuest } from "@/lib/guest";
 import { LANGUAGES } from "@/lib/languages";
 import { deleteCurrentAccount, useAuth } from "@/lib/auth";
 import { apiFetch, downloadFile, useApi } from "@/lib/client";
@@ -58,8 +59,14 @@ export default function SettingsPage() {
         <section id="ai" className="scroll-mt-24">
           <SectionTitle title="How SanoAI answers" />
           <Card className="card-pad space-y-4">
-            <AiOptions value={settings.consentExternalAi} onChoose={(v) => update({ consentExternalAi: v })} />
-            <p className="text-[14px] leading-relaxed text-navy-600">{ai.reason}</p>
+            {isGuest() ? (
+              <p className="text-[14px] leading-relaxed text-navy-600">AI answers need an account, so demo mode uses the built-in rules only. Sign in to switch SanoAI AI on.</p>
+            ) : (
+              <>
+                <AiOptions value={settings.consentExternalAi} onChoose={(v) => update({ consentExternalAi: v })} />
+                <p className="text-[14px] leading-relaxed text-navy-600">{ai.reason}</p>
+              </>
+            )}
           </Card>
           <details className="mt-3">
             <summary className="cursor-pointer text-[13px] font-medium text-sano-700">Advanced: use Ollama on this computer</summary>

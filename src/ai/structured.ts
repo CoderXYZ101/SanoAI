@@ -5,6 +5,7 @@ import { guardValue } from "./safety";
 import type { AiMeta } from "./types";
 import { aiAllowance } from "@/lib/billing";
 import { managedAiUrl } from "@/lib/aiKeys";
+import { isGuest } from "@/lib/guest";
 import { getSettings, logAudit } from "@/lib/repo";
 
 /**
@@ -32,7 +33,8 @@ export interface AiStatus {
 
 async function chainFor(userId: string) {
   const allowance = managedAiUrl() ? await aiAllowance(userId) : undefined;
-  return { allowance, all: resolveProviders({ managedAllowed: Boolean(allowance && allowance.left > 0) }) };
+  // demo visitors have no account, so they can never use the shared AI relay (it needs a verified sign-in)
+  return { allowance, all: resolveProviders({ managedAllowed: !isGuest() && Boolean(allowance && allowance.left > 0) }) };
 }
 async function usableProviders(userId: string, consent: boolean): Promise<LlmProvider[]> {
   const { all } = await chainFor(userId);

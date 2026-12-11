@@ -132,8 +132,8 @@ export function detectBlindSpots(events: HealthEvent[], profile?: HealthProfile)
     add(unclear, {
       id: "unclear-dates-ambiguous",
       kind: "unclear",
-      title: `${ambiguous.length} item${ambiguous.length === 1 ? "" : "s"} with an ambiguous date`,
-      detail: `For example “${ambiguous[0].sourceQuote}”. Numeric dates such as 02/11/2024 can mean 2 November or 11 February; SanoAI displays them day-first and marks them uncertain.`,
+      title: `${ambiguous.length} item${ambiguous.length === 1 ? "" : "s"} with a date that can be read two ways`,
+      detail: `For example “${ambiguous[0].sourceQuote}”. A numeric date such as 02/11/2024 can mean 2 November or 11 February. SanoAI reads it day-first (DD/MM/YYYY, the usual Indian format), shows it that way, and marks it so you can check it.`,
       why: "The order of events matters when comparing results and treatments. Please confirm these dates against the original document.",
       evidence: ambiguous.slice(0, 3).map((e) => ev(e)),
     });

@@ -18,6 +18,7 @@ import {
 } from "firebase/auth";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { fbAuth } from "./firebase";
+import { GUEST_USER, endGuest, isGuest, startGuest } from "./guest";
 import { createUser, getUser, updateSettings, deleteAccount, type UserRow } from "./repo";
 import { deleteUserFiles } from "./files";
 
@@ -89,6 +90,7 @@ export function authReady(): Promise<void> {
 
 /** Current signed-in user (used by the in-browser API layer). */
 export async function currentUser(): Promise<SessionUser | null> {
+  if (isGuest()) return guestSession();
   await authReady();
   const u = fbAuth().currentUser;
   if (!u) return null;
@@ -100,11 +102,50 @@ export async function getIdToken(): Promise<string | null> {
   return (await fbAuth().currentUser?.getIdToken()) ?? null;
 }
 
+// ── demo (guest) mode: sample patient, in-memory data, no account (see lib/guest) ──
+let guestReady: Promise<SessionUser> | null = null;
+export function guestSession(): Promise<SessionUser> {
+  return (guestReady ??= (async () => {
+    if (!(await getUser(GUEST_USER.id))) {
+      await createUser(GUEST_USER.id, GUEST_USER.email, GUEST_USER.name);
+      const { loadDemoRecords } = await import("@/ai/engines/documentIntelligence");
+      await loadDemoRecords(GUEST_USER.id);
+    }
+    return { ...GUEST_USER };
+  })().catch((e) => {
+    guestReady = null;
+    throw e;
+  }));
+}
+/** Starts demo mode and tells the app. */
+export async function enterGuest(): Promise<void> {
+  startGuest();
+  await guestSession();
+  window.dispatchEvent(new Event("sano:guest"));
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ user: null, ready: false });
   useEffect(() => {
+    // demo mode starts or ends: swap the session without touching Firebase
+    const onGuest = () => {
+      if (!isGuest()) {
+        resolved = null;
+        setState({ user: null, ready: true });
+        return;
+      }
+      guestSession()
+        .then((s) => {
+          resolved = s;
+          setState({ user: s, ready: true });
+        })
+        .catch(() => setState({ user: null, ready: true }));
+    };
+    window.addEventListener("sano:guest", onGuest);
+    if (isGuest()) onGuest();
     // onIdTokenChanged also fires after email verification refreshes the token.
-    return onIdTokenChanged(fbAuth(), async (u) => {
+    const off = onIdTokenChanged(fbAuth(), async (u) => {
+      if (isGuest()) return; // demo mode owns the session
       if (!u) {
         resolved = null;
         setState({ user: null, ready: true });
@@ -114,6 +155,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resolved = s;
       setState({ user: s, ready: true });
     });
+    return () => {
+      off();
+      window.removeEventListener("sano:guest", onGuest);
+    };
   }, []);
   return <Ctx.Provider value={state}>{children}</Ctx.Provider>;
 }
@@ -196,6 +241,12 @@ export async function resetPassword(email: string): Promise<void> {
 }
 
 export async function signOutUser(): Promise<void> {
+  if (isGuest()) {
+    endGuest();
+    resolved = null;
+    window.dispatchEvent(new Event("sano:guest"));
+    return;
+  }
   await signOut(fbAuth());
   resolved = null;
 }
@@ -205,6 +256,7 @@ export async function signOutUser(): Promise<void> {
  * password accounts supply the password; Google accounts confirm in a Google pop-up (call directly from a click).
  */
 export async function deleteCurrentAccount(password?: string): Promise<void> {
+  if (isGuest()) throw new Error("Demo mode has no account to delete. Close this tab and everything is gone.");
   const u = fbAuth().currentUser;
   if (!u || !u.email) throw new Error("Please sign in again.");
   try {

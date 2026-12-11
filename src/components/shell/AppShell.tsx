@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Logo } from "@/components/ui";
+import ThemeToggle from "@/components/ThemeToggle";
 import { signOutUser } from "@/lib/auth";
 
 interface Item {
@@ -89,7 +90,7 @@ export default function AppShell({ user, ai, isAdmin, children }: ShellProps) {
   }
 
   const sidebar = (onNavigate?: () => void) => (
-    <div className="flex h-full flex-col bg-gradient-to-b from-navy-900 via-navy-900 to-navy-950">
+    <div className="chrome flex h-full flex-col bg-gradient-to-b from-navy-900 via-navy-900 to-navy-950">
       <div className="flex h-16 items-center px-6">
         <Link href="/dashboard" aria-label="SanoAI home" onClick={onNavigate}>
           <Logo dark />
@@ -126,15 +127,18 @@ export default function AppShell({ user, ai, isAdmin, children }: ShellProps) {
       {/* mobile top bar */}
       <div className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-navy-100 bg-white/90 px-4 backdrop-blur-xl lg:hidden">
         <Logo />
-        <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium", live ? "bg-sano-50 text-sano-800" : "bg-amber-50 text-amber-800")}>
-          <span className={clsx("h-1.5 w-1.5 rounded-full", live ? "bg-sano-500" : "bg-amber-500")} />
-          {live ? "AI on" : "AI off"}
-        </span>
+        <div className="flex items-center gap-1">
+          <ThemeToggle variant="app" />
+          <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium", live ? "bg-sano-50 text-sano-800" : "bg-amber-50 text-amber-800")}>
+            <span className={clsx("h-1.5 w-1.5 rounded-full", live ? "bg-sano-500" : "bg-amber-500")} />
+            {live ? "AI on" : "AI off"}
+          </span>
+        </div>
       </div>
       <AnimatePresence>
         {open && (
           <motion.div className="fixed inset-0 z-50 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="absolute inset-0 bg-navy-950/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
             <motion.div initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }} transition={{ type: "spring", stiffness: 360, damping: 36 }} className="absolute inset-y-0 left-0 w-[280px] shadow-lift">
               <button onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-3 top-4 z-10 rounded-lg p-1.5 text-navy-200 hover:bg-white/10">
                 <X className="h-5 w-5" />
@@ -147,13 +151,16 @@ export default function AppShell({ user, ai, isAdmin, children }: ShellProps) {
 
       <div className="lg:pl-[256px]">
         {/* provenance: always tells the user what is powering the answers */}
-        <div className="no-print hidden border-b border-navy-100/60 bg-white/60 px-8 py-2 text-[12px] backdrop-blur lg:block">
+        <div className="no-print relative z-20 hidden border-b border-navy-100/60 bg-white/60 px-8 py-2 text-[12px] backdrop-blur lg:block">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
             <span className="text-navy-400">SanoAI shares information, not medical advice. In an emergency call 112.</span>
-            <Link href="/settings#ai" className={clsx("inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium ring-1 ring-inset transition hover:brightness-95", live ? "bg-sano-50 text-sano-800 ring-sano-200" : "bg-amber-50 text-amber-800 ring-amber-200")}>
-              <span className={clsx("h-1.5 w-1.5 rounded-full", live ? "bg-sano-500" : "bg-amber-500")} />
-              {live ? `Live AI · ${ai.label}` : "Built-in answers · no AI in use"}
-            </Link>
+            <div className="-my-1.5 flex items-center gap-2">
+              <ThemeToggle variant="app" />
+              <Link href="/settings#ai" className={clsx("inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium ring-1 ring-inset transition hover:brightness-95", live ? "bg-sano-50 text-sano-800 ring-sano-200" : "bg-amber-50 text-amber-800 ring-amber-200")}>
+                <span className={clsx("h-1.5 w-1.5 rounded-full", live ? "bg-sano-500" : "bg-amber-500")} />
+                {live ? `Live AI · ${ai.label}` : "Built-in answers · no AI in use"}
+              </Link>
+            </div>
           </div>
         </div>
         <AnimatePresence mode="wait">

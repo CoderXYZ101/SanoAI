@@ -74,15 +74,15 @@ export default function ProductPreview() {
               <p className="text-[11px] text-navy-300">lab range 0.4 – 4.0 mIU/L</p>
             </div>
             <svg viewBox="0 0 240 90" className="mt-3 h-24 w-full" role="presentation">
-              <rect x="0" y="52" width="240" height="26" rx="4" fill="#2ccbc8" opacity="0.14" />
-              <text x="4" y="73" fontSize="8" fill="#7B93BC">in range</text>
+              <rect x="0" y="52" width="240" height="26" rx="4" className="fill-sano-400" opacity="0.14" />
+              <text x="4" y="73" fontSize="8" className="fill-navy-300">in range</text>
               <line x1="40" y1="30" x2="200" y2="22" stroke="#ff9d5c" strokeWidth="2" />
               <circle cx="40" cy="30" r="4.5" fill="#ff9d5c" />
               <circle cx="200" cy="22" r="4.5" fill="#ff9d5c" />
-              <text x="40" y="18" fontSize="9" fill="#fff" textAnchor="middle">5.9</text>
-              <text x="200" y="12" fontSize="9" fill="#fff" textAnchor="middle">6.4</text>
-              <text x="40" y="88" fontSize="8" fill="#7B93BC" textAnchor="middle">Feb 2024</text>
-              <text x="200" y="88" fontSize="8" fill="#7B93BC" textAnchor="middle">Sep 2024</text>
+              <text x="40" y="18" fontSize="9" className="fill-white" textAnchor="middle">5.9</text>
+              <text x="200" y="12" fontSize="9" className="fill-white" textAnchor="middle">6.4</text>
+              <text x="40" y="88" fontSize="8" className="fill-navy-300" textAnchor="middle">Feb 2024</text>
+              <text x="200" y="88" fontSize="8" className="fill-navy-300" textAnchor="middle">Sep 2024</text>
             </svg>
             <p className="mt-1 text-[11.5px] text-navy-300">Above range in both reports. A trend is a question for a doctor, not a diagnosis.</p>
           </div>

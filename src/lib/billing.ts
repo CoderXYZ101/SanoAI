@@ -1,3 +1,4 @@
+import { GUEST_ID } from "./guest";
 import { now, getUser } from "./repo";
 import { store } from "./store";
 
@@ -136,6 +137,7 @@ export class PlanLimitError extends Error {
   }
 }
 export async function assertWithin(userId: string, what: "documents" | "shareLinks" | "conversations", current: number) {
+  if (userId === GUEST_ID) return; // demo visitors only store in the browser tab, and the sample records already fill the Free plan's 5 slots
   const { plan, limits } = await getEntitlements(userId);
   const max = limits[what];
   if (max >= 0 && current >= max) {

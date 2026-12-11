@@ -45,25 +45,25 @@ export function SeriesChart({ points, unit, height = 190 }: { points: SPoint[]; 
       {hasBand && <rect x={pad.l} width={W - pad.l - pad.r} y={Y(Math.min(bandHi, hi))} height={Math.max(2, Y(Math.max(bandLo, lo)) - Y(Math.min(bandHi, hi)))} fill="#14afb1" opacity="0.1" rx="6" />}
       {ticks.map((v, i) => (
         <g key={i}>
-          <line x1={pad.l} x2={W - pad.r} y1={Y(v)} y2={Y(v)} stroke="#e5ebf3" strokeDasharray="3 4" />
-          <text x={pad.l - 8} y={Y(v) + 4} textAnchor="end" fontSize="11" fill="#7b93bc">
+          <line x1={pad.l} x2={W - pad.r} y1={Y(v)} y2={Y(v)} className="stroke-navy-100" strokeDasharray="3 4" />
+          <text x={pad.l - 8} y={Y(v) + 4} textAnchor="end" fontSize="11" className="fill-navy-300">
             {Number(v.toFixed(v < 10 ? 1 : 0))}
           </text>
         </g>
       ))}
       {hasBand && (
-        <text x={W - pad.r - 4} y={Y(Math.min(bandHi, hi)) + 13} textAnchor="end" fontSize="10.5" fill="#0e8f96">
+        <text x={W - pad.r - 4} y={Y(Math.min(bandHi, hi)) + 13} textAnchor="end" fontSize="10.5" className="fill-sano-600">
           lab range {last.refLow ?? "…"}–{last.refHigh ?? "…"}
         </text>
       )}
-      {pts.length > 1 && <path d={path} fill="none" stroke="#33507c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}
+      {pts.length > 1 && <path d={path} fill="none" className="stroke-navy-500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}
       {pts.map((p, i) => (
         <g key={i}>
-          <circle cx={X(t(p.date!))} cy={Y(p.value)} r="6" fill="#fff" stroke={COLORS[p.flag] ?? COLORS.unknown} strokeWidth="2.5" />
-          <text x={X(t(p.date!))} y={Y(p.value) - 12} textAnchor="middle" fontSize="12" fontWeight="600" fill="#0a1428">
+          <circle cx={X(t(p.date!))} cy={Y(p.value)} r="6" className="fill-white" stroke={COLORS[p.flag] ?? COLORS.unknown} strokeWidth="2.5" />
+          <text x={X(t(p.date!))} y={Y(p.value) - 12} textAnchor="middle" fontSize="12" fontWeight="600" className="fill-navy-900">
             {p.valueText}
           </text>
-          <text x={X(t(p.date!))} y={H - 10} textAnchor="middle" fontSize="11" fill="#516e9b">
+          <text x={X(t(p.date!))} y={H - 10} textAnchor="middle" fontSize="11" className="fill-navy-400">
             {formatDate(p.date)}
           </text>
         </g>

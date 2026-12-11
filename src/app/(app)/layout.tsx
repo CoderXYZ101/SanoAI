@@ -1,5 +1,6 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
+import { GUEST_ID } from "@/lib/guest";
 import { useEffect, useState } from "react";
 import { aiStatus } from "@/ai/structured";
 import AiChoice from "@/components/AiChoice";
@@ -7,7 +8,7 @@ import AppShell from "@/components/shell/AppShell";
 import { Spinner } from "@/components/ui";
 import VerifyEmail from "@/components/VerifyEmail";
 import { isAdmin } from "@/lib/payments";
-import { useAuth } from "@/lib/auth";
+import { signOutUser, useAuth } from "@/lib/auth";
 import { listDocuments } from "@/lib/repo";
 
 /** Client-side route guard: every page in this group requires a signed-in Firebase user. */
@@ -23,8 +24,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const [admin, setAdmin] = useState(false);
   const [choices, setChoices] = useState(0); // bumps after the AI choice so pages re-read it
+  const guest = user?.id === GUEST_ID;
   useEffect(() => {
-    if (!user?.verified) return setAdmin(false);
+    if (!user?.verified || user.id === GUEST_ID) return setAdmin(false);
     isAdmin(user.id).then(setAdmin).catch(() => setAdmin(false));
   }, [user]);
 
@@ -57,13 +59,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!user.verified) return <VerifyEmail email={user.email} />;
   return (
     <AppShell user={{ name: user.name, email: user.email }} ai={ai} isAdmin={admin}>
-      {sample && (
+      {guest && (
+        <p role="note" className="mb-4 rounded-xl border border-sano-300 bg-sano-50 px-4 py-2 text-[13px] text-navy-800">
+          <strong>Demo mode:</strong> a fictional sample patient, answered by the built-in engines only (no AI). Nothing is saved and it resets when you close the tab.{" "}
+          <button type="button" onClick={() => void signOutUser().then(() => router.push("/login"))} className="font-semibold underline">Sign in</button> for AI and your own records.
+        </p>
+      )}
+      {sample && !guest && (
         <p role="note" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-[13px] text-amber-900">
           <strong>Sample data:</strong> this account includes fictional demonstration records, not a real patient.
         </p>
       )}
       <div key={choices}>{children}</div>
-      <AiChoice userId={user.id} onChosen={() => setChoices((n) => n + 1)} />
+      {!guest && <AiChoice userId={user.id} onChosen={() => setChoices((n) => n + 1)} />}
     </AppShell>
   );
 }

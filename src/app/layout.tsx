@@ -4,6 +4,7 @@ import "@fontsource-variable/sora";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui";
 import { AuthProvider } from "@/lib/auth";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: { default: "SanoAI — Understand your health. Connect the dots.", template: "%s · SanoAI" },
@@ -26,7 +27,11 @@ export const viewport: Viewport = { themeColor: "#0a1428", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the inline script below sets html[data-theme] before React loads
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body>
         <ToastProvider>
           <AuthProvider>{children}</AuthProvider>

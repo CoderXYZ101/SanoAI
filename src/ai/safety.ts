@@ -48,7 +48,8 @@ const URGENT: { re: RegExp; reason: string }[] = [
 ];
 
 // ───────────── Warning phrases in Indian languages (matched as plain text, in any script) ─────────────
-// NEEDS REVIEW by a native speaker of each language and a clinician before being relied on.
+// The phrases were written with the help of Google Translate (machine translation). NEEDS REVIEW by a native speaker
+// of each language and a clinician before being relied on; no language is human-verified yet.
 // These are deliberately simple and broad: a false alarm costs a moment, a miss can cost a life.
 // Avoid bare words that occur inside everyday words (e.g. Hindi/Marathi "विष" sits inside "विषय", "subject").
 // Plain chest pain is "urgent" here; it is an emergency when it comes with other warning features.

@@ -1,38 +1,28 @@
 import type { Config } from "tailwindcss";
 
+/**
+ * Colours are CSS variables holding "R G B" channels (see globals.css), so a theme is just a different set of
+ * variable values. The defaults in :root are the original SanoAI colours, so pages that are not themed look the same.
+ * `<alpha-value>` keeps opacity utilities such as bg-white/10 or border-navy-100/80 working.
+ */
+const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+const scale = (name: string, steps: number[]) => Object.fromEntries(steps.map((s) => [s, token(`${name}-${s}`)]));
+
 const config: Config = {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        navy: {
-          50: "#EEF3FA",
-          100: "#D6E0F0",
-          200: "#A9BCDB",
-          300: "#7B93BC",
-          400: "#516E9B",
-          500: "#33507C",
-          600: "#233B63",
-          700: "#182B4C",
-          800: "#0F1E3A",
-          900: "#0A1428",
-          950: "#050B1A",
-        },
-        sano: {
-          50: "#ECFDFC",
-          100: "#CFFAF6",
-          200: "#A0F2EC",
-          300: "#5FE3DC",
-          400: "#2CCBC8",
-          500: "#14AFB1",
-          600: "#0E8F96",
-          700: "#0F727A",
-          800: "#115B62",
-          900: "#124C52",
-        },
-        cyanx: { 300: "#67E8F9", 400: "#22D3EE", 500: "#06B6D4" },
-        gold: { 300: "#FFDB8F", 400: "#FFC85C", 500: "#F5A524" },
-        paper: "#F5F8FB",
+        navy: scale("navy", [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]),
+        sano: scale("sano", [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
+        cyanx: scale("cyanx", [300, 400, 500]),
+        gold: scale("gold", [300, 400, 500]),
+        paper: token("paper"),
+        white: token("white"),
+        /** text that sits on the bright accent gradient (buttons): dark in every theme */
+        onaccent: token("on-accent"),
+        /** pure white that never changes with the theme (text on saturated fills such as the red danger button) */
+        snow: "#ffffff",
       },
       fontFamily: {
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],

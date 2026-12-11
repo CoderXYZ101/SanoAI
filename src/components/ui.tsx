@@ -42,7 +42,7 @@ const VARIANTS: Record<Variant, string> = {
   primary: "bg-gradient-to-r from-sano-500 to-cyanx-500 text-white shadow-glow hover:brightness-110 active:brightness-95",
   secondary: "bg-white text-navy-800 border border-navy-100 shadow-sm hover:bg-navy-50",
   ghost: "text-navy-600 hover:bg-navy-50",
-  danger: "bg-rose-600 text-white hover:bg-rose-700",
+  danger: "bg-rose-600 text-snow hover:bg-rose-700",
   dark: "bg-navy-900 text-white hover:bg-navy-800",
   "outline-light": "border border-white/25 text-white hover:bg-white/10",
 };
@@ -96,7 +96,7 @@ export function SectionTitle({ title, hint, action }: { title: string; hint?: st
 
 export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: string; actions?: ReactNode }) {
   return (
-    <header className="no-print relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-sano-700 px-6 py-6 text-white shadow-lift sm:px-8 sm:py-7">
+    <header className="chrome no-print relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-sano-700 px-6 py-6 text-white shadow-lift sm:px-8 sm:py-7">
       <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full bg-cyanx-500/25 blur-3xl" />
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
@@ -324,7 +324,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-navy-950/50 backdrop-blur-sm" onClick={onClose} />
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
           <motion.div
             role="dialog"
             aria-modal="true"

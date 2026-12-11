@@ -15,6 +15,9 @@ const ALLOWED: Record<string, { mimes: string[]; magic?: (b: Uint8Array) => bool
   ".jpg": { mimes: ["image/jpeg"], magic: (b) => b[0] === 0xff && b[1] === 0xd8 },
   ".jpeg": { mimes: ["image/jpeg"], magic: (b) => b[0] === 0xff && b[1] === 0xd8 },
   ".webp": { mimes: ["image/webp"], magic: (b) => latin1(b.subarray(0, 4)) === "RIFF" && latin1(b.subarray(8, 12)) === "WEBP" },
+  ".docx": { mimes: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"], magic: (b) => b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04 },
+  ".html": { mimes: ["text/html", "text/plain"] },
+  ".htm": { mimes: ["text/html", "text/plain"] },
   ".txt": { mimes: ["text/plain"] },
   ".md": { mimes: ["text/markdown", "text/plain"] },
   ".csv": { mimes: ["text/csv", "text/plain", "application/vnd.ms-excel"] },
@@ -28,6 +31,8 @@ export interface ValidatedUpload {
   isText: boolean;
   isPdf: boolean;
   isImage: boolean;
+  isHtml: boolean;
+  isDocx: boolean;
 }
 
 const extOf = (name: string) => {
@@ -40,14 +45,15 @@ export function validateUpload(name: string, declaredMime: string, buf: Uint8Arr
   if (buf.length > MAX_UPLOAD_BYTES) return { error: "The file is larger than the 10 MB limit." };
   const ext = extOf(name);
   const rule = ALLOWED[ext];
-  if (!rule) return { error: "Unsupported file type. Upload a PDF, image (PNG/JPG/WebP) or text file." };
+  if (ext === ".heic" || ext === ".heif") return { error: "iPhone HEIC photos are not supported yet. Take a screenshot of the photo, or share it as a JPEG, and upload that." };
+  if (!rule) return { error: "Unsupported file type. Upload a PDF, a photo (PNG/JPG/WebP), a Word file (.docx), a web page (.html) or a text file." };
   if (declaredMime && !rule.mimes.includes(declaredMime) && declaredMime !== "application/octet-stream") {
     return { error: "The file type does not match its extension." };
   }
   if (rule.magic && !rule.magic(buf)) return { error: "The file content does not match its type." };
   if (!rule.magic && buf.subarray(0, 4096).includes(0)) return { error: "This text file contains binary data." };
   const mime = rule.mimes[0];
-  return { ext, mime, isText: !rule.magic, isPdf: ext === ".pdf", isImage: mime.startsWith("image/") };
+  return { ext, mime, isText: !rule.magic, isPdf: ext === ".pdf", isImage: mime.startsWith("image/"), isHtml: ext === ".html" || ext === ".htm", isDocx: ext === ".docx" };
 }
 
 const CHUNK = 600_000; // bytes per chunk → ~800 KB base64, safely under Firestore's 1 MiB document limit

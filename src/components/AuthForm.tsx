@@ -7,7 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button, Callout, Field, Logo } from "@/components/ui";
 import HeroOrbLazy from "@/components/three/HeroOrbLazy";
-import { authMessage, resetPassword, signIn, signInWithGoogle, signUp, useAuth } from "@/lib/auth";
+import ThemeToggle from "@/components/ThemeToggle";
+import { authMessage, enterGuest, resetPassword, signIn, signInWithGoogle, signUp, useAuth } from "@/lib/auth";
 import { useEffect } from "react";
 
 function GoogleIcon() {
@@ -41,6 +42,21 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   useEffect(() => {
     if (ready && signedIn) router.replace(safeNext);
   }, [ready, signedIn, router, safeNext]);
+
+  async function tryDemo() {
+    setError(null);
+    try {
+      await enterGuest();
+      router.push("/dashboard");
+    } catch {
+      setError("The demo could not start in this browser. Try another browser, or sign in.");
+    }
+  }
+  const wantsDemo = params.get("demo") === "1";
+  useEffect(() => {
+    if (wantsDemo) void tryDemo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsDemo]);
 
   async function google() {
     setError(null);
@@ -83,7 +99,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-navy-950 lg:block">
+      <aside className="chrome relative hidden overflow-hidden bg-navy-950 lg:block">
         <div className="absolute inset-0 bg-[radial-gradient(700px_500px_at_70%_40%,rgba(20,175,177,0.28),transparent_65%),radial-gradient(600px_400px_at_0%_0%,rgba(27,123,224,0.22),transparent_60%)]" />
         <div className="bg-grid absolute inset-0" />
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
@@ -98,7 +114,10 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
         </div>
       </aside>
 
-      <main className="flex items-center justify-center bg-paper px-5 py-12">
+      <main className="relative flex items-center justify-center bg-paper px-5 py-12">
+        <div className="absolute right-3 top-3">
+          <ThemeToggle variant="app" />
+        </div>
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full max-w-[420px]">
           <Link href="/" className="mb-8 inline-block lg:hidden" aria-label="SanoAI home">
             <Logo />
@@ -106,7 +125,11 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
           <h1 className="text-[28px] font-semibold text-navy-900">{isReg ? "Create your private account" : "Welcome back"}</h1>
           <p className="mt-2 text-[15px] text-navy-500">{isReg ? "Takes under a minute. You can explore with synthetic demo records straight away." : "Sign in to continue to your dashboard."}</p>
 
-          <button type="button" onClick={google} disabled={gBusy || busy} className="mt-8 flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-navy-100 bg-white text-[15px] font-medium text-navy-800 shadow-sm transition hover:bg-navy-50 disabled:opacity-60">
+          <button type="button" onClick={tryDemo} className="mt-8 flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 text-[15px] font-semibold text-onaccent shadow-glow transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sano-400">
+            Try the demo, no sign-in needed
+          </button>
+          <p className="mt-2 text-center text-[12px] text-navy-400">Fictional sample patient. Built-in engines only (no AI), and nothing is saved. Sign in for AI and your own records.</p>
+          <button type="button" onClick={google}disabled={gBusy || busy} className="mt-3 flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-navy-100 bg-white text-[15px] font-medium text-navy-800 shadow-sm transition hover:bg-navy-50 disabled:opacity-60">
             <GoogleIcon />
             {gBusy ? "Opening Google…" : "Continue with Google"}
           </button>

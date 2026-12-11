@@ -62,7 +62,7 @@ export const CATEGORY_META: Record<Category, { label: string; icon: ReactNode; t
 export const CERTAINTY_LABEL: Record<string, string> = {
   explicit: "Date as printed",
   document: "Date from document header",
-  ambiguous: "Ambiguous date — please confirm",
+  ambiguous: "Read as day/month — please confirm",
   partial: "Month / year only",
   unlabeled: "Unlabelled date",
   missing: "No date found",

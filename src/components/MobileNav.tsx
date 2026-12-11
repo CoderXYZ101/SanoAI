@@ -68,12 +68,20 @@ export default function MobileNav() {
                 For labs &amp; clinics
               </Link>
             </li>
-            <li className="mt-2 flex gap-2 border-t border-white/10 pt-3 sm:hidden">
-              <Link href="/login" onClick={close} className="flex-1 rounded-xl border border-white/20 px-4 py-2.5 text-center font-medium text-white hover:bg-white/10">
-                Sign in
+            <li>
+              <Link href="/login?demo=1" onClick={close} className={row}>
+                Try the demo, no sign-in
               </Link>
-              <Link href="/register" onClick={close} className="flex-1 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-4 py-2.5 text-center font-semibold text-navy-950">
-                Get Started
+            </li>
+            <li>
+              <a href="https://sanodownload.netlify.app" target="_blank" rel="noopener noreferrer" onClick={close} className={row}>
+                Download app
+              </a>
+            </li>
+            {/* the header's own "Sign in" button is hidden on phones to make room for the theme button */}
+            <li className="sm:hidden">
+              <Link href="/login" onClick={close} className={`${row} font-medium`}>
+                Sign in
               </Link>
             </li>
           </ul>

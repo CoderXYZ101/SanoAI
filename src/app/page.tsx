@@ -7,6 +7,7 @@ import LiveDemo from "@/components/LiveDemo";
 import MobileNav from "@/components/MobileNav";
 import ProductPreview from "@/components/ProductPreview";
 import TechStack from "@/components/TechStack";
+import ThemeToggle from "@/components/ThemeToggle";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
@@ -64,16 +65,15 @@ const USP = [
     visual: (
       <div className="space-y-1.5 text-[11.5px]">
         {[
-          ["Supported", "bg-sano-400", "w-[82%]"],
-          ["Possible", "bg-gold-400", "w-[55%]"],
-          ["Missing", "bg-slate-400", "w-[38%]"],
-          ["Needs a doctor", "bg-rose-400", "w-[24%]"],
-        ].map(([k, c, w]) => (
+          ["Supported", "bg-sano-400", "what the records say"],
+          ["Possible", "bg-gold-400", "fits, but not proven"],
+          ["Missing", "bg-slate-400", "not in the records"],
+          ["Needs a doctor", "bg-rose-400", "only a clinician can settle"],
+        ].map(([k, c, d]) => (
           <div key={k} className="flex items-center gap-2.5">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${c}`} />
             <span className="w-24 shrink-0 text-navy-200">{k}</span>
-            <span className="h-1.5 flex-1 rounded-full bg-white/10">
-              <span className={`block h-full rounded-full ${c} ${w}`} />
-            </span>
+            <span className="text-navy-300">{d}</span>
           </div>
         ))}
       </div>
@@ -113,8 +113,11 @@ const FAQ = [
   { q: "Is SanoAI a doctor?", a: "No. It gives educational information and decision support. It does not diagnose, prescribe or replace a qualified clinician. In an emergency, call 112." },
   { q: "Where does my data go?", a: "Your records stay in your own account, isolated by database security rules and encrypted at rest. Nothing is sent to an AI service unless you switch SanoAI AI on. If you do, only the text needed for that answer goes through our relay to an AI provider, and free provider tiers may keep data. Every call is listed in your audit log." },
   { q: "Does it work without AI?", a: "Yes. A built-in rule-based reader extracts values, medicines and symptoms with no outside service, and it is what the live demo above runs. The optional AI helps with messier scans, and its output goes through the same source-line check." },
-  { q: "How accurate is the reader?", a: "On our own 36 fictional test reports it read 275 of 277 lab values correctly. Real-world reports vary, so always compare against the original. No doctor has reviewed it yet, and we say so rather than imply otherwise." },
-  { q: "Which languages are supported?", a: "24, including Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia, Assamese, Urdu and English. You can type or speak in any of them." },
+  { q: "Do I have to sign in to try it?", a: "No. Choose “Explore the app, no sign-in” to open the whole app with a fictional patient. It uses the built-in engines only (no AI), keeps nothing, and resets when you close the tab. Sign in to use AI and your own records." },
+  { q: "How accurate is the reader?", a: "On our own 36 fictional test reports it read 275 of 277 lab values correctly. On real, public hospital lab results (the open MIMIC-IV demo) it read all 643 values of the tests it knows correctly, but it knows only about 20 tests so far and ignores the rest. Real-world reports vary, so always compare against the original. We have not yet measured accuracy on real phone photos, skewed scans or handwriting. No doctor has reviewed it yet, and we say so rather than imply otherwise." },
+  { q: "Why does every result show a source line?", a: "Because AI can make things up. Next to every value, date and medicine, SanoAI shows the exact words it was read from. If a proposed fact cannot be found word-for-word in your document, it is thrown away. It also means you, or your doctor, can check any item at a glance." },
+  { q: "Why does it sometimes say a date can be read two ways?", a: "A date such as 04/03/2024 can mean 4 March or 3 April. SanoAI reads numeric dates day-first (DD/MM/YYYY, the usual Indian format) and shows them that way, but it marks the ones that could be read the other way, so the order of your reports is never silently wrong. You can confirm or correct the date." },
+  { q: "Which languages are supported?", a: "24, including Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia, Assamese, Urdu and English. You can type or speak in any of them. The fixed urgent-care phrases were machine-translated with Google Translate, and no language has been checked by a native speaker yet." },
   { q: "What does it cost?", a: "Free to start, with no AI key needed. Paid plans are priced in ₹ and can be paid by UPI." },
   { q: "Who built it?", a: "Team SanoAI, from Chrysalis, Varthur, for the Techfest IIT Bombay SparkX AI Challenge (HealGen)." },
 ];
@@ -129,7 +132,7 @@ const TRUST = [
 
 export default function Landing() {
   return (
-    <div className="bg-navy-950 text-white">
+    <div className="site bg-navy-950 text-white">
       <a href="#main" className="sr-only z-50 rounded-lg bg-white px-4 py-2 font-semibold text-navy-950 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Skip to content
       </a>
@@ -155,13 +158,15 @@ export default function Landing() {
             <a href="#tech" className="transition hover:text-white">Tech</a>
             <a href="#trust" className="transition hover:text-white">Trust</a>
             <Link href="/business" className="transition hover:text-white">For labs &amp; clinics</Link>
+            <a href="https://sanodownload.netlify.app" target="_blank" rel="noopener noreferrer" className="transition hover:text-white">Download app</a>
           </nav>
           <div className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle variant="site" fallback="midnight" />
             <MobileNav />
-            <Link href="/login" className="rounded-xl px-3 py-2 text-sm font-medium text-navy-100 transition hover:bg-white/10 sm:px-4">
+            <Link href="/login" className="hidden rounded-xl px-3 py-2 text-sm font-medium text-navy-100 transition hover:bg-white/10 sm:inline-block sm:px-4">
               Sign in
             </Link>
-            <Link href="/register" className="rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-3 py-2 sm:px-4 text-sm font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
+            <Link href="/register" className="rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-3 py-2 sm:px-4 text-sm font-semibold text-onaccent shadow-glow transition hover:brightness-110">
               Get Started
             </Link>
           </div>
@@ -170,7 +175,7 @@ export default function Landing() {
 
 <main id="main">
       {/* ───────── hero ───────── */}
-      <section className="relative isolate overflow-hidden bg-[radial-gradient(1100px_620px_at_78%_35%,rgba(44,203,200,0.20),transparent_62%),radial-gradient(800px_480px_at_8%_0%,rgba(27,123,224,0.18),transparent_55%)] pb-16 pt-14 sm:pt-20">
+      <section className="hero-glow relative isolate overflow-hidden pb-16 pt-14 sm:pt-20">
         <div className="bg-grid absolute inset-0 -z-10" />
         <div className="mx-auto grid max-w-7xl items-center gap-6 px-5 sm:px-8 lg:grid-cols-[1.02fr_1fr]">
           <div>
@@ -192,13 +197,19 @@ export default function Landing() {
               </p>
             </Rise>
             <Rise d={0.24} className="mt-9 flex flex-wrap items-center gap-3">
-              <a href="#try" className="group inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-6 text-[15px] font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
+              <a href="#try" className="group inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-6 text-[15px] font-semibold text-onaccent shadow-glow transition hover:brightness-110">
                 Try it on a sample report
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </a>
               <Link href="/register" className="inline-flex h-12 items-center rounded-xl border border-white/20 px-6 text-[15px] font-medium text-white transition hover:bg-white/10">
                 Create free account
               </Link>
+              <Link href="/login?demo=1" className="inline-flex h-12 items-center rounded-xl px-3 text-[15px] font-medium text-sano-300 underline-offset-4 transition hover:underline">
+                Explore the app, no sign-in
+              </Link>
+              <a href="https://sanodownload.netlify.app" target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center rounded-xl px-3 text-[15px] font-medium text-navy-200 underline-offset-4 transition hover:text-white hover:underline">
+                Download the app
+              </a>
             </Rise>
             <Rise d={0.3}>
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-navy-300">
@@ -212,7 +223,7 @@ export default function Landing() {
             </Rise>
           </div>
 
-          <div className="relative mx-auto aspect-[4/5] w-full max-w-[560px] lg:max-w-none">
+          <div className="hero-stage chrome relative mx-auto aspect-[4/5] w-full max-w-[560px] lg:max-w-none">
             <HeroBodyLazy className="absolute inset-0" />
             <p className="absolute bottom-0 right-1 text-[10px] text-navy-300">Illustrative · fictional sample patient</p>
           </div>
@@ -404,7 +415,7 @@ export default function Landing() {
               <div>
                 <p className="eyebrow !text-gold-400">Built for India</p>
                 <h2 className="mt-2 text-2xl font-semibold sm:text-3xl">Your report in English. Your answers in your language.</h2>
-                <p className="mt-3 text-[15px] leading-relaxed text-navy-200">Type or speak in any of 24 languages. Urgent-care warnings are shown in your language and the safety checks run before anything is translated. The wording is still waiting for native-speaker review. Plans are priced in ₹, with UPI.</p>
+                <p className="mt-3 text-[15px] leading-relaxed text-navy-200">Type or speak in any of 24 languages. Urgent-care warnings are shown in your language and the safety checks run before anything is translated. The urgent-care wording was translated with Google Translate and has not yet been checked by native speakers, so no language is marked human-verified. Plans are priced in ₹, with UPI.</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {LANGS.map((l) => (
@@ -477,12 +488,12 @@ export default function Landing() {
       </section>
 
       {/* ───────── CTA ───────── */}
-      <section className="bg-[radial-gradient(800px_300px_at_50%_0%,rgba(44,203,200,0.25),transparent_70%)] py-24">
+      <section className="cta-glow py-24">
         <Reveal className="mx-auto max-w-3xl px-5 text-center">
           <h2 className="text-3xl font-semibold sm:text-5xl">Ready to see the whole picture?</h2>
           <p className="mx-auto mt-4 max-w-xl text-[17px] text-navy-200">Create a private account and explore the fictional sample patient in under a minute. Free to start, ₹0, no AI key needed.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/register" className="inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-7 text-[15px] font-semibold text-navy-950 shadow-glow transition hover:brightness-110">
+            <Link href="/register" className="inline-flex h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-sano-400 to-cyanx-500 px-7 text-[15px] font-semibold text-onaccent shadow-glow transition hover:brightness-110">
               Get Started <ArrowRight className="h-4 w-4" />
             </Link>
             <a href="#try" className="inline-flex h-12 items-center rounded-xl border border-white/20 px-7 text-[15px] font-medium text-white transition hover:bg-white/10">
