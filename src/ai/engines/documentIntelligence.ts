@@ -81,6 +81,23 @@ export async function pdfToImages(buf: Uint8Array, maxPages = MAX_SCANNED_PAGES,
   return { images, totalPages };
 }
 
+/** Pages a cloud model reads at once (kept low so free-tier rate limits are not hit). */
+const CLOUD_PAGE_PARALLELISM = 4;
+
+/** Runs `fn` over `items` with at most `limit` in flight; results keep the order of `items`. */
+async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
+  return out;
+}
+
 /** Try AI vision transcription (only when the user consented and a provider is configured). */
 async function transcribeWithAi(userId: string, buf: Uint8Array, mime: string): Promise<{ text: string | null; notice?: string }> {
   // A scanned PDF for a model that reads images but not PDFs: send each page as an image, one at a time
@@ -94,11 +111,17 @@ async function transcribeWithAi(userId: string, buf: Uint8Array, mime: string): 
       } catch (e) {
         return { text: null, notice: `The PDF pages could not be turned into images (${(e as Error).message}).` };
       }
+      // A local model handles one page at a time (more only queue up and compete for the CPU); a cloud model
+      // can read several pages at once, so a long scan takes about as long as a short one.
+      const st = await aiStatus(userId);
+      const width = st.provider.id === "ollama" && !st.provider.external ? 1 : CLOUD_PAGE_PARALLELISM;
+      const results = await mapLimit(pages.images, width, (img, i) =>
+        runText({ userId, module: "document-transcription", system: TRANSCRIBE_SYSTEM, user: `Transcribe this document page (page ${i + 1} of ${pages.totalPages}).`, attachments: [img], maxTokens: 6000 }),
+      );
       const parts: string[] = [];
       let failed = 0;
       let lastNotice: string | undefined;
-      for (const [i, img] of pages.images.entries()) {
-        const r = await runText({ userId, module: "document-transcription", system: TRANSCRIBE_SYSTEM, user: `Transcribe this document page (page ${i + 1} of ${pages.totalPages}).`, attachments: [img], maxTokens: 6000 });
+      for (const [i, r] of results.entries()) {
         if (r.ok && r.text.trim().length > 20) parts.push(pages.images.length > 1 ? `--- Page ${i + 1} ---\n${r.text.trim()}` : r.text.trim());
         else {
           failed++;
