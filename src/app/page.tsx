@@ -157,6 +157,7 @@ export default function Landing() {
             <a href="#tech" className="transition hover:text-white">Tech</a>
             <a href="#trust" className="transition hover:text-white">Trust</a>
             <Link href="/business" className="transition hover:text-white">For labs &amp; clinics</Link>
+            <a href="https://sanodownload.netlify.app" target="_blank" rel="noopener noreferrer" className="transition hover:text-white">Download app</a>
           </nav>
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle variant="site" fallback="midnight" />
@@ -205,6 +206,9 @@ export default function Landing() {
               <Link href="/login?demo=1" className="inline-flex h-12 items-center rounded-xl px-3 text-[15px] font-medium text-sano-300 underline-offset-4 transition hover:underline">
                 Explore the app, no sign-in
               </Link>
+              <a href="https://sanodownload.netlify.app" target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center rounded-xl px-3 text-[15px] font-medium text-navy-200 underline-offset-4 transition hover:text-white hover:underline">
+                Download the app
+              </a>
             </Rise>
             <Rise d={0.3}>
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-navy-300">
