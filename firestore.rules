@@ -1,5 +1,7 @@
 rules_version = '2';
 // SanoAI is a browser-only app: these rules ARE the security boundary.
+// DENY BY DEFAULT: anything not allowed by a match block below is refused. There is deliberately no catch-all block,
+// so a new collection needs its own block here (and a test in scripts/test-rules.ts) before the app can use it.
 // Every personal document carries user_id; a signed-in, EMAIL-VERIFIED user can only touch their own documents.
 // Administrators (documents in sano_admins, created only in the Firebase console) manage payments, codes and
 // enquiries. They get NO access to anyone's medical records.
@@ -11,6 +13,93 @@ service cloud.firestore {
     function owns() { return signedIn() && resource.data.user_id == request.auth.uid; }
     function ownsNew() { return signedIn() && request.resource.data.user_id == request.auth.uid; }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // ── personal records: who may do what ──
+    // resource == null lets the app test whether a document exists (e.g. a cached analysis) without a permission error
+    function canRead() { return signedIn() && (resource == null || owns()); }
+    function canCreate(docId) { return ownsNew() && request.resource.data.get('id', docId) == docId; }
+    function canUpdate() {
+      return owns() && ownsNew() && request.resource.data.get('id', null) == resource.data.get('id', null);
+    }
+
+    // ── field checks. A missing or null field passes, so records written by older versions stay usable ──
+    function str(f, max) {
+      return request.resource.data.get(f, null) == null
+        || (request.resource.data[f] is string && request.resource.data[f].size() <= max);
+    }
+    function num(f) { return request.resource.data.get(f, null) == null || request.resource.data[f] is number; }
+    function flag(f) { return request.resource.data.get(f, null) == null || request.resource.data[f] is bool; }
+    // no new or altered fields beyond the known ones (a field left over from an older version may stay or be dropped)
+    function onlyFields(known) {
+      return resource == null
+        ? request.resource.data.keys().hasOnly(known)
+        : request.resource.data.diff(resource.data).addedKeys()
+            .union(request.resource.data.diff(resource.data).changedKeys()).hasOnly(known);
+    }
+
+    // ── plan limits ──
+    // KEEP IN SYNC with PLANS in src/lib/billing.ts (limits) and NEXT_PUBLIC_DEMO_BILLING in .env.production.
+    // While demo billing is on, anyone may switch plans for free (demo_plan), so the rules must honour that too.
+    // BEFORE TAKING REAL MONEY: make this return false.
+    function demoBilling() {
+      return true; // DEMO_BILLING
+    }
+    // plan_until is an ISO date string; compared by day, so the rules are never stricter than the app
+    function dayOf(s) {
+      let p = s.split('T')[0].split('-');
+      return timestamp.date(int(p[0]), int(p[1]), int(p[2]));
+    }
+    function notExpired(until) {
+      return until == null
+        || (until is timestamp && until > request.time)
+        || (until is string
+            && (!until.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}(T.*)?') || dayOf(until) + duration.value(1, 'd') > request.time));
+    }
+    function planNow() {
+      let u = get(/databases/$(database)/documents/sano_users/$(request.auth.uid)).data;
+      let paid = u.get('plan', 'free');
+      let demo = u.get('demo_plan', null);
+      return paid in ['plus', 'pro'] && notExpired(u.get('plan_until', null))
+        ? paid
+        : (demoBilling() && demo in ['plus', 'pro'] ? demo : 'free');
+    }
+
+    // Rules cannot count documents. Instead a limited item must occupy a numbered SLOT (sano_slots/{uid}_{pool}_{n})
+    // that points at it, with n below the plan's limit. A slot cannot be pointed elsewhere while its item still
+    // exists (see sano_slots), so the number of slotted items can never exceed the number of slots.
+    // Items saved before slots existed have no slot: they stay readable, editable and deletable.
+    function inSlot(pool, itemId, max) {
+      let n = request.resource.data.get('slot', -1);
+      return n is int && n >= 0 && n < max
+        && getAfter(/databases/$(database)/documents/sano_slots/$(request.auth.uid + '_' + pool + '_' + string(n))).data.ref == itemId;
+    }
+    function sameSlot() { return request.resource.data.get('slot', null) == resource.data.get('slot', null); }
+
+    match /sano_slots/{slotId} {
+      // true when the item a slot points at no longer counts: deleted, or (share links) revoked or expired
+      function released(pool, ref) {
+        let col = pool == 'shareLinks' ? 'sano_share_links' : (pool == 'conversations' ? 'sano_conversations' : 'sano_documents');
+        return !existsAfter(/databases/$(database)/documents/$(col)/$(ref))
+          || (pool == 'shareLinks'
+              && (getAfter(/databases/$(database)/documents/$(col)/$(ref)).data.revoked == true
+                  || getAfter(/databases/$(database)/documents/$(col)/$(ref)).data.expires_ms <= request.time.toMillis()));
+      }
+      function slotOk() {
+        let d = request.resource.data;
+        return ownsNew()
+          && d.keys().hasOnly(['id', 'user_id', 'pool', 'n', 'ref'])
+          && d.pool in ['documents', 'demo', 'conversations', 'shareLinks']
+          && d.n is int && d.n >= 0 && d.n < 500
+          && slotId == request.auth.uid + '_' + d.pool + '_' + string(d.n)
+          && d.id == slotId
+          && d.ref is string && d.ref.matches('[A-Za-z0-9_-]{1,128}');
+      }
+      allow read: if canRead();
+      allow create: if slotOk();
+      allow update: if owns() && slotOk()
+                    && (request.resource.data.ref == resource.data.ref || released(resource.data.pool, resource.data.ref));
+      allow delete: if owns() && released(resource.data.pool, resource.data.ref);
+    }
 
     // ── profile ──
     // Users cannot change plan fields or the email (payments are matched to it). Report credits can only be spent.
@@ -35,6 +124,10 @@ service cloud.firestore {
         && request.resource.data.plan_until == get(path).data.valid_until
         && request.resource.data.get('report_credits', 0) == resource.data.get('report_credits', 0);
     }
+    function userFieldsOk() {
+      return str('name', 200) && str('created_at', 40) && num('demo_credits')
+        && (request.resource.data.get('demo_plan', null) == null || request.resource.data.demo_plan in ['free', 'plus', 'pro']);
+    }
     match /sano_users/{uid} {
       allow get: if (signedIn() && uid == request.auth.uid) || isAdmin();
       allow create: if signedIn() && uid == request.auth.uid
@@ -42,11 +135,16 @@ service cloud.firestore {
                     && request.resource.data.email == request.auth.token.email
                     && request.resource.data.plan == 'free'
                     && request.resource.data.get('plan_until', null) == null
-                    && request.resource.data.get('report_credits', 0) == 0;
+                    && request.resource.data.get('report_credits', 0) == 0
+                    && request.resource.data.get('id', uid) == uid
+                    && onlyFields(['id', 'user_id', 'email', 'name', 'created_at', 'plan', 'plan_until', 'demo_plan', 'report_credits'])
+                    && userFieldsOk();
       allow update: if (signedIn() && uid == request.auth.uid
                         && request.resource.data.user_id == request.auth.uid
                         && request.resource.data.get('email', null) == resource.data.get('email', null)
-                        && !changed().hasAny(['last_payment_id'])
+                        && !changed().hasAny(['last_payment_id', 'id'])
+                        && onlyFields(['name', 'demo_plan', 'demo_credits', 'report_credits', 'plan', 'plan_until', 'redeemed_code'])
+                        && userFieldsOk()
                         && ((planUnchanged() && creditsNotAdded()) || redeeming(uid)))
                     || (isAdmin() && changed().hasOnly(['plan', 'plan_until', 'report_credits', 'last_payment_id']));
       allow delete: if signedIn() && uid == request.auth.uid;
@@ -69,7 +167,7 @@ service cloud.firestore {
       allow get: if isAdmin() || (signedIn() && (resource == null || resource.data.user_id == request.auth.uid));
       allow list: if isAdmin() || owns();
       allow create: if ownsNew()
-                    && request.resource.data.id == claimId
+                    && request.resource.data.id == claimId && claimId.size() <= 64
                     && request.resource.data.keys().hasOnly(['id', 'user_id', 'email', 'item', 'period', 'amount', 'method', 'reference', 'status', 'created_at'])
                     && request.resource.data.email == request.auth.token.email
                     && request.resource.data.status == 'pending'
@@ -78,12 +176,13 @@ service cloud.firestore {
                     && request.resource.data.amount is number
                     && priceOk()
                     && request.resource.data.method in ['upi', 'razorpay', 'bank']
-                    && request.resource.data.created_at is string
+                    && request.resource.data.created_at is string && request.resource.data.created_at.size() <= 40
                     && request.resource.data.reference is string
                     && request.resource.data.reference.matches('[A-Za-z0-9][A-Za-z0-9_-]{7,39}');
       allow update: if isAdmin() && resource.data.status == 'pending'
                     && request.resource.data.status in ['approved', 'rejected']
-                    && changed().hasOnly(['status', 'note', 'reviewed_at', 'reviewed_by']);
+                    && changed().hasOnly(['status', 'note', 'reviewed_at', 'reviewed_by'])
+                    && str('note', 500) && str('reviewed_at', 40) && str('reviewed_by', 128);
       allow delete: if owns();
     }
     // one document per approved transaction reference; creating it twice is impossible (no updates allowed)
@@ -97,7 +196,8 @@ service cloud.firestore {
       allow list, create: if isAdmin();
       allow update: if signedIn() && resource.data.redeemed_by == null
                     && request.resource.data.redeemed_by == request.auth.uid
-                    && changed().hasOnly(['redeemed_by', 'redeemed_at']);
+                    && changed().hasOnly(['redeemed_by', 'redeemed_at'])
+                    && str('redeemed_at', 40);
     }
 
     // ── business enquiries: anyone may submit one (size-limited); only admins read them ──
@@ -111,7 +211,7 @@ service cloud.firestore {
                     && request.resource.data.type is string && request.resource.data.type.size() <= 40
                     && request.resource.data.volume is string && request.resource.data.volume.size() <= 80
                     && request.resource.data.created_at is string && request.resource.data.created_at.size() <= 40
-                    && request.resource.data.id == leadId;
+                    && request.resource.data.id == leadId && leadId.size() <= 64;
     }
 
     // ── AI usage counter: the AI proxy adds 1 using the user's own token. It can only go UP by one and can never
@@ -129,17 +229,57 @@ service cloud.firestore {
 
     // ── secure doctor links: anyone holding the long random id can READ that single document until it expires ──
     match /sano_share_links/{linkId} {
-      allow get: if resource.data.revoked == false && resource.data.expires_ms > request.time.toMillis();
+      // the owner can also read an expired or revoked link, which the app needs in order to erase it
+      allow get: if (resource != null && resource.data.revoked == false && resource.data.expires_ms > request.time.toMillis())
+                 || owns();
       allow list: if owns();
-      // the 30-day expiry is also enforced here, so a modified browser cannot create a link that never expires
-      function shareOk() {
-        return request.resource.data.expires_ms is number
-          && request.resource.data.expires_ms <= request.time.toMillis() + 31 * 86400000
-          && request.resource.data.brief_json is string
-          && request.resource.data.brief_json.size() < 200000;
+      // the 30-day expiry and the plan's link limit are enforced here, so a modified browser cannot get round them
+      allow create: if canCreate(linkId)
+                    && onlyFields(['id', 'user_id', 'label', 'sections', 'created_at', 'expires_ms', 'revoked', 'brief_json', 'slot'])
+                    && str('label', 100) && str('created_at', 40)
+                    && request.resource.data.get('sections', []) is list
+                    && request.resource.data.get('sections', []).size() <= 10
+                    && request.resource.data.revoked == false
+                    && request.resource.data.expires_ms is number
+                    && request.resource.data.expires_ms <= request.time.toMillis() + 31 * 86400000
+                    && request.resource.data.brief_json is string
+                    && request.resource.data.brief_json.size() < 200000
+                    && inSlot('shareLinks', linkId, {'free': 1, 'plus': 5, 'pro': 25}[planNow()]);
+      // a link is never edited: it can only be revoked (and not un-revoked, extended or refilled)
+      allow update: if owns() && changed().hasOnly(['revoked']) && request.resource.data.revoked == true;
+      allow delete: if owns();
+    }
+
+    // ── documents: limited by plan. The sample records have their own small pool so they use no plan slots ──
+    match /sano_documents/{docId} {
+      function documentOk() {
+        return onlyFields(['id', 'user_id', 'title', 'doc_type', 'original_name', 'mime', 'size', 'storage_key', 'text_content',
+                           'text_source', 'status', 'status_detail', 'is_demo', 'extraction_method', 'extracted_at', 'created_at', 'slot'])
+          && str('title', 300) && str('doc_type', 40) && str('original_name', 300) && str('mime', 150) && num('size')
+          && str('storage_key', 200) && str('text_content', 700000) && str('text_source', 40) && str('status', 40)
+          && str('status_detail', 5000) && flag('is_demo') && str('extraction_method', 40) && str('extracted_at', 40)
+          && str('created_at', 40);
       }
-      allow create: if ownsNew() && shareOk();
-      allow update: if owns() && ownsNew() && shareOk();
+      allow read: if canRead();
+      allow create: if canCreate(docId) && documentOk()
+                    && (request.resource.data.get('is_demo', false) == true
+                        ? inSlot('demo', docId, 12)
+                        : inSlot('documents', docId, {'free': 5, 'plus': 50, 'pro': 500}[planNow()]));
+      allow update: if canUpdate() && documentOk() && sameSlot()
+                    && request.resource.data.get('is_demo', false) == resource.data.get('is_demo', false);
+      allow delete: if owns();
+    }
+
+    // ── saved assistant conversations: limited on the Free plan only ──
+    match /sano_conversations/{docId} {
+      function conversationOk() {
+        return onlyFields(['id', 'user_id', 'title', 'created_at', 'updated_at', 'slot'])
+          && str('title', 200) && str('created_at', 40) && str('updated_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && conversationOk()
+                    && (planNow() != 'free' || inSlot('conversations', docId, 10));
+      allow update: if canUpdate() && conversationOk() && sameSlot();
       allow delete: if owns();
     }
 
@@ -147,24 +287,150 @@ service cloud.firestore {
     // (manual == true is set only when the user adds an event). A locked event can still be deleted, which the app
     // does when a document is deleted or re-read; the rules cannot tell that apart from a user deleting it by hand.
     match /sano_events/{docId} {
-      allow read: if signedIn() && (resource == null || owns());
-      allow create: if ownsNew();
-      allow update: if owns() && ownsNew()
+      function eventOk() {
+        return onlyFields(['id', 'user_id', 'doc_id', 'json', 'original_json', 'user_edited', 'hidden', 'manual', 'created_at'])
+          && str('doc_id', 128) && str('json', 200000) && str('original_json', 200000) && flag('user_edited')
+          && flag('hidden') && flag('manual') && str('created_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && eventOk();
+      allow update: if canUpdate() && eventOk()
                     && resource.data.get('manual', false) == true
                     && request.resource.data.get('manual', false) == true;
       allow delete: if owns();
     }
 
-    // ── everything else: strictly owner-only ──
-    function ordinary(col) {
-      return col.matches('sano_.*') && !(col in ['sano_users', 'sano_admins', 'sano_payments', 'sano_payment_refs', 'sano_share_links', 'sano_codes', 'sano_leads', 'sano_usage', 'sano_events']);
+    // ── other personal records: strictly owner-only ──
+    // Where the document id is built from the user's id, the rules require that, so nobody can take another
+    // user's id first and lock them out.
+    match /sano_settings/{docId} {
+      function settingsOk() {
+        return onlyFields(['id', 'user_id', 'consent_external_ai', 'ai_choice_made', 'consent_chat_memory', 'reading_level', 'language', 'updated_at'])
+          && flag('consent_external_ai') && flag('ai_choice_made') && flag('consent_chat_memory')
+          && str('reading_level', 20) && str('language', 40) && str('updated_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && docId == request.auth.uid && settingsOk();
+      allow update: if canUpdate() && settingsOk();
+      allow delete: if owns();
     }
-    match /{col}/{docId} {
-      // resource == null lets the app test whether a document exists (e.g. a cached analysis) without a permission error
-      allow read: if ordinary(col) && signedIn() && (resource == null || owns());
-      allow create: if ordinary(col) && ownsNew();
-      allow update: if ordinary(col) && owns() && ownsNew();
-      allow delete: if ordinary(col) && owns();
+    match /sano_profiles/{docId} {
+      function profileOk() {
+        return onlyFields(['id', 'user_id', 'json', 'updated_at']) && str('json', 100000) && str('updated_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && docId == request.auth.uid && profileOk();
+      allow update: if canUpdate() && profileOk();
+      allow delete: if owns();
+    }
+    match /sano_reports/{docId} {
+      function reportOk() {
+        return onlyFields(['id', 'user_id', 'json', 'created_at']) && str('json', 900000) && str('created_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && docId == request.auth.uid && reportOk();
+      allow update: if canUpdate() && reportOk();
+      allow delete: if owns();
+    }
+    match /sano_analyses/{docId} {
+      function analysisOk() {
+        return onlyFields(['id', 'user_id', 'kind', 'input_hash', 'mode', 'json', 'created_at'])
+          && str('kind', 60) && str('input_hash', 100) && str('mode', 40) && str('json', 900000) && str('created_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && docId.matches(request.auth.uid + '_.*') && analysisOk();
+      allow update: if canUpdate() && analysisOk();
+      allow delete: if owns();
+    }
+    match /sano_daily_logs/{docId} {
+      function logOk() {
+        return onlyFields(['id', 'user_id', 'date', 'sleep_hours', 'mood', 'energy', 'stress', 'activity_min', 'symptoms', 'notes', 'updated_at'])
+          && str('date', 10) && num('sleep_hours') && num('mood') && num('energy') && num('stress') && num('activity_min')
+          && (request.resource.data.get('symptoms', null) == null
+              || (request.resource.data.symptoms is list && request.resource.data.symptoms.size() <= 50))
+          && str('notes', 2000) && str('updated_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && docId.matches(request.auth.uid + '_.*') && logOk();
+      allow update: if canUpdate() && logOk();
+      allow delete: if owns();
+    }
+    match /sano_file_chunks/{docId} {
+      function chunkOk() {
+        return onlyFields(['id', 'user_id', 'file_key', 'i', 'n', 'data'])
+          && str('file_key', 200) && num('i') && num('n') && str('data', 900000);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && docId.matches(request.auth.uid + '_.*') && chunkOk();
+      allow update: if canUpdate() && chunkOk();
+      allow delete: if owns();
+    }
+    match /sano_messages/{docId} {
+      function messageOk() {
+        return onlyFields(['id', 'conversation_id', 'user_id', 'role', 'content', 'meta_json', 'created_at', 'seq'])
+          && str('conversation_id', 128)
+          && (request.resource.data.get('role', null) == null || request.resource.data.role in ['user', 'assistant'])
+          && str('content', 200000) && str('meta_json', 500000) && str('created_at', 40) && num('seq');
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && messageOk();
+      allow update: if canUpdate() && messageOk();
+      allow delete: if owns();
+    }
+    match /sano_audit/{docId} {
+      function auditOk() {
+        return onlyFields(['id', 'user_id', 'module', 'provider', 'mode', 'external', 'consent', 'payload_bytes', 'outcome', 'detail', 'created_at'])
+          && str('module', 100) && str('provider', 60) && str('mode', 20) && num('external') && num('consent')
+          && num('payload_bytes') && str('outcome', 200) && str('detail', 500) && str('created_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && auditOk();
+      allow update: if canUpdate() && auditOk();
+      allow delete: if owns();
+    }
+    // the four collections below come from earlier features; existing entries are still exported and deleted
+    match /sano_shares/{docId} {
+      function shareRecordOk() {
+        return onlyFields(['id', 'user_id', 'doctor_id', 'doctor_name', 'sections_json', 'summary_json', 'consent_text', 'created_at', 'revoked_at'])
+          && str('doctor_id', 128) && str('doctor_name', 200) && str('sections_json', 5000) && str('summary_json', 200000)
+          && str('consent_text', 5000) && str('created_at', 40) && str('revoked_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && shareRecordOk();
+      allow update: if canUpdate() && shareRecordOk();
+      allow delete: if owns();
+    }
+    match /sano_appointments/{docId} {
+      function appointmentOk() {
+        return onlyFields(['id', 'user_id', 'doctor_id', 'doctor_name', 'preferred', 'reason', 'mode', 'status', 'created_at'])
+          && str('doctor_id', 128) && str('doctor_name', 200) && str('preferred', 200) && str('reason', 2000)
+          && str('mode', 40) && str('status', 60) && str('created_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && appointmentOk();
+      allow update: if canUpdate() && appointmentOk();
+      allow delete: if owns();
+    }
+    match /sano_doctor_messages/{docId} {
+      function doctorMessageOk() {
+        return onlyFields(['id', 'user_id', 'doctor_id', 'body', 'status', 'created_at'])
+          && str('doctor_id', 128) && str('body', 5000) && str('status', 60) && str('created_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && doctorMessageOk();
+      allow update: if canUpdate() && doctorMessageOk();
+      allow delete: if owns();
+    }
+    match /sano_pharmacy_enquiries/{docId} {
+      function enquiryOk() {
+        return onlyFields(['id', 'user_id', 'pharmacy_id', 'pharmacy_name', 'items_json', 'message', 'shared_health_info', 'status', 'created_at'])
+          && str('pharmacy_id', 128) && str('pharmacy_name', 200) && str('items_json', 20000) && str('message', 5000)
+          && num('shared_health_info') && str('status', 60) && str('created_at', 40);
+      }
+      allow read: if canRead();
+      allow create: if canCreate(docId) && enquiryOk();
+      allow update: if canUpdate() && enquiryOk();
+      allow delete: if owns();
     }
   }
 }

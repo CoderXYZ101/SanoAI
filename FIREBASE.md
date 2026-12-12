@@ -44,13 +44,14 @@ NEXT_PUBLIC_USE_EMULATORS=true NEXT_PUBLIC_DEMO_BILLING=true npm run dev   # ter
 ```
 
 ## How security works
-- Every personal document has `user_id`; rules only allow a signed-in user to read/write their own (tested: unauthenticated, other-user and self-upgrade attempts are denied).
+- Every personal document has `user_id`; rules only allow a signed-in user to read/write their own (`npm run test:rules` checks that other-user and self-upgrade attempts are denied).
+- Anything the rules do not name is refused: a new collection needs its own block in `firestore.rules` before the app can use it.
 - Accounts must have a **verified email** before they can read or write anything (Google accounts already are).
 - Users cannot raise their own `plan` / `plan_until` / report credits or change their profile email. Plans change only through an admin approval, the billing webhook, or an unused sponsor code.
 - Doctor links (`/share?id=…`) are single-document reads by a 32-character random id, time-limited and revocable; listing is impossible.
 - AI keys users paste stay in their browser's localStorage and are sent only to the provider they chose.
 
 ## Limits of a no-server design (be honest with judges)
-- Plan limits (documents, links…) are enforced in the app UI; a determined user could bypass them. The costly resource — managed AI — is metered **server-side** by the proxy worker (`billing/managed-ai-worker`).
+- Document, doctor-link and conversation limits are enforced by the rules; the diary window and report pass only by the app. **BILLING.md** lists the gaps that remain. Managed AI is metered **server-side** by the proxy worker (`billing/managed-ai-worker`).
 - NVIDIA NIM blocks direct browser calls (CORS), so it works only via the proxy; Gemini, DeepSeek, OpenRouter and Anthropic work directly from the browser.
 - Firestore free quota: ~50k reads / 20k writes per day, 1 GiB. Files are stored as chunked documents (10 MB max each).
