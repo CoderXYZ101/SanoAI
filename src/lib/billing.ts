@@ -45,7 +45,7 @@ export const PLANS: PlanDef[] = [
     period: "forever",
     tagline: "Understand your records, fully offline-capable.",
     limits: { documents: 5, managedAiCalls: 100, conversations: 10, shareLinks: 1, logDays: 30 },
-    features: ["Up to 5 documents", "Timeline, blind-spot, uncertainty & cross-specialty engines", "Deficiency finder & simulator", "100 SanoAI AI answers / month, no key needed", "1 secure doctor link", "30-day health diary"],
+    features: ["Up to 5 documents", "Timeline, blind-spot, uncertainty & cross-specialty engines", "Deficiency finder", "100 SanoAI AI answers / month, no key needed", "1 secure doctor link", "30-day health diary"],
   },
   {
     id: "plus",

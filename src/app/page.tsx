@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Check, ChevronDown, Droplets, EyeOff, FileSearch, Fingerprint, Gauge, HeartPulse, Link2, Lock, MessageSquareHeart, Minus, Network, Pill, ScanSearch, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Trash2, Waypoints } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, ChevronDown, Droplets, EyeOff, FileSearch, Fingerprint, Gauge, HeartPulse, Link2, Lock, MessageSquareHeart, Minus, Network, Pill, ScanSearch, ShieldCheck, Sparkles, Stethoscope, Trash2, Waypoints } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui";
 import { FloatChip, Reveal } from "@/components/Reveal";
@@ -93,9 +93,8 @@ const COMPARE = [
 const CORE = [
   { icon: Waypoints, title: "Medical history reconstruction", body: "Reports, prescriptions and discharge summaries become one chronological timeline. Uncertain dates are clearly marked.", wide: true },
   { icon: Network, title: "Cross-specialty intelligence", body: "Links cardiology, endocrinology, nutrition and more on an interactive 3D body map, so one specialist’s finding isn’t invisible to another.", wide: true },
-  { icon: SlidersHorizontal, title: "Counterfactual simulator", body: "“What if I slept more, moved more?” explored against public-health guidance. Educational, never a prediction." },
-  { icon: MessageSquareHeart, title: "AI Health Assistant", body: "Cited answers, voice in and out, and an urgent-care safety net that never depends on a model." },
-  { icon: Droplets, title: "Deficiency Finder", body: "B12, D, iron, ferritin, haemoglobin and more, read against your lab’s own printed ranges." },
+  { icon: MessageSquareHeart, title: "AI Health Assistant", body: "Cited answers, voice in and out, and an urgent-care safety net that never depends on a model.", wide: true },
+  { icon: Droplets, title: "Deficiency Finder", body: "B12, D, iron, ferritin, haemoglobin and more, read against your lab’s own printed ranges.", wide: true },
 ];
 const MORE = [
   { icon: Stethoscope, t: "Find care", d: "Real clinics and hospitals nearby" },
