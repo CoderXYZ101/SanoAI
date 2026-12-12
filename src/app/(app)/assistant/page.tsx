@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, History, Languages, Mic, Paperclip, Plus, Send, Square, Trash2, Volume2, X } from "lucide-react";
+import { ChevronDown, Gauge, History, Languages, Mic, Paperclip, Plus, Send, Square, Trash2, Volume2, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -278,8 +278,8 @@ function Assistant() {
                 </div>
               </div>
             )}
-            {messages.map((m) => (
-              <Message key={m.id} m={m} onFollow={send} onSpeak={() => speak(m)} speaking={speaking === m.id} />
+            {messages.map((m, i) => (
+              <Message key={m.id} m={m} question={m.role === "assistant" ? messages.slice(0, i).reverse().find((x) => x.role === "user")?.content : undefined} convId={convId} onFollow={send} onSpeak={() => speak(m)} speaking={speaking === m.id} />
             ))}
             {sending && (
               <div className="flex items-center gap-3" role="status">
@@ -338,7 +338,7 @@ function Assistant() {
   );
 }
 
-function Message({ m, onFollow, onSpeak, speaking }: { m: ChatMessageDTO; onFollow: (t: string) => void; onSpeak: () => void; speaking: boolean }) {
+function Message({ m, question, convId, onFollow, onSpeak, speaking }: { m: ChatMessageDTO; question?: string; convId: string | null; onFollow: (t: string) => void; onSpeak: () => void; speaking: boolean }) {
   const [showU, setShowU] = useState(false);
   const [hi, setHi] = useState<number | null>(null);
   if (m.role === "user") {
@@ -369,6 +369,24 @@ function Message({ m, onFollow, onSpeak, speaking }: { m: ChatMessageDTO; onFoll
               ))}
             </div>
           )}
+          {question && meta?.safety?.level !== "emergency" && !/economy mode/i.test(meta?.ai?.provider ?? "") && (
+            <div className="mt-3 border-t border-navy-100 pt-3">
+              <Link
+                href="/uncertainty"
+                // the question is handed over inside the app (cleared when the tab closes), never put in the web address
+                onClick={() => {
+                  try {
+                    sessionStorage.setItem("sano:known-unknown", JSON.stringify({ q: question.slice(0, 600), conv: convId }));
+                  } catch {
+                    /* private mode: the page just opens empty */
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-sano-50 px-3 py-1.5 text-[12.5px] font-medium text-sano-800 transition hover:bg-sano-100"
+              >
+                <Gauge className="h-3.5 w-3.5" aria-hidden /> Check how sure this is
+              </Link>
+            </div>
+          )}
           {u && (u.known.length > 0 || u.unsure.length > 0 || u.missing.length > 0) && (
             <div className="mt-3 border-t border-navy-100 pt-2">
               <button onClick={() => setShowU((s) => !s)} aria-expanded={showU} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-navy-500 hover:text-navy-800">
@@ -389,7 +407,7 @@ function Message({ m, onFollow, onSpeak, speaking }: { m: ChatMessageDTO; onFoll
                         </div>
                       ))}
                     </div>
-                    <Link href="/uncertainty" className="mt-2 inline-block text-[12px] font-medium text-sano-700 hover:underline">See how sure we can be</Link>
+                    <Link href="/uncertainty" className="mt-2 inline-block text-[12px] font-medium text-sano-700 hover:underline">Open in Known &amp; unknown</Link>
                   </motion.div>
                 )}
               </AnimatePresence>

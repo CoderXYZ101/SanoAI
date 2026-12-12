@@ -1,7 +1,8 @@
 "use client";
 import { motion } from "framer-motion";
-import { Gauge, Send } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, Gauge, Send } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import type { Basis, UStatement, UncertaintyAssessment } from "@/ai/types";
 import { AiModeChip, Badge, Button, Callout, Card, ErrorState, LimitsNote, LoadingBlock, MetaNotice, PageHeader, SourceList, Toggle, type Tone } from "@/components/ui";
 import { apiFetch } from "@/lib/client";
@@ -60,12 +61,35 @@ export default function UncertaintyPage() {
     }
   }
 
+  // arriving from "Check how sure this is" in Ask Sano: the question was left in session storage, so run it straight away
+  const [backTo, setBackTo] = useState<string | null>(null);
+  useEffect(() => {
+    let handed: { q?: string; conv?: string | null } | null = null;
+    try {
+      const raw = sessionStorage.getItem("sano:known-unknown");
+      sessionStorage.removeItem("sano:known-unknown");
+      handed = raw ? JSON.parse(raw) : null;
+    } catch {
+      handed = null;
+    }
+    if (!handed?.q || typeof handed.q !== "string") return;
+    setQ(handed.q);
+    setBackTo(typeof handed.conv === "string" && /^[\w-]+$/.test(handed.conv) ? `/assistant?c=${handed.conv}` : "/assistant");
+    void ask(handed.q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const r = res?.result;
   const total = r ? LANES.reduce((n, l) => n + r[l.key].length, 0) || 1 : 1;
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="How sure can we be?" title="What's known, and what isn't" description="Ask a question. SanoAI separates what your records support from what is only possible or still missing." />
+      <PageHeader eyebrow="Known & unknown" title="What's known, and what isn't" description="Ask a question. SanoAI separates what your records support from what is only possible or still missing." />
+      {backTo && (
+        <Link href={backTo} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-sano-700 hover:underline">
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Back to Ask Sano
+        </Link>
+      )}
 
       <Card className="card-pad">
         <label htmlFor="uq" className="text-[13px] font-medium text-navy-700">What would you like to understand?</label>
