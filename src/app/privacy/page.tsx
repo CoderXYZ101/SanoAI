@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         },
         {
           h: "Voice and languages",
-          p: "When you choose a language, voice typing uses your browser's speech service, which may send the audio to the browser maker. With automatic language detection and SanoAI AI switched on, a short recording passes through SanoAI's relay to Google Gemini to be turned into text, and the use is listed in your AI log. SanoAI does not store the audio. Reading aloud uses voices available in your browser or device.",
+          p: "When you choose a language, voice typing uses your browser's speech service, which may send the audio to the browser maker. With automatic language detection and SanoAI AI switched on, a short recording passes through SanoAI's relay to Google Gemini to be turned into text, and the use is listed in your AI log. SanoAI does not store the audio. Reading aloud uses voices available in your browser or device. Some of them, often the more natural ones, run online at the browser maker, which then receives the text being read.",
         },
         {
           h: "Finding care near you",

@@ -57,20 +57,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
   if (!user.verified) return <VerifyEmail email={user.email} />;
+  const chat = path.startsWith("/assistant"); // the chat fills the screen, so its notices stay one thin line
   return (
     <AppShell user={{ name: user.name, email: user.email }} ai={ai} isAdmin={admin}>
       {guest && (
-        <p role="note" className="mb-4 rounded-xl border border-sano-300 bg-sano-50 px-4 py-2 text-[13px] text-navy-800">
+        <p role="note" className={chat ? "shrink-0 border-b border-sano-300 bg-sano-50 px-4 py-1 text-center text-[12px] text-navy-800" : "mb-4 rounded-xl border border-sano-300 bg-sano-50 px-4 py-2 text-[13px] text-navy-800"}>
           <strong>Demo mode:</strong> a fictional sample patient, answered by the built-in engines only (no AI). Nothing is saved and it resets when you close the tab.{" "}
           <button type="button" onClick={() => void signOutUser().then(() => router.push("/login"))} className="font-semibold underline">Sign in</button> for AI and your own records.
         </p>
       )}
       {sample && !guest && (
-        <p role="note" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-[13px] text-amber-900">
+        <p role="note" className={chat ? "shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-1 text-center text-[12px] text-amber-900" : "mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-[13px] text-amber-900"}>
           <strong>Sample data:</strong> this account includes fictional demonstration records, not a real patient.
         </p>
       )}
-      <div key={choices}>{children}</div>
+      <div key={choices} className={chat ? "flex min-h-0 flex-1 flex-col" : undefined}>{children}</div>
       {!guest && <AiChoice userId={user.id} onChosen={() => setChoices((n) => n + 1)} />}
     </AppShell>
   );

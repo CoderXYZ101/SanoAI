@@ -55,6 +55,35 @@ const spokenText = (markdown: string) =>
     .replace(/[#*_>`|]/g, "")
     .replace(/\n{2,}/g, ".\n");
 
+/** The voice the reader picked for read-aloud, remembered on this device. */
+export const VOICE_KEY = "sano.voice";
+
+/** Higher is warmer and more human. Browsers give no quality field, so this goes by the names they use. */
+function naturalness(v: SpeechSynthesisVoice, code: string): number {
+  let score = 0;
+  if (/natural|neural|premium|enhanced|siri/i.test(v.name)) score += 100;
+  if (/online|google/i.test(v.name)) score += 50;
+  if (/aria|jenny|sonia|libby|neerja|swara|ava|serena|samantha|veena|karen|moira|female/i.test(v.name)) score += 20;
+  if (/david|mark|zira|ravi|heera|hazel|hemant|kalpana|espeak|compact|eloquence/i.test(v.name)) score -= 30;
+  if (/zira|heera|hazel|kalpana/i.test(v.name)) score += 5; // among the older voices, these are the gentler ones
+  if (v.lang.replace("_", "-").toLowerCase() === code.toLowerCase()) score += 15;
+  return score;
+}
+
+/** This device's voices for a language, most natural first. */
+export function voicesFor(code: string, all: SpeechSynthesisVoice[] = typeof window === "undefined" ? [] : (window.speechSynthesis?.getVoices() ?? [])): SpeechSynthesisVoice[] {
+  const prefix = code.split("-")[0];
+  return all.filter((v) => v.lang.toLowerCase().split(/[-_]/)[0] === prefix).sort((a, b) => naturalness(b, code) - naturalness(a, code));
+}
+
+const savedVoice = () => {
+  try {
+    return window.localStorage.getItem(VOICE_KEY);
+  } catch {
+    return null;
+  }
+};
+
 /** Reads text aloud. Returns a message to show if this device has no voice for the language. */
 export function speakText(markdown: string, language: Language, onEnd: () => void): string | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return "Read-aloud isn't supported in this browser.";
@@ -62,9 +91,11 @@ export function speakText(markdown: string, language: Language, onEnd: () => voi
   synth.cancel();
   const voices = synth.getVoices();
   const prefix = language.code.split("-")[0];
-  const spoken = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().split(/[-_]/)[0];
   const devanagari = /[\u0900-\u097F]/.test(markdown);
-  const voice = voices.find((v) => v.lang.replace("_", "-").toLowerCase() === language.code.toLowerCase()) ?? voices.find((v) => spoken(v) === prefix) ?? (devanagari ? voices.find((v) => spoken(v) === "hi") : undefined);
+  let options = voicesFor(language.code, voices);
+  if (!options.length && devanagari) options = voicesFor("hi-IN", voices);
+  const saved = savedVoice();
+  const voice = options.find((v) => v.voiceURI === saved) ?? options[0];
   if (!voice && voices.length && prefix !== "en") return `This device has no ${language.name} voice. The answer is shown as text; Chrome on Android has more voices.`;
   // short pieces, because some browsers stop partway through a long passage
   const pieces = spokenText(markdown).match(/[^.!?।\n]+[.!?।]?/g)?.map((p) => p.trim()).filter((p) => p.length > 1) ?? [];
@@ -73,6 +104,7 @@ export function speakText(markdown: string, language: Language, onEnd: () => voi
     const u = new SpeechSynthesisUtterance(piece);
     u.lang = voice?.lang ?? language.code;
     if (voice) u.voice = voice;
+    u.rate = 0.93; // a little slower than the default is calmer to listen to
     if (i === pieces.length - 1) u.onend = onEnd;
     u.onerror = onEnd;
     synth.speak(u);

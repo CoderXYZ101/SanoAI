@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/sora";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/inter"; // fallback for the few symbols Geist does not have
 import "./globals.css";
+import Particles from "@/components/Particles";
 import { ToastProvider } from "@/components/ui";
 import { AuthProvider } from "@/lib/auth";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ToastProvider>
           <AuthProvider>{children}</AuthProvider>
+          <Particles />
         </ToastProvider>
       </body>
     </html>

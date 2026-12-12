@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Sora Variable", "Inter Variable", ui-sans-serif, sans-serif;
+  --font-sans: "Geist Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist Variable", "Inter Variable", ui-sans-serif, sans-serif;
   --ink: #0a1428;
   --paper-hex: #f5f8fb;
 }
@@ -44,19 +44,19 @@ html[data-theme="daylight"] .chrome {
   --sano-700: 15 114 122;
   --sano-800: 17 91 98;
   --sano-900: 18 76 82;
-  --cyanx-300: 103 232 249;
-  --cyanx-400: 34 211 238;
-  --cyanx-500: 6 182 212;
+  --cyanx-300: 165 190 255;
+  --cyanx-400: 129 154 250;
+  --cyanx-500: 108 130 246;
   --gold-300: 255 219 143;
   --gold-400: 255 200 92;
   --gold-500: 245 165 36;
-  --paper: 245 248 251;
+  --paper: 244 246 253;
   --white: 255 255 255;
   --on-accent: 5 11 26;
   /* decorative */
   --grad-end: 143 184 255; /* last stop of the headline gradient */
   --glow-a: 44 203 200; /* big soft glow behind the hero and the closing call to action */
-  --glow-b: 27 123 224; /* second glow, top left of the hero */
+  --glow-b: 99 102 241; /* second glow, top left of the hero */
 }
 
 /* Aurora: indigo night, violet and pink */
@@ -150,9 +150,9 @@ html[data-theme="daylight"] .site {
   --sano-300: 12 100 108;
   --sano-400: 14 143 150;
   --sano-500: 14 143 150;
-  --cyanx-300: 14 116 144;
-  --cyanx-400: 8 145 178;
-  --cyanx-500: 8 145 178;
+  --cyanx-300: 67 56 202;
+  --cyanx-400: 79 70 229;
+  --cyanx-500: 79 70 229;
   --gold-300: 133 77 14;
   --gold-400: 146 86 4;
   --gold-500: 180 83 9;
@@ -173,10 +173,10 @@ html[data-theme="daylight"] .site {
    ───────────────────────────────────────────────────────────────────────────── */
 @media screen {
   html[data-theme="midnight"] {
-    --paper: 7 14 28;
-    --white: 14 26 50;
-    --navy-50: 20 36 66;
-    --navy-100: 31 50 86;
+    --paper: 9 12 28;
+    --white: 18 25 52;
+    --navy-50: 27 35 70;
+    --navy-100: 41 51 94;
     --navy-200: 44 66 108;
     --navy-300: 110 134 175;
     --navy-400: 129 152 190;
@@ -295,7 +295,6 @@ html[data-theme="daylight"] .site {
   }
   body {
     @apply bg-paper font-sans text-navy-900 antialiased;
-    font-feature-settings: "cv11", "ss01";
   }
   ::selection {
     background: rgba(44, 203, 200, 0.28);
