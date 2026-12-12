@@ -21,6 +21,7 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", images: ["/og.png"], title: "SanoAI — the health AI that shows its working", description: "Source-linked health information in 24 languages. Information, not diagnosis." },
   robots: { index: false, follow: false },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : undefined,
 };
 
 export const viewport: Viewport = { themeColor: "#0a1428", width: "device-width", initialScale: 1 };

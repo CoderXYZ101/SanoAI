@@ -12,7 +12,12 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
 // the public landing page holds no personal data, so search engines may list it (the signed-in app stays unlisted)
-export const metadata: Metadata = { robots: { index: true, follow: true }, alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  title: { absolute: "Understand Your Blood Test Report Online | SanoAI" },
+  description: "Upload a blood test or prescription and see each value with its source line, what is missing, and what to ask your doctor. Free to start.",
+  robots: { index: true, follow: true },
+  alternates: { canonical: "/" },
+};
 
 /** Hero fade-in done in CSS, so the headline paints at once instead of waiting for JavaScript (faster first paint). */
 function Rise({ d = 0, className, children }: { d?: number; className?: string; children: ReactNode }) {
@@ -24,7 +29,7 @@ function Rise({ d = 0, className, children }: { d?: number; className?: string; 
 }
 
 const STATS = [
-  { k: "107", v: "automated accuracy & safety checks, all passing" },
+  { k: "123", v: "automated accuracy & safety checks, all passing" },
   { k: "275 / 277", v: "lab values read correctly in our 36-report test set (fictional reports)" },
   { k: "37", v: "cited sources from WHO, NIH, CDC and MedlinePlus" },
   { k: "24", v: "languages, from Hindi and Tamil to Bodo and Santali" },
@@ -139,6 +144,7 @@ export default function Landing() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify([
+            { "@context": "https://schema.org", "@type": "WebSite", name: "SanoAI", url: "https://sanoai-india.web.app/" },
             { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "SanoAI", applicationCategory: "HealthApplication", operatingSystem: "Web", url: "https://sanoai-india.web.app/", description: "Health information platform that links every fact to its source line, shows what records don't say, and explains uncertainty in 24 languages. Not a medical device and not a diagnosis.", offers: { "@type": "Offer", price: "0", priceCurrency: "INR" } },
             { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
           ]).replace(/</g, "\\u003c"),
@@ -516,6 +522,7 @@ export default function Landing() {
             </p>
             <p className="mt-3 text-navy-300">
               © {new Date().getFullYear()} SanoAI ·{" "}
+              <Link href="/guides" className="underline hover:text-white">Guides to your reports</Link> ·{" "}
               <Link href="/business" className="underline hover:text-white">For labs &amp; clinics</Link> ·{" "}
               <Link href="/privacy" className="underline hover:text-white">Privacy &amp; responsible AI</Link> ·{" "}
               <Link href="/terms" className="underline hover:text-white">Terms</Link>

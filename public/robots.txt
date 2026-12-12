@@ -1,7 +1,6 @@
+# Signed-in pages carry a noindex tag, so they can be crawled without being listed.
 User-agent: *
-Allow: /$
-Allow: /privacy
-Allow: /terms
-Allow: /business
-Disallow: /
+Allow: /
+Disallow: /share
+
 Sitemap: https://sanoai-india.web.app/sitemap.xml

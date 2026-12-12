@@ -12,6 +12,7 @@ export default function LegalPage({ title, intro, sections }: { title: string; i
         </Link>
         <div className="flex items-center gap-3">
           <nav aria-label="Legal" className="flex gap-4 text-sm font-medium text-sano-700">
+            <Link href="/guides" className="hover:underline">Guides</Link>
             <Link href="/privacy" className="hover:underline">Privacy</Link>
             <Link href="/terms" className="hover:underline">Terms</Link>
           </nav>

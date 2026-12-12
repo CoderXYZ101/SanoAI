@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Privacy and responsible AI", robots: { index: true, follow: true }, alternates: { canonical: "/privacy" } };
+export const metadata: Metadata = { title: "Privacy and responsible AI", description: "What SanoAI stores, where it is kept, when anything is sent to an AI service, and how to export or delete your health records.", robots: { index: true, follow: true }, alternates: { canonical: "/privacy" } };
 
 export default function PrivacyPage() {
   return (
