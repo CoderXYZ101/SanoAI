@@ -71,4 +71,3 @@ export const store = {
     return snap.size;
   },
 };
-export const backend = () => (isGuest() ? ("memory" as const) : ("firestore" as const));

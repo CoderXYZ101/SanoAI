@@ -6,8 +6,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { createContext, useCallback, useContext, useEffect, useId, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { AiMeta, SourceRef } from "@/ai/types";
 
-export const cn = clsx;
-
 // ───────────────────────── brand ─────────────────────────
 export function LogoMark({ size = 32, className }: { size?: number; className?: string }) {
   const id = useId();

@@ -12,7 +12,6 @@ import { extractWithRules } from "../src/ai/engines/rules";
 // small seeded generator so the numbers are repeatable
 let seed = 20261206;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
 
 interface Analyte { key: string; name: string; unit: string; low: number | null; high: number | null; dp: number }
 const ANALYTES: Analyte[] = [

@@ -5,8 +5,6 @@
 :root {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Sora Variable", "Inter Variable", ui-sans-serif, sans-serif;
-  --ink: #0a1428;
-  --paper-hex: #f5f8fb;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -319,9 +317,6 @@ html[data-theme="daylight"] .site {
   }
   .glass {
     @apply border border-white/10 bg-white/[0.06] backdrop-blur-xl;
-  }
-  .glass-light {
-    @apply border border-white/60 bg-white/70 backdrop-blur-xl;
   }
   .text-gradient {
     background: linear-gradient(95deg, rgb(var(--sano-300)) 0%, rgb(var(--cyanx-400)) 55%, rgb(var(--grad-end)) 100%);
