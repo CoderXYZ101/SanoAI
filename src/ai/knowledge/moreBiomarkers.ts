@@ -112,7 +112,7 @@ export const MORE_BIOMARKERS: BiomarkerDef[] = [
     what: "Chloride is a salt in the blood that works together with sodium and helps keep body fluids balanced." }),
   mk({ key: "bicarbonate", name: "Bicarbonate", aliases: ["total co2", "bicarbonate", "hco3"], specialty: "Nephrology",
     what: "Bicarbonate helps keep the blood from becoming too acidic or too alkaline." }),
-  mk({ key: "urea", name: "Urea / BUN", aliases: ["blood urea nitrogen", "serum urea", "blood urea", "urea", "bun"], specialty: "Nephrology",
+  mk({ key: "urea", name: "Urea / BUN", aliases: ["blood urea nitrogen", "urea nitrogen", "serum urea", "blood urea", "urea", "bun"], specialty: "Nephrology",
     what: "Urea is a waste product made when the body uses protein. The kidneys clear it from the blood.",
     low: "Low protein intake, some liver conditions and pregnancy can be associated with a low value.",
     high: "Dehydration, reduced kidney function, a high-protein diet and some medicines can be associated with a high value.",
