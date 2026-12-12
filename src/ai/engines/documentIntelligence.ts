@@ -4,6 +4,7 @@ import { uuid } from "@/lib/uuid";
 import { z } from "zod";
 import { ALIAS_INDEX } from "../knowledge/biomarkers";
 import { DRUG_NAME_INDEX } from "../knowledge/drugs";
+import { isRecordOrSafe } from "../safety";
 import { SAMPLE_DOCS } from "../demo/sampleRecords";
 import type { Attachment } from "../providers/types";
 import { aiStatus, readableAttachments, runStructured, runText } from "../structured";
@@ -245,13 +246,14 @@ async function extractWithAi(userId: string, doc: { id: string; docType: DocType
       id: uuid(),
       docId: doc.id,
       category: e.category,
-      title: e.title,
+      // the model's own wording must pass the safety guard unless it is the document's own words
+      title: isRecordOrSafe(e.title, doc.text) ? e.title : e.sourceQuote.slice(0, 160),
       date,
       dateCertainty,
       specialty: e.specialty,
-      details: e.details,
+      details: isRecordOrSafe(e.details, doc.text) ? e.details : "",
       values: e.values.map((v) => toLab(v, docNorm)),
-      medication: e.medication ? { name: e.medication.name, generic: medLookup?.def.generic ?? null, drugClass: medLookup?.def.drugClass ?? null, dose: e.medication.dose, frequency: e.medication.frequency, status: e.medication.status } : null,
+      medication: e.medication ? { name: e.medication.name, generic: medLookup?.def.generic ?? null, drugClass: medLookup?.def.drugClass ?? null, dose: e.medication.dose, frequency: e.medication.frequency && isRecordOrSafe(e.medication.frequency, doc.text) ? e.medication.frequency : null, status: e.medication.status } : null,
       sourceQuote: e.sourceQuote.slice(0, 400),
       confidence: e.confidence,
       method: "llm",

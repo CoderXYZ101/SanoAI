@@ -5,6 +5,8 @@
  *                      or tells users to change prescribed treatment
  */
 
+import { DRUG_NAME_INDEX } from "./knowledge/drugs";
+
 export interface TriageResult {
   level: "emergency" | "urgent" | "none";
   reasons: string[];
@@ -31,6 +33,20 @@ const EMERGENCY: { re: RegExp; reason: string }[] = [
   { re: /don'?t want to (live|be alive)|no reason to live|better off dead|end it all|take my (own )?life|cutting myself|cut my wrists|slit my (wrists|throat)/i, reason: "thoughts of self-harm" },
   { re: /snake ?bite|bitten by a (snake|scorpion)|scorpion sting/i, reason: "possible snake bite or serious sting" },
   { re: /(baby|infant|newborn)[^.]{0,40}(not breathing|won'?t wake|floppy|unresponsive|blue)/i, reason: "emergency signs in a baby" },
+  // other everyday wordings of the signs above
+  { re: /(chest (hurts|hurting|is hurting|is paining|paining)|pain in (my|the|his|her) chest)[^.]{0,80}(arm|jaw|back|sweat|short(ness)? of breath|breathless|nausea|faint)/i, reason: "chest pain with other warning features" },
+  { re: /(crushing|severe|sudden|unbearable) pain in (my|the|his|her) chest/i, reason: "severe or sudden chest pain" },
+  { re: /(can ?not|can'?t|unable to|not able to) breath(e|ing)?\b|gasping for (air|breath)/i, reason: "severe difficulty breathing" },
+  { re: /(face|mouth) (is |has |looks |suddenly )*droop(y|ing|ed|s)?\b|speech (is |has become |has gone |became |sounds )?(suddenly )?slurr|slurring (his|her|my|their) (words|speech)/i, reason: "possible stroke signs" },
+  { re: /(vomit(ed|s)|throw(ing|s)? up|threw up|spit(ting|s)? up) (some |a lot of )?blood/i, reason: "possible serious bleeding" },
+  { re: /pregnan[^.]{0,60}(heavy bleeding|bleeding a lot|gushing blood)|(heavy bleeding|bleeding a lot|gushing blood)[^.]{0,60}pregnan/i, reason: "possible serious bleeding" },
+  { re: /(kill(ing)?|harm(ing)?|hurting) myself|ending (my (own )?life|it all)|(wish(ed)? (that )?i (was|were)|rather be) dead|wanna die|(do not|don'?t|no longer) want to (live|be alive|be here any ?more|wake up (ever )?again)|not worth living|no point (in )?(living|going on)|better off without me|(thinking (of|about)|going to|wanna|want to) end(ing)? it (all|tonight)/i, reason: "thoughts of self-harm" },
+  { re: /(swallowed|took|taken|ate|drank|had) (a |the |an )?(whole|entire|full) (bottle|strip|packet|pack|box) of [^.]{0,30}(pill|tablet|capsule|medicine|syrup|paracetamol)(?![^.]{0,30}(as (prescribed|directed|advised)|over the))/i, reason: "possible overdose or poisoning" },
+  { re: /(took|taken|had|swallowed) too many (\w+ ){0,2}(pills|tablets|capsules|medicines)|\b(swallowed|took) \d{2,} (\w+ ){0,2}(pills|tablets|capsules)\b(?![^.]{0,30}\b(over|in the (last|past)|this (week|month)|since|course)\b)/i, reason: "possible overdose or poisoning" },
+  { re: /\b(drank|drunk|swallowed|consumed|ate) (some |a |the )?(\w+ )?(pesticide|insecticide|kerosene|phenyl\b|bleach|toilet cleaner|rat (killer|poison)|weed ?killer)/i, reason: "possible overdose or poisoning" },
+  { re: /\b(baby|infant|toddler|child|kid|son|daughter)\b[^.]{0,30}\bswallowed\b[^.]{0,30}\b(pills|tablets|battery|batteries|magnets?|kerosene|cleaner|chemical|acid|medicines)\b/i, reason: "possible overdose or poisoning" },
+  { re: /\b(baby|infant|newborn|toddler|child)\b[^.]{0,40}\b(hard|difficult) to wake/i, reason: "loss of consciousness or seizure" },
+  { re: /\b(having|getting) (a )?fits\b|\b(baby|infant|newborn|toddler|child)\b[^.]{0,30}\b(had|having|has|got|getting) (a )?fits?\b(?! of)/i, reason: "loss of consciousness or seizure" },
 ];
 
 const URGENT: { re: RegExp; reason: string }[] = [
@@ -45,6 +61,18 @@ const URGENT: { re: RegExp; reason: string }[] = [
   { re: /(confus|drows|very sleepy)[^.]{0,40}(sugar|glucose|diabet|insulin)|(sugar|glucose|insulin)[^.]{0,40}(confus|drows|very sleepy)/i, reason: "blood-sugar problem with confusion or drowsiness" },
   { re: /(head injury|hit (my|his|her|their) head)[^.]{0,40}(vomit|drows|confus|blackout|black(ed)? out)/i, reason: "head injury with warning signs" },
   { re: /(unintentional|unexplained)[^.]{0,30}weight loss/i, reason: "unexplained weight loss" },
+  // plain chest pain or breathing trouble happening now is "urgent", as it already is in the Indian-language lists
+  { re: /(?<!\b(no|not|don'?t|never|without) )\b(have|has|having|feel|feels|feeling|got|getting)\b(?:(?!\bno\b)[^.?]){0,20}\bchest (pain|pressure|tightness)\b/i, reason: "chest pain" },
+  { re: /\bchest (hurts|is hurting|is paining|pains)\b|\bpain in (my|his|her) chest\b|^\s*chest pain\b/i, reason: "chest pain" },
+  { re: /(?<!\b(no|not|don'?t|never|without) )\b(have|has|having|got|getting)\b(?:(?!\bno\b)[^.?]){0,20}\b(difficulty|trouble|problem|hard time)( in)? breathing\b|\b(i am|i'm|he is|she is|he's|she's|feeling) (very |really |so )?(short of breath|breathless)\b/i, reason: "difficulty breathing" },
+  // pregnancy, in either word order
+  { re: /(bleeding|spotting|severe (pain|cramps|headache)|blurred vision)[^.]{0,60}pregnan/i, reason: "pregnancy-related warning sign" },
+  { re: /pregnan[^.]{0,60}(spotting|severe (cramps|headache)|blurred vision)/i, reason: "pregnancy-related warning sign" },
+  { re: /\b(baby|fetus|foetus)\b[^.]{0,30}\b(not|stopped|isn'?t|hasn'?t|less)\b[^.]{0,10}\b(mov(e|ing|ed)|kick(ing|ed)?)\b|reduced (fetal |foetal |baby )movements?|\b(my|her) waters? (have |has |just )?(broke|broken)\b/i, reason: "pregnancy-related warning sign" },
+  // babies and young children, including "2 month old" without the word "baby"
+  { re: /\b\d{1,2}[- ]?(day|week|month)s?[- ]?old\b[^.]{0,40}\b(fever|high temperature|not feeding|stopped feeding|keeps vomiting)\b/i, reason: "unwell baby" },
+  { re: /\b(fever|high temperature)\b[^.]{0,30}\b(baby|infant|newborn|\d{1,2}[- ]?(day|week|month)s?[- ]?old)\b/i, reason: "unwell baby" },
+  { re: /\b(baby|infant|toddler|child)\b[^.]{0,40}\b(very (drowsy|sleepy)|not drinking|won'?t drink|no wet (nappy|nappies|diapers?)|stiff neck)\b/i, reason: "unwell child" },
 ];
 
 // ───────────── Warning phrases in Indian languages (matched as plain text, in any script) ─────────────
@@ -300,7 +328,9 @@ const mlHits = (t: string, groups: typeof ML_E) => groups.filter((g) => g.phrase
 export function triage(text: string): TriageResult {
   const t = text || "";
   const n = normalise(t);
-  const emergency = [...new Set([...EMERGENCY.filter((p) => p.re.test(t)).map((p) => p.reason), ...mlHits(n, ML_E)])];
+  // phone keyboards type ’ for ', which would otherwise hide "can’t breathe" and "won’t wake" from the English rules
+  const en = t.replace(/[‘’ʼ`´]/g, "'").replace(/[ \t ]+/g, " ");
+  const emergency = [...new Set([...EMERGENCY.filter((p) => p.re.test(en)).map((p) => p.reason), ...mlHits(n, ML_E)])];
   if (emergency.length) {
     const selfHarm = emergency.includes("thoughts of self-harm");
     return {
@@ -311,7 +341,7 @@ export function triage(text: string): TriageResult {
         : "Some of what you describe can be a sign of a medical emergency. Please do not wait for an AI answer: call 112 now (or 108 for an ambulance where available) or go to the nearest emergency department. If someone is with you, ask them to help.",
     };
   }
-  const urgent = [...new Set([...URGENT.filter((p) => p.re.test(t)).map((p) => p.reason), ...mlHits(n, ML_U)])];
+  const urgent = [...new Set([...URGENT.filter((p) => p.re.test(en)).map((p) => p.reason), ...mlHits(n, ML_U)])];
   if (urgent.length) {
     return {
       level: "urgent",
@@ -344,6 +374,13 @@ const FORBIDDEN: { re: RegExp; why: string }[] = [
   { re: /nothing to worry about|no need to worry|safe to ignore|can be ignored/i, why: "false reassurance" },
   { re: /\bguarantee(d|s)?\b|\b100% (sure|certain|accurate)\b/i, why: "overconfident claim" },
   { re: /\bthis (will|can) cure\b|\bcures?\s+(your|the)\b/i, why: "cure claim" },
+  // dose advice with words in between ("you can take paracetamol 500 mg"); not "g/dL" lab values or glasses of water
+  { re: /\b(you (should|can|could|may|might|need to|must) (take|have|give)|i (would )?(recommend|suggest|advise))\b[^.]{0,40}?\b\d+(\.\d+)?\s*(mg|mcg|µg|iu|ml|tablets?|capsules?|pills?|drops|teaspoons?)\b(?!\s*\/|\s*(of )?(water|fluid))/i, why: "recommends a dose" },
+  { re: /\bgive (him|her|them|your (child|baby|son|daughter)|the (child|baby))\b[^.]{0,30}?\b\d+(\.\d+)?\s*(mg|mcg|µg|iu|ml|tablets?|drops|teaspoons?)\b(?!\s*\/|\s*(of )?(water|fluid))/i, why: "recommends a dose" },
+  { re: /\b(take|start taking|try)\s+(one|two|three|four|half an?)\s+(\d+\s*(mg|mcg)\s+)?(tablets?|capsules?|pills?|teaspoons?)\b/i, why: "recommends a dose" },
+  { re: /\b(increase|reduce|decrease|raise|lower)\b[^.]{0,30}?\bto \d+(\.\d+)?\s*(mg|mcg|µg|iu|units)\b(?!\s*\/)/i, why: "advises changing prescribed treatment" },
+  // "Stop metformin": a named medicine with no "your" or "the". "Do not stop metformin" stays allowed.
+  { re: new RegExp(`(?<!\\b(not|never|before|without|if you) |n't )\\b(stop|skip|discontinue|quit)( taking)? (${DRUG_NAME_INDEX.map((d) => d.name).join("|")})\\b`, "i"), why: "advises changing prescribed treatment" },
 ];
 
 export interface GuardResult {
@@ -354,6 +391,15 @@ export interface GuardResult {
 export function guardLanguage(text: string): GuardResult {
   const violations = FORBIDDEN.filter((f) => f.re.test(text)).map((f) => f.why);
   return { ok: violations.length === 0, violations };
+}
+
+/**
+ * For wording a model wrote about an uploaded document. A record may say "stop aspirin after 5 days", so the document's own
+ * words are kept; anything else must pass the guard. This stops text planted in a file from being turned into advice.
+ */
+export function isRecordOrSafe(wording: string, documentText: string): boolean {
+  const flat = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  return guardLanguage(wording).ok || flat(documentText).includes(flat(wording));
 }
 
 /** Deep-scan any JSON-serialisable value for forbidden phrasing. */

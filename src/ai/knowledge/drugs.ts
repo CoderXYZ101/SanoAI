@@ -23,7 +23,7 @@ export const DRUGS: DrugDef[] = [
     drugClass: "biguanide (diabetes medicine)",
     rx: true,
     usedFor: "Commonly prescribed to help control blood sugar in type 2 diabetes.",
-    generalNotes: ["Often taken with meals.", "Long-term use is associated with lower vitamin B12 levels — doctors sometimes monitor B12.", "Do not change or stop without advice from the prescriber."],
+    generalNotes: ["Prescribers often advise taking it with meals; follow the instructions you were given.", "Long-term use is associated with lower vitamin B12 levels — doctors sometimes monitor B12.", "Do not change or stop without advice from the prescriber."],
     tags: ["med:metformin", "med:antidiabetic"],
   },
   {
@@ -59,7 +59,7 @@ export const DRUGS: DrugDef[] = [
     drugClass: "thyroid hormone replacement",
     rx: true,
     usedFor: "Replaces thyroid hormone when the thyroid is underactive.",
-    generalNotes: ["Usually taken on an empty stomach; iron and calcium supplements can reduce absorption if taken at the same time.", "Dose changes are made by the prescriber after blood tests."],
+    generalNotes: ["Instructions usually say to take it on an empty stomach, because iron and calcium supplements and some foods can reduce absorption; follow the instructions you were given.", "Dose changes are made by the prescriber after blood tests."],
     tags: ["med:levothyroxine"],
   },
   {
