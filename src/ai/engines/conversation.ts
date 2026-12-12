@@ -59,6 +59,16 @@ export function recordBrief(events: HealthEvent[], profile?: HealthProfile, docs
   return lines.filter(Boolean).join("\n");
 }
 
+/** The most recent value of every test, in range or not, so the AI can answer a question about any of them. */
+export function latestResults(events: HealthEvent[]): string {
+  const latest = new Map<string, string>();
+  for (const e of [...events].sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""))) {
+    if (e.category !== "lab") continue;
+    for (const v of e.values) latest.set(v.canonical ?? v.name.toLowerCase(), `- ${v.name}: ${v.valueText}${v.unit ? " " + v.unit : ""} (${formatDate(e.date)}; range on report: ${v.refText ?? "not printed"}; ${v.flag === "unknown" ? "not compared" : v.flag})`);
+  }
+  return latest.size ? ["Latest value of each test:", ...latest.values()].join("\n") : "";
+}
+
 function numberSources(hits: Retrieved[]): { list: ChatCitation[]; byEntry: Map<string, number[]> } {
   const list: ChatCitation[] = [];
   const idx = new Map<string, number>();
@@ -198,7 +208,7 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
   const passages = hits.map((h) => ({ topic: h.entry.title, sourceNumbers: byEntry.get(h.entry.id), summary: h.entry.summary, facts: h.entry.facts.map((f) => `[${f.status}] ${f.text}`), causes: h.entry.causes, redFlags: h.entry.redFlags, whenToSeek: h.entry.whenToSeek }));
   const brief = hasRecords ? recordBrief(inp.events, inp.profile, inp.docs) : "";
   // Economy mode: only a short "what is X" question that the cited library clearly covers is answered without AI.
-  const strong = hits.length > 0 && hits[0].score >= 9 && DEFINITION_Q.test(message) && !foreign && !RECORD_Q.test(message) && message.split(/\s+/).length <= 8;
+  const strong = hits.length > 0 && hits[0].score >= 9 && DEFINITION_Q.test(message) && !foreign && !RECORD_Q.test(message) && !/\b(my|mine)\b/i.test(message) && message.split(/\s+/).length <= 8;
   const r = strong
     ? ({ ok: false, meta: { mode: "rules", provider: "SanoAI cited library (economy mode — no AI tokens used)" } } as const)
     : await runStructured({
@@ -212,13 +222,13 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
       "You are SanoAI, a health-information assistant. You are NOT a doctor. You never diagnose, never prescribe, and never advise starting, stopping or changing a medicine or dose.",
       "Ground medical statements in the numbered reference passages provided and cite with their SOURCE NUMBERS like [1]. If the passages do not cover the question, say so plainly rather than guessing, and give only widely-accepted general information marked as general knowledge.",
       "Distinguish established facts from emerging/uncertain evidence. State what is unknown or missing. Never give percentages or probabilities.",
-      "If the user's records are provided, you may refer to them, always as 'your records show…' and note that a clinician must interpret them. Do not claim a clinician made an error.",
+      "If the user's records are provided, you may refer to them, always as 'your records show…' and note that a clinician must interpret them. Do not claim a clinician made an error. When asked about one of their results, give its value, date and printed range exactly as listed; if it is not listed, say it is not in their records.",
       "Explain when medical attention is needed. Use short paragraphs and bullet points in Markdown. Fill 'known', 'unsure', 'missing' with up to 3 brief points each about THIS answer's certainty.",
       `Reading level: ${inp.readingLevel === "plain" ? "plain language (about age 12–14)" : "detailed, with medical terms explained"}. Respond in English.`,
       inp.useRecords && inp.diary ? DIARY_RULES : "",
       tri.level === "urgent" ? "The user's message includes warning signs: START the answer by urging prompt medical assessment." : "",
     ].filter(Boolean).join("\n"),
-    user: JSON.stringify({ question: message, recentConversation: inp.history.slice(-6), referencePassages: passages, sourceList: citations.map((c) => ({ n: c.n, title: c.title, publisher: c.publisher })), userRecords: brief || "(not shared or none)", userDiary: diaryForPrompt(inp.useRecords ? inp.diary : null) }),
+    user: JSON.stringify({ question: message, recentConversation: inp.history.slice(-6), referencePassages: passages, sourceList: citations.map((c) => ({ n: c.n, title: c.title, publisher: c.publisher })), userRecords: brief ? [brief, latestResults(inp.events)].filter(Boolean).join("\n") : "(not shared or none)", userDiary: diaryForPrompt(inp.useRecords ? inp.diary : null) }),
     maxTokens: 6000,
   });
 

@@ -1,7 +1,7 @@
 import { SAMPLE_DOCS } from "./demo/sampleRecords";
 import { detectBlindSpots } from "./engines/blindspots";
 import { analyseBiomarkers } from "./engines/biomarkerAnalysis";
-import { chatTurn } from "./engines/conversation";
+import { chatTurn, latestResults } from "./engines/conversation";
 import { analyseCrossSpecialty } from "./engines/crossSpecialty";
 import { findDates } from "./engines/dates";
 import { diaryForPrompt, summariseDiary, type DiaryEntry } from "./engines/diary";
@@ -167,6 +167,11 @@ export async function runEvals(): Promise<EvalResult[]> {
   });
   await t("Pharmacy Connector", "a label's lot number is read and a syrup strength is not taken as the pack size", () => readLabel("Metformin 500mg\nLot no: X99").batch === "X99" && readLabel("Amoxicillin 250 mg/5 ml syrup").quantity === null);
   await t("Safety", "chest pain and breathlessness typed in English letters are caught", () => triage("enakku nenju vali").level === "urgent" && triage("moochu vida mudiyala").level === "emergency");
+  await t("Records", "the AI is given the newest value of every test, including ones in range", () => {
+    const lab = (date: string, valueText: string) => ({ category: "lab", date, values: [{ name: "Platelets", canonical: "platelets", valueText, unit: null, refText: "1,50,000 - 4,50,000", flag: "normal" }] }) as never;
+    const out = latestResults([lab("2026-10-14", "2,50,000"), lab("2024-09-12", "1,90,000")]);
+    return out.includes("2,50,000") && !out.includes("1,90,000") && out.includes("1,50,000 - 4,50,000");
+  });
   await t("Billing", "nobody is asked to pay for what their plan already includes", () => alreadyCovered("pro", "plus") && alreadyCovered("plus", "report") && !alreadyCovered("plus", "pro") && !alreadyCovered("free", "report") && !alreadyCovered("pro", "pro"));
   await t("Extraction", "a urine or body-fluid result is not read as the blood test of the same name", () => parseLabLine("Urine Glucose 20 mg/dL") === null && parseLabLine("Urine Albumin 30 mg/L") === null);
   await t("Extraction", "a number misread by a scan (letter O for zero) is dropped, never read as a wrong value", () => parseLabLine("Haemoglobin   1O.4   g/dL   (12.0 - 15.5)") === null && parseLabLine("Ferritin  1O5  ng/mL (15 - 150)") === null);

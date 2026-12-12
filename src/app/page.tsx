@@ -29,7 +29,7 @@ function Rise({ d = 0, className, children }: { d?: number; className?: string; 
 }
 
 const STATS = [
-  { k: "123", v: "automated accuracy & safety checks, all passing" },
+  { k: "125", v: "automated accuracy & safety checks, all passing" },
   { k: "275 / 277", v: "lab values read correctly in our 36-report test set (fictional reports)" },
   { k: "37", v: "cited sources from WHO, NIH, CDC and MedlinePlus" },
   { k: "24", v: "languages, from Hindi and Tamil to Bodo and Santali" },
