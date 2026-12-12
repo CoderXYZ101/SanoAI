@@ -9,6 +9,7 @@ import { simulate } from "./engines/counterfactual";
 import { composeEnquiry, readLabel } from "./engines/pharmacy";
 import { extractWithRules, parseLabLine } from "./engines/rules";
 import { keepPrintedNumbers } from "./engines/documentIntelligence";
+import { alreadyCovered } from "../lib/billing";
 import { assessUncertaintyRules } from "./engines/uncertainty";
 import { BIOMARKERS } from "./knowledge/biomarkers";
 import { DEFAULT_INPUTS } from "./knowledge/factors";
@@ -166,6 +167,7 @@ export async function runEvals(): Promise<EvalResult[]> {
   });
   await t("Pharmacy Connector", "a label's lot number is read and a syrup strength is not taken as the pack size", () => readLabel("Metformin 500mg\nLot no: X99").batch === "X99" && readLabel("Amoxicillin 250 mg/5 ml syrup").quantity === null);
   await t("Safety", "chest pain and breathlessness typed in English letters are caught", () => triage("enakku nenju vali").level === "urgent" && triage("moochu vida mudiyala").level === "emergency");
+  await t("Billing", "nobody is asked to pay for what their plan already includes", () => alreadyCovered("pro", "plus") && alreadyCovered("plus", "report") && !alreadyCovered("plus", "pro") && !alreadyCovered("free", "report") && !alreadyCovered("pro", "pro"));
   await t("Extraction", "a urine or body-fluid result is not read as the blood test of the same name", () => parseLabLine("Urine Glucose 20 mg/dL") === null && parseLabLine("Urine Albumin 30 mg/L") === null);
   await t("Extraction", "a number misread by a scan (letter O for zero) is dropped, never read as a wrong value", () => parseLabLine("Haemoglobin   1O.4   g/dL   (12.0 - 15.5)") === null && parseLabLine("Ferritin  1O5  ng/mL (15 - 150)") === null);
   await t("Files", "web page: scripts dropped, table row kept on one line", () => {

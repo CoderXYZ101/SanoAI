@@ -1,13 +1,15 @@
 import { z } from "zod";
 import { ApiError, authed, parseBody } from "@/client/http";
 import { managedAiUrl } from "@/lib/aiKeys";
-import { aiAllowance, checkoutLink, demoBilling, getEntitlements, PLANS, reportCredits } from "@/lib/billing";
+import { GUEST_ID } from "@/lib/guest";
+import { aiAllowance, alreadyCovered, checkoutLink, demoBilling, getEntitlements, getPlan, PLANS, reportCredits, upiConfig } from "@/lib/billing";
 import { getUser, updateUserProfile } from "@/lib/repo";
 
 export const GET = authed(async (_req, { user }) => {
   const ent = await getEntitlements(user.id);
   const row = await getUser(user.id);
   const ai = await aiAllowance(user.id);
+  const guest = user.id === GUEST_ID;
   const flags = (period: "month" | "year") => ({ plus: Boolean(checkoutLink("plus", period)), pro: Boolean(checkoutLink("pro", period)) });
   return {
     plan: ent.plan,
@@ -17,6 +19,8 @@ export const GET = authed(async (_req, { user }) => {
     plans: PLANS,
     credits: await reportCredits(user.id),
     demoBilling: demoBilling(),
+    upi: !guest && Boolean(upiConfig().id),
+    guest,
     managedAiAvailable: Boolean(managedAiUrl()),
     checkout: { month: flags("month"), year: flags("year"), report: Boolean(checkoutLink("report")) },
   };
@@ -25,6 +29,8 @@ export const GET = authed(async (_req, { user }) => {
 /** Returns the Razorpay payment page for an item (UPI, cards, netbanking). The webhook matches the payer by email. */
 export const POST = authed(async (req, { user }) => {
   const { item, period } = await parseBody(req, z.object({ item: z.enum(["plus", "pro", "report"]), period: z.enum(["month", "year"]).default("month") }));
+  if (user.id === GUEST_ID) throw new ApiError(403, "Sign in first, so the payment can be matched to your account.");
+  if (alreadyCovered(await getPlan(user.id), item)) throw new ApiError(409, "Your current plan already includes this, so there is nothing to pay.");
   const link = checkoutLink(item, period);
   if (!link) throw new ApiError(400, "Online checkout is not configured for this deployment.");
   const u = new URL(link);

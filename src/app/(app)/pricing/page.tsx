@@ -1,11 +1,13 @@
 "use client";
 import { motion } from "framer-motion";
 import { Building2, Check, Crown, FileText, Gift, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import UpiPayment from "@/components/UpiPayment";
 import { Badge, Button, Callout, Card, ErrorState, LimitsNote, LoadingBlock, PageHeader, Segmented, useToast } from "@/components/ui";
+import { signOutUser } from "@/lib/auth";
 import { apiFetch, useApi } from "@/lib/client";
-import type { BillingPeriod, PlanDef, PlanId, PlanLimits } from "@/lib/billing";
+import type { BillingPeriod, PayItem, PlanDef, PlanId, PlanLimits } from "@/lib/billing";
 
 interface BillingData {
   plan: PlanId;
@@ -15,6 +17,8 @@ interface BillingData {
   plans: PlanDef[];
   credits: { paid: number; demo: number };
   demoBilling: boolean;
+  upi: boolean;
+  guest: boolean;
   managedAiAvailable: boolean;
   checkout: { month: { plus: boolean; pro: boolean }; year: { plus: boolean; pro: boolean }; report: boolean };
 }
@@ -41,7 +45,14 @@ export default function PricingPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [period, setPeriod] = useState<BillingPeriod>("month");
   const [code, setCode] = useState("");
+  const [item, setItem] = useState<PayItem>("plus");
+  const payByUpi = (i: PayItem) => {
+    setItem(i);
+    document.getElementById("upi-pay")?.scrollIntoView({ behavior: "smooth" });
+  };
   const toast = useToast();
+  const router = useRouter();
+  const signIn = () => void signOutUser().then(() => router.push("/login")); // leaves demo mode
 
   async function run(key: string, fn: () => Promise<void>) {
     setBusy(key);
@@ -93,7 +104,7 @@ export default function PricingPage() {
     <div className="space-y-8">
       <PageHeader eyebrow="Plans" title="Start free. Pay only if it helps your care." description="The core intelligence and every safety feature are free. Every plan includes SanoAI AI; paid plans add more AI answers, documents, secure doctor links and diary history." actions={<Segmented value={period} onChange={setPeriod} label="Billing period" options={[{ value: "month", label: "Monthly" }, { value: "year", label: "Yearly · 2 months free" }]} />} />
 
-      {data.demoBilling && <Callout tone="warn" title="Demo billing is on">Purchases here take effect instantly and no payment is taken. For real revenue, set up Razorpay payment pages and the webhook (see BILLING.md).</Callout>}
+      {data.demoBilling && <Callout tone="warn" title="Demo billing is on">Plans switch instantly for this demonstration and no payment is taken.</Callout>}
 
       <div className="grid gap-5 lg:grid-cols-3">
         {data.plans.map((p) => {
@@ -112,7 +123,7 @@ export default function PricingPage() {
                   <span className="font-display text-4xl font-semibold text-navy-900">{yearly ? p.yearPrice : p.price}</span>
                   <span className="text-[13px] text-navy-400">{yearly ? "per year" : p.period}</span>
                 </p>
-                <p className="h-5 text-[12px] text-navy-400">{p.id !== "free" ? "UPI, cards, netbanking" : ""}</p>
+                <p className="h-5 text-[12px] text-navy-400">{p.id === "free" ? "" : data.checkout[period][p.id] ? "UPI, cards, netbanking" : data.upi ? "Pay by UPI" : ""}</p>
                 <ul className="mt-4 flex-1 space-y-2.5">
                   {p.features.map((f) => (
                     <li key={f} className="flex gap-2.5 text-[13.5px] text-navy-700"><Check className="mt-0.5 h-4 w-4 shrink-0 text-sano-600" /> {f}</li>
@@ -121,10 +132,16 @@ export default function PricingPage() {
                 <div className="mt-6">
                   {current ? (
                     <Button variant="secondary" className="w-full" disabled>Current plan</Button>
+                  ) : data.guest && !data.demoBilling && p.id !== "free" ? (
+                    <Button className="w-full" variant={p.highlight ? "primary" : "secondary"} onClick={signIn}>Sign in to buy</Button>
+                  ) : rank[p.id] < rank[data.plan] && !data.demoBilling ? (
+                    <Button variant="secondary" className="w-full" disabled>Included in your plan</Button>
                   ) : canBuy(p.id) || data.demoBilling ? (
                     <Button className="w-full" variant={p.highlight ? "primary" : "secondary"} loading={busy === p.id} onClick={() => upgrade(p.id)}>
                       {rank[p.id] < rank[data.plan] ? `Switch to ${p.name}` : data.demoBilling && !canBuy(p.id) ? `Try ${p.name} (demo)` : `Upgrade to ${p.name}`}
                     </Button>
+                  ) : data.upi && p.id !== "free" ? (
+                    <Button className="w-full" variant={p.highlight ? "primary" : "secondary"} onClick={() => payByUpi(p.id as PayItem)}>Upgrade to {p.name}</Button>
                   ) : (
                     <Button className="w-full" variant="secondary" disabled>Checkout not set up</Button>
                   )}
@@ -135,7 +152,9 @@ export default function PricingPage() {
         })}
       </div>
 
-      <UpiPayment period={period} />
+      <div id="upi-pay" className="scroll-mt-20">
+        <UpiPayment period={period} plan={data.plan} item={item} onItem={setItem} />
+      </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="card-pad">
@@ -143,7 +162,9 @@ export default function PricingPage() {
           <p className="mt-2 text-[13.5px] leading-relaxed text-navy-600">No subscription. Adds result trend charts, cross-specialty links and your diary averages to the free doctor brief. Included in Plus and Pro.</p>
           <p className="mt-2 text-[13px] text-navy-500">{data.plan !== "free" ? "Included in your plan." : `Report passes available: ${credits}`}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {data.plan === "free" && (data.checkout.report || data.demoBilling) && <Button loading={busy === "report"} onClick={buyReport}>{data.checkout.report ? "Buy a report pass · ₹99" : "Add a pass (demo)"}</Button>}
+            {data.plan === "free" && ((!data.guest && data.checkout.report) || data.demoBilling) && <Button loading={busy === "report"} onClick={buyReport}>{data.checkout.report ? "Buy a report pass · ₹99" : "Add a pass (demo)"}</Button>}
+            {data.plan === "free" && !data.checkout.report && !data.demoBilling && data.upi && <Button onClick={() => payByUpi("report")}>Pay ₹99 by UPI</Button>}
+            {data.guest && !data.demoBilling && <Button onClick={signIn}>Sign in to buy</Button>}
             <Button variant="secondary" href="/brief">Open doctor brief</Button>
           </div>
         </Card>
@@ -173,7 +194,7 @@ export default function PricingPage() {
           <Button className="mt-4" variant="secondary" href="/business">See business plans</Button>
         </Card>
       </div>
-      <LimitsNote>Prices are in Indian rupees and are placeholders you can change in <code>src/lib/billing.ts</code> (add GST as applicable). Paid plans never add diagnosis or treatment advice, and SanoAI does not sell health data or show health ads.</LimitsNote>
+      <LimitsNote>Prices are in Indian rupees. Paid plans never add diagnosis or treatment advice, and SanoAI does not sell health data or show health ads.</LimitsNote>
     </div>
   );
 }

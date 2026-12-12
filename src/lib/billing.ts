@@ -71,7 +71,9 @@ export const PLANS: PlanDef[] = [
 ];
 export const PLAN_BY_ID = Object.fromEntries(PLANS.map((p) => [p.id, p])) as Record<PlanId, PlanDef>;
 
-export const demoBilling = () => process.env.NEXT_PUBLIC_DEMO_BILLING === "true";
+/** Free plan switching for demonstrations. It turns itself off once a real way to pay is set up, so nobody gets free what others buy. */
+export const demoBilling = () =>
+  process.env.NEXT_PUBLIC_DEMO_BILLING === "true" && !upiConfig().id && !(["plus", "pro", "report"] as const).some((i) => checkoutLink(i, "month") || checkoutLink(i, "year"));
 export type BillingPeriod = "month" | "year";
 export const REPORT_PASS = { price: "₹99", name: "Premium Doctor Report" };
 export type PayItem = "plus" | "pro" | "report";
@@ -81,6 +83,8 @@ export const AMOUNTS: Record<PayItem, Record<BillingPeriod, number>> = {
   pro: { month: 499, year: 4999 },
   report: { month: 99, year: 99 },
 };
+/** True when the user's plan already includes what they are about to pay for, so they must not be asked for money. */
+export const alreadyCovered = (plan: PlanId, item: PayItem) => (item === "report" ? plan !== "free" : plan === "pro" && item === "plus");
 /** Your UPI ID for direct payments. Public by nature. Never show a made-up one: someone could pay a stranger. */
 export const upiConfig = () => ({ id: process.env.NEXT_PUBLIC_UPI_ID || "", name: process.env.NEXT_PUBLIC_UPI_NAME || "SanoAI" });
 /** Razorpay Payment Page per item (public URLs, set at build time). */

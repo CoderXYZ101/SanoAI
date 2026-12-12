@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { CopyButton } from "@/components/common";
 import { Badge, Button, Callout, Card, Field, useToast } from "@/components/ui";
 import { apiFetch, useApi } from "@/lib/client";
-import { AMOUNTS, type BillingPeriod, type PayItem } from "@/lib/billing";
+import { alreadyCovered, AMOUNTS, type BillingPeriod, type PayItem, type PlanId } from "@/lib/billing";
 import type { PaymentClaim } from "@/lib/payments";
 
 interface Data {
@@ -16,9 +16,10 @@ interface Data {
 const LABEL: Record<PayItem, string> = { plus: "Sano Plus", pro: "Sano Pro", report: "Premium report" };
 
 /** Pay by UPI, then submit the transaction reference for manual verification. */
-export default function UpiPayment({ period }: { period: BillingPeriod }) {
+export default function UpiPayment({ period, plan, item: picked, onItem }: { period: BillingPeriod; plan: PlanId; item: PayItem; onItem: (i: PayItem) => void }) {
   const { data, reload } = useApi<Data>("/api/payments");
-  const [item, setItem] = useState<PayItem>("plus");
+  const covered = (i: PayItem) => alreadyCovered(plan, i);
+  const item: PayItem = covered(picked) ? (plan === "pro" ? "pro" : "plus") : picked; // never show a price for something already included
   const [reference, setReference] = useState("");
   const [qr, setQr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,7 +27,7 @@ export default function UpiPayment({ period }: { period: BillingPeriod }) {
 
   const amount = AMOUNTS[item][period];
   const upi = data?.upi.id ?? "";
-  const link = upi ? `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(data!.upi.name)}&am=${amount}&cu=INR&tn=${encodeURIComponent(`SanoAI ${LABEL[item]}`)}` : "";
+  const link = upi ? `upi://pay?pa=${encodeURIComponent(upi).replace(/%40/g, "@")}&pn=${encodeURIComponent(data!.upi.name)}&am=${amount}&cu=INR&tn=${encodeURIComponent(`SanoAI ${LABEL[item]}`)}` : "";
 
   useEffect(() => {
     if (!link) return setQr("");
@@ -56,10 +57,10 @@ export default function UpiPayment({ period }: { period: BillingPeriod }) {
       <div className="mt-4 grid gap-6 lg:grid-cols-2">
         <div className="space-y-4">
           <Field label="What are you paying for?" htmlFor="upi-item">
-            <select id="upi-item" className="field" value={item} onChange={(e) => setItem(e.target.value as PayItem)}>
-              <option value="plus">Sano Plus — ₹{AMOUNTS.plus[period].toLocaleString("en-IN")} {period === "year" ? "per year" : "for a month"}</option>
+            <select id="upi-item" className="field" value={item} onChange={(e) => onItem(e.target.value as PayItem)}>
+              <option value="plus" disabled={covered("plus")}>Sano Plus — ₹{AMOUNTS.plus[period].toLocaleString("en-IN")} {period === "year" ? "per year" : "for a month"}</option>
               <option value="pro">Sano Pro — ₹{AMOUNTS.pro[period].toLocaleString("en-IN")} {period === "year" ? "per year" : "for a month"}</option>
-              <option value="report">Premium report — ₹99 once</option>
+              <option value="report" disabled={covered("report")}>Premium report — ₹99 once{covered("report") ? " (in your plan)" : ""}</option>
             </select>
           </Field>
           {upi ? (

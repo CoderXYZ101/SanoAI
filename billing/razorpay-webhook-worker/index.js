@@ -66,9 +66,15 @@ export default {
       if (!name) return new Response("no matching user", { status: 202 }); // reconcile manually
       if (user.fields?.last_payment_id?.stringValue === pay.id) return new Response("already applied"); // webhook retries
 
+      // paying again for the same plan adds to the time left; a Plus payment never replaces a running Pro plan
+      const plan = user.fields?.plan?.stringValue;
+      const until = Date.parse(user.fields?.plan_until?.stringValue ?? "") || 0;
+      if (item.plan === "plus" && plan === "pro" && until > Date.now()) return new Response("already on a higher plan: refund or apply by hand", { status: 202 });
+      const start = plan === item.plan ? Math.max(Date.now(), until) : Date.now();
+
       const fields = item.credit
         ? { report_credits: { integerValue: String(Number(user.fields?.report_credits?.integerValue ?? 0) + item.credit) }, last_payment_id: { stringValue: pay.id } }
-        : { plan: { stringValue: item.plan }, plan_until: { stringValue: new Date(Date.now() + item.days * 86_400_000).toISOString() }, last_payment_id: { stringValue: pay.id } };
+        : { plan: { stringValue: item.plan }, plan_until: { stringValue: new Date(start + item.days * 86_400_000).toISOString() }, last_payment_id: { stringValue: pay.id } };
       const mask = Object.keys(fields).map((f) => `updateMask.fieldPaths=${f}`).join("&");
       const r = await fetch(`https://firestore.googleapis.com/v1/${name}?${mask}`, { method: "PATCH", headers: auth, body: JSON.stringify({ fields }) });
       if (!r.ok) throw new Error(`Firestore ${r.status}`);
