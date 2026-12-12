@@ -8,7 +8,8 @@ import { useState, type FormEvent } from "react";
 import { Button, Callout, Field, Logo } from "@/components/ui";
 import HeroOrbLazy from "@/components/three/HeroOrbLazy";
 import ThemeToggle from "@/components/ThemeToggle";
-import { authMessage, enterGuest, resetPassword, signIn, signInWithGoogle, signUp, useAuth } from "@/lib/auth";
+import { authMessage, enterGuest, resetPassword, signIn, signInWithGoogle, signOutUser, signUp, useAuth } from "@/lib/auth";
+import { GUEST_ID, isGuest } from "@/lib/guest";
 import { useEffect } from "react";
 
 function GoogleIcon() {
@@ -40,7 +41,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const { user: signedIn, ready } = useAuth();
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
   useEffect(() => {
-    if (ready && signedIn) router.replace(safeNext);
+    if (ready && signedIn && signedIn.id !== GUEST_ID) router.replace(safeNext); // the demo visitor is not signed in
   }, [ready, signedIn, router, safeNext]);
 
   async function tryDemo() {
@@ -53,6 +54,10 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     }
   }
   const wantsDemo = params.get("demo") === "1";
+  // opening this page without asking for the demo means leaving it, so that a real account can sign in
+  useEffect(() => {
+    if (!wantsDemo && isGuest()) void signOutUser();
+  }, [wantsDemo]);
   useEffect(() => {
     if (wantsDemo) void tryDemo();
     // eslint-disable-next-line react-hooks/exhaustive-deps

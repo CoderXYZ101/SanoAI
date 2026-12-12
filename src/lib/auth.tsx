@@ -131,7 +131,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const onGuest = () => {
       if (!isGuest()) {
         resolved = null;
-        setState({ user: null, ready: true });
+        const real = fbAuth().currentUser; // still signed in underneath if the demo was opened from an account
+        if (!real) return setState({ user: null, ready: true });
+        toSession(real)
+          .then((s) => {
+            resolved = s;
+            setState({ user: s, ready: true });
+          })
+          .catch(() => setState({ user: null, ready: true }));
         return;
       }
       guestSession()
