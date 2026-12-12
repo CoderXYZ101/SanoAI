@@ -126,7 +126,7 @@ service cloud.firestore {
     }
     function userFieldsOk() {
       return str('name', 200) && str('created_at', 40) && num('demo_credits')
-        && request.resource.data.get('demo_plan', null) in [null, 'free', 'plus', 'pro'];
+        && (request.resource.data.get('demo_plan', null) == null || request.resource.data.demo_plan in ['free', 'plus', 'pro']);
     }
     match /sano_users/{uid} {
       allow get: if (signedIn() && uid == request.auth.uid) || isAdmin();
@@ -368,7 +368,8 @@ service cloud.firestore {
     match /sano_messages/{docId} {
       function messageOk() {
         return onlyFields(['id', 'conversation_id', 'user_id', 'role', 'content', 'meta_json', 'created_at', 'seq'])
-          && str('conversation_id', 128) && request.resource.data.get('role', null) in [null, 'user', 'assistant']
+          && str('conversation_id', 128)
+          && (request.resource.data.get('role', null) == null || request.resource.data.role in ['user', 'assistant'])
           && str('content', 200000) && str('meta_json', 500000) && str('created_at', 40) && num('seq');
       }
       allow read: if canRead();
