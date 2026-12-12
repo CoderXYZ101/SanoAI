@@ -21,7 +21,6 @@ const config = () =>
       };
 
 export const usingEmulators = () => process.env.NEXT_PUBLIC_USE_EMULATORS === "true";
-export const firebaseConfigured = () => usingEmulators() || Boolean(process.env.NEXT_PUBLIC_FIREBASE_API_KEY);
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;

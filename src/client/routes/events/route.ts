@@ -2,9 +2,7 @@ import { uuid } from "@/lib/uuid";
 import { z } from "zod";
 import { CATEGORIES, SPECIALTIES, type HealthEvent } from "@/ai/types";
 import { ApiError, authed, parseBody } from "@/client/http";
-import { getDocument, insertManualEvent, listDocuments, listEvents } from "@/lib/repo";
-
-export const GET = authed(async (_req, { user }) => ({ events: (await listEvents(user.id)), documents: (await listDocuments(user.id)) }));
+import { getDocument, insertManualEvent } from "@/lib/repo";
 
 const IsoDate = z.string().regex(/^\d{4}(-\d{2}(-\d{2})?)?$/, "Use YYYY, YYYY-MM or YYYY-MM-DD");
 

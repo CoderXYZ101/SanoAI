@@ -4,7 +4,7 @@ import { useState } from "react";
 import { detectOllamaVision, isThisComputer, resolveProviders } from "@/ai/providers";
 import { clearAiKeys, DEFAULT_MODELS, loadAiKeys, MEDGEMMA_MODEL, saveAiKeys, type AiKeys } from "@/lib/aiKeys";
 import { apiFetch } from "@/lib/client";
-import { Badge, Button, Callout, Card, Field, useToast } from "@/components/ui";
+import { Badge, Button, Callout, Card, useToast } from "@/components/ui";
 
 type Cloud = "gemini" | "deepseek" | "openrouter" | "anthropic";
 const CLOUD: { id: Cloud; label: string; hint: string; get: string }[] = [

@@ -14,6 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { extractWithRules, parseLabLine } from "../src/ai/engines/rules";
+import { parseCsv } from "./mimic-csv";
 
 const BASE = "https://physionet.org/files/mimic-iv-demo/2.2/hosp/";
 const DIR = "data/mimic";
@@ -30,27 +31,6 @@ async function getCsv(name: string): Promise<string> {
     writeFileSync(file, Buffer.from(await r.arrayBuffer()));
   }
   return gunzipSync(readFileSync(file)).toString("utf8");
-}
-
-/** Small CSV reader that handles quoted fields, commas and line breaks inside quotes. */
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cur = "";
-  let q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) {
-      if (c === '"') {
-        if (text[i + 1] === '"') { cur += '"'; i++; } else q = false;
-      } else cur += c;
-    } else if (c === '"') q = true;
-    else if (c === ",") { row.push(cur); cur = ""; }
-    else if (c === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; }
-    else if (c !== "\r") cur += c;
-  }
-  if (cur.length || row.length) { row.push(cur); rows.push(row); }
-  return rows;
 }
 
 interface Item { key: string; label: string; unit: string; value: number; lo: number | null; hi: number | null; truth: "low" | "high" | "normal" | "unknown"; datasetFlag: string }

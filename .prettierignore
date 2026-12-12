@@ -1,0 +1,11 @@
+# generated or vendored
+.next
+out
+data
+playwright-report
+test-results
+package-lock.json
+next-env.d.ts
+src/client/registry.ts
+# prose is hand-wrapped
+*.md

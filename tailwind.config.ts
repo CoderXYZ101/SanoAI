@@ -34,21 +34,15 @@ const config: Config = {
         lift: "0 2px 4px rgba(10,20,40,.05), 0 18px 40px -16px rgba(10,20,40,.18)",
         glow: "0 0 0 1px rgba(44,203,200,.25), 0 10px 40px -10px rgba(20,175,177,.45)",
       },
-      borderRadius: { xl2: "1.25rem", xl3: "1.75rem" },
       keyframes: {
         shimmer: { "100%": { transform: "translateX(100%)" } },
         fadeUp: { "0%": { opacity: "0", transform: "translateY(18px)" }, "100%": { opacity: "1", transform: "none" } },
         floaty: { "0%,100%": { transform: "translateY(0)" }, "50%": { transform: "translateY(-6px)" } },
-        pulseRing: {
-          "0%": { transform: "scale(.9)", opacity: ".7" },
-          "100%": { transform: "scale(1.6)", opacity: "0" },
-        },
       },
       animation: {
         shimmer: "shimmer 1.6s infinite",
         fadeUp: "fadeUp 0.6s cubic-bezier(0.22,1,0.36,1) both",
         floaty: "floaty 6s ease-in-out infinite",
-        pulseRing: "pulseRing 2.4s ease-out infinite",
       },
     },
   },
