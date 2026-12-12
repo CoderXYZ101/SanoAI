@@ -230,7 +230,7 @@ export const KB: KbEntry[] = [
       "Diabetes is a condition in which the body cannot regulate blood sugar properly. Tests such as HbA1c and fasting glucose are used by clinicians, who confirm a diagnosis with repeat or additional testing.",
     facts: [
       E("HbA1c reflects average blood sugar over about 2–3 months."),
-      E("Type 2 diabetes is strongly influenced by weight, physical inactivity, diet and genetics, and can often be managed or its onset delayed with lifestyle measures."),
+      E("Type 2 diabetes is strongly influenced by weight, physical inactivity, diet and genetics, and lifestyle measures help to prevent or delay it and are part of managing it, alongside any medicines a clinician prescribes."),
       E("Over time, high blood sugar can affect the eyes, kidneys, nerves and heart; regular check-ups are standard."),
       E("Some anaemias can make HbA1c less reliable."),
     ],
@@ -528,7 +528,7 @@ export const KB: KbEntry[] = [
     needed: [{ label: "Current weekly activity level" }],
     alternatives: [],
     redFlags: ["Chest pain, dizziness or severe breathlessness during exercise need prompt medical advice"],
-    whenToSeek: "Speak to a doctor before starting vigorous exercise if you have heart disease, chest pain, or other significant conditions.",
+    whenToSeek: "People with heart disease, chest pain or other significant conditions should speak to a doctor before starting vigorous exercise.",
     sourceIds: ["who-activity"],
   },
   {
@@ -582,7 +582,7 @@ export const KB: KbEntry[] = [
     summary:
       "Overweight and obesity mean carrying excess body fat that can harm health. Body mass index (BMI) is a simple screening measure, but it does not describe a person's health on its own.",
     facts: [
-      E("WHO defines overweight in adults as a BMI of 25 or more and obesity as 30 or more; lower thresholds are often used for people of South Asian origin."),
+      E("WHO defines overweight in adults as a BMI of 25 or more and obesity as 30 or more."),
       E("Excess body weight raises the risk of type 2 diabetes, heart disease, some cancers and joint problems."),
       E("Healthier eating and regular physical activity help to prevent and manage excess weight."),
     ],
@@ -753,7 +753,7 @@ export const KB: KbEntry[] = [
     specialty: "General Medicine",
     kind: "condition",
     summary:
-      "A drug allergy is an immune reaction to a medicine. Allergy records matter whenever a new medicine is prescribed, and many recorded penicillin 'allergies' turn out not to be true allergies after proper assessment.",
+      "A drug allergy is an immune reaction to a medicine. Allergy records matter whenever a new medicine is prescribed. Keep telling your doctors and pharmacists about a recorded allergy; only a clinician can assess whether it still applies.",
     facts: [
       E("Amoxicillin belongs to the penicillin family of antibiotics."),
       E("Allergy labels should be reviewed by a clinician; do not take or stop a medicine on your own because of a record."),
@@ -776,7 +776,7 @@ export const KB: KbEntry[] = [
       "A reference range is the range of values seen in most healthy people tested by that laboratory. A result outside it is not automatically a disease, and a result inside it does not always mean everything is fine.",
     facts: [
       E("Reference ranges are lab-specific and can differ by age, sex and method."),
-      E("About 5% of healthy people fall outside a standard 95% reference range for any single test."),
+      E("It is common for healthy people to sometimes have a result outside the reference range."),
       E("Clinicians interpret results alongside symptoms, history and trends over time."),
     ],
     causes: [],
@@ -795,7 +795,7 @@ export const KB: KbEntry[] = [
     summary: "Dengue is a viral infection spread mainly by Aedes mosquitoes and is common in India, especially around the monsoon. Most cases are mild, but some become severe.",
     facts: [
       E("Common symptoms include high fever, severe headache, pain behind the eyes, muscle and joint pain, nausea and rash."),
-      E("There is no specific antiviral treatment; WHO advises paracetamol for fever and pain, and avoiding ibuprofen and aspirin because of bleeding risk."),
+      E("There is no specific antiviral treatment. WHO names paracetamol for pain and says ibuprofen and aspirin should be avoided because they can increase bleeding risk; check with a doctor or pharmacist before taking any medicine."),
       E("Preventing mosquito bites and removing standing water reduce spread."),
     ],
     causes: ["Dengue virus transmitted by mosquito bite"],
