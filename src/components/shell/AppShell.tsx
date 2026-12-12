@@ -27,7 +27,7 @@ const CHECKS: Item[] = [
   { href: "/blind-spots", label: "What's missing", icon: ScanSearch },
   { href: "/deficiency", label: "Nutrients check", icon: Droplets },
   { href: "/cross-specialty", label: "Body connections", icon: Network },
-  { href: "/uncertainty", label: "How sure can we be?", icon: Gauge },
+  { href: "/uncertainty", label: "Known & unknown", icon: Gauge },
   { href: "/simulator", label: "What if…?", icon: SlidersHorizontal },
 ];
 const MORE: Item[] = [
