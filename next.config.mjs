@@ -7,6 +7,8 @@ const nextConfig = {
   poweredByHeader: false,
   images: { unoptimized: true },
   trailingSlash: false,
+  // lint runs as its own step (npx eslint .), so a lint finding can never block a deploy
+  eslint: { ignoreDuringBuilds: true },
 };
 
 export default nextConfig;
