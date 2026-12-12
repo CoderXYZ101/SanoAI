@@ -1,19 +1,23 @@
 "use client";
 import { ExternalLink, FileText, Pill, Search } from "lucide-react";
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import type { LabelReading, MedicineInfo } from "@/ai/engines/pharmacy";
+import type { MedHistory } from "@/ai/engines/timeline";
+import type { DocumentDTO } from "@/ai/types";
 import NearbyPlaces from "@/components/NearbyPlaces";
 import { Badge, Button, Callout, Card, EmptyState, Field, LimitsNote, PageHeader, Segmented } from "@/components/ui";
-import { apiFetch } from "@/lib/client";
+import { apiFetch, useApi } from "@/lib/client";
 
-type Tab = "near" | "medicines" | "label";
+type Tab = "mine" | "near" | "medicines" | "label";
 
 export default function PharmacyPage() {
-  const [tab, setTab] = useState<Tab>("near");
+  const [tab, setTab] = useState<Tab>("mine");
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Medicines" title="Medicines and pharmacies" description="Find a pharmacy near you, look up what a medicine is for, or have a label explained in plain words." />
-      <Segmented value={tab} onChange={setTab} label="Medicine tools" options={[{ value: "near", label: "Pharmacies near me" }, { value: "medicines", label: "Look up a medicine" }, { value: "label", label: "Explain a label" }]} />
+      <PageHeader eyebrow="Medicines" title="Medicines and pharmacies" description="See the medicines in your own records, find a pharmacy near you, look up what a medicine is for, or have a label explained in plain words." />
+      <Segmented value={tab} onChange={setTab} label="Medicine tools" options={[{ value: "mine", label: "My medicines" }, { value: "near", label: "Pharmacies near me" }, { value: "medicines", label: "Look up a medicine" }, { value: "label", label: "Explain a label" }]} />
+      {tab === "mine" && <MyMedicines />}
       {tab === "near" && (
         <>
           <NearbyPlaces medicineAsk groups={[{ id: "pharmacy", label: "Pharmacies", kinds: ["pharmacy"] }]} />
@@ -23,6 +27,81 @@ export default function PharmacyPage() {
       {tab === "medicines" && <Medicines />}
       {tab === "label" && <Label />}
       <LimitsNote>Prescription medicines require a valid prescription from a licensed clinician. Never change or stop a prescribed medicine without advice from your prescriber or pharmacist.</LimitsNote>
+    </div>
+  );
+}
+
+/** Medicines found in the user's own records (prescriptions, discharge summaries), each with plain-language reference info. */
+function MyMedicines() {
+  const { data, error, loading } = useApi<{ timeline: { medications: MedHistory[] }; documents: DocumentDTO[] }>("/api/timeline");
+  const [info, setInfo] = useState<Record<string, MedicineInfo | null>>({});
+  const meds = data?.timeline.medications ?? [];
+  const docs = new Map((data?.documents ?? []).map((d) => [d.id, d]));
+
+  // reference info comes from the built-in list, so this makes no AI call and is quick
+  useEffect(() => {
+    let live = true;
+    Promise.all(meds.map(async (m) => [m.generic, (await apiFetch<{ results: MedicineInfo[] }>(`/api/pharmacy/medicines?q=${encodeURIComponent(m.generic)}`).catch(() => ({ results: [] as MedicineInfo[] }))).results[0] ?? null] as const)).then((pairs) => {
+      if (live) setInfo(Object.fromEntries(pairs));
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meds.map((m) => m.generic).join("|")]);
+
+  if (loading && !data) return <p className="text-[14px] text-navy-500" role="status">Looking through your records…</p>;
+  if (error && !data) return <Callout tone="alert">{error}</Callout>;
+  if (!meds.length)
+    return (
+      <EmptyState
+        icon={<Pill className="h-6 w-6" />}
+        title="No medicines in your records yet"
+        body="Upload a prescription or discharge summary and the medicines written on it will appear here, with what each one is generally used for."
+        action={<Button href="/records">Add a record</Button>}
+      />
+    );
+
+  return (
+    <div className="space-y-4">
+      <p className="text-[13.5px] leading-relaxed text-navy-600">Read from your uploaded records. Check each one against the original, and never change a medicine without your prescriber or pharmacist.</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {meds.map((m) => {
+          const latest = m.entries[m.entries.length - 1];
+          const differs = m.entries.some((e) => e.dose !== latest.dose || e.frequency !== latest.frequency || e.status !== latest.status);
+          const ref = info[m.generic];
+          const doc = docs.get(latest.docId);
+          return (
+            <Card key={m.generic} className="card-pad">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-[16px] font-semibold capitalize text-navy-900">{m.name}</h3>
+                {latest.status === "stopped" && <Badge tone="slate">Recorded as stopped</Badge>}
+                {ref && <Badge tone={ref.rx ? "rose" : "green"}>{ref.rx ? "Usually prescription-only" : "Often available without prescription"}</Badge>}
+              </div>
+              <p className="mt-1 text-[14px] font-medium text-navy-800">{[latest.dose, latest.frequency].filter(Boolean).join(" · ") || "Dose not written on the record"}</p>
+              <p className="mt-0.5 text-[12.5px] text-navy-400">
+                {doc ? `From: ${doc.title}` : "From your records"}
+                {latest.date ? ` · ${latest.date}` : ""}
+              </p>
+              {differs && <p className="mt-2 text-[12.5px] text-amber-700">Your records show this medicine written differently on different dates. Ask your prescriber which is current.</p>}
+              {ref ? (
+                <>
+                  <p className="mt-3 text-[13.5px] text-navy-700">{ref.usedFor}</p>
+                  <p className="mt-1 text-[12.5px] text-navy-400">{ref.drugClass}</p>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-navy-600">
+                    {ref.generalNotes.slice(0, 3).map((n) => <li key={n}>{n}</li>)}
+                  </ul>
+                </>
+              ) : (
+                Object.keys(info).length > 0 && <p className="mt-3 text-[13px] text-navy-500">No plain-language note for this medicine in SanoAI&apos;s small reference list. Ask a pharmacist.</p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-3 border-t border-navy-100 pt-3 text-[12.5px] font-medium">
+                <Link href="/timeline" className="text-sano-700 hover:underline">See it in your Health story</Link>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
     </div>
   );
 }
