@@ -372,7 +372,7 @@ function Message({ m, question, convId, onFollow, onSpeak, speaking }: { m: Chat
           {question && meta?.safety?.level !== "emergency" && !/economy mode/i.test(meta?.ai?.provider ?? "") && (
             <div className="mt-3 border-t border-navy-100 pt-3">
               <Link
-                href="/uncertainty"
+                href="/diary?tab=known"
                 // the question is handed over inside the app (cleared when the tab closes), never put in the web address
                 onClick={() => {
                   try {
@@ -407,7 +407,7 @@ function Message({ m, question, convId, onFollow, onSpeak, speaking }: { m: Chat
                         </div>
                       ))}
                     </div>
-                    <Link href="/uncertainty" className="mt-2 inline-block text-[12px] font-medium text-sano-700 hover:underline">Open in Known &amp; unknown</Link>
+                    <Link href="/diary?tab=known" className="mt-2 inline-block text-[12px] font-medium text-sano-700 hover:underline">Open in Known &amp; unknown</Link>
                   </motion.div>
                 )}
               </AnimatePresence>
