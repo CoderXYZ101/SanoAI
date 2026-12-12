@@ -41,6 +41,31 @@ function Statement({ s, sources }: { s: UStatement; sources: UncertaintyAssessme
   );
 }
 
+/**
+ * The question handed over from Ask Sano. It is read once and kept in memory for a few seconds, because in the app
+ * shell this page can mount twice in a row (the first copy is discarded) and the second must still find it.
+ */
+interface Handoff {
+  q: string;
+  conv: string | null;
+  at: number;
+  run?: Promise<{ result: UncertaintyAssessment; safety: { level: string; message: string } | null; usedRecords: boolean }>;
+}
+let handoff: Handoff | null = null;
+function takeHandoff(): Handoff | null {
+  if (handoff && Date.now() - handoff.at < 15_000) return handoff;
+  handoff = null;
+  try {
+    const raw = sessionStorage.getItem("sano:known-unknown");
+    sessionStorage.removeItem("sano:known-unknown");
+    const j = raw ? (JSON.parse(raw) as { q?: unknown; conv?: unknown }) : null;
+    if (j && typeof j.q === "string" && j.q.trim()) handoff = { q: j.q, conv: typeof j.conv === "string" ? j.conv : null, at: Date.now() };
+  } catch {
+    handoff = null;
+  }
+  return handoff;
+}
+
 export default function UncertaintyPage() {
   const [q, setQ] = useState("");
   const [useRecords, setUseRecords] = useState(true);
@@ -64,19 +89,15 @@ export default function UncertaintyPage() {
   // arriving from "Check how sure this is" in Ask Sano: the question was left in session storage, so run it straight away
   const [backTo, setBackTo] = useState<string | null>(null);
   useEffect(() => {
-    let handed: { q?: string; conv?: string | null } | null = null;
-    try {
-      const raw = sessionStorage.getItem("sano:known-unknown");
-      sessionStorage.removeItem("sano:known-unknown");
-      handed = raw ? JSON.parse(raw) : null;
-    } catch {
-      handed = null;
-    }
-    if (!handed?.q || typeof handed.q !== "string") return;
-    setQ(handed.q);
-    setBackTo(typeof handed.conv === "string" && /^[\w-]+$/.test(handed.conv) ? `/assistant?c=${handed.conv}` : "/assistant");
-    void ask(handed.q);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const h = takeHandoff();
+    if (!h) return;
+    setQ(h.q);
+    setBackTo(h.conv && /^[\w-]+$/.test(h.conv) ? `/assistant?c=${h.conv}` : "/assistant");
+    setBusy(true);
+    setError(null);
+    // one request even if the page mounts twice; whichever copy is still on screen shows the result
+    h.run ??= apiFetch<NonNullable<typeof res>>("/api/uncertainty", { method: "POST", json: { question: h.q, useRecords: true } });
+    h.run.then(setRes).catch((e: Error) => setError(e.message)).finally(() => setBusy(false));
   }, []);
 
   const r = res?.result;
