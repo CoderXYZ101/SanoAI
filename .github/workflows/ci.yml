@@ -1,0 +1,78 @@
+# Checks every pull request and push to main: typecheck, AI/safety evals, security rules, build and browser smoke tests.
+# Uses only the Firebase emulators: no secrets, no cloud project, nothing is deployed (deploy.yml does that).
+#
+# Dev dependencies this needs that are NOT yet in package.json / package-lock.json:
+#   @playwright/test@^1.51.1  eslint@^9  eslint-config-next@^15.5  @eslint/eslintrc@^3
+# Until they are added, the "Add the test and lint tools" step installs them for this run only (--no-save).
+# To add them properly, on a machine with enough memory:
+#   npm install -D @playwright/test@^1.51.1 eslint@^9 eslint-config-next@^15.5 @eslint/eslintrc@^3
+# then commit package.json AND package-lock.json together and delete that step.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4 # the Firestore emulator
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
+      - run: npm ci
+
+      - run: npm run typecheck
+      - run: npm run eval
+      - name: Security rules tests
+        run: npx firebase emulators:exec --only auth,firestore --project demo-sanoai "npm run test:rules"
+      - name: Build (same settings as the deployed site)
+        run: npm run build
+
+      - name: Add the test and lint tools
+        run: npm install --no-save @playwright/test@^1.51.1 eslint@^9 eslint-config-next@^15.5 @eslint/eslintrc@^3
+      - run: npx playwright install --with-deps chromium
+      - name: Typecheck the smoke tests
+        run: npx tsc --noEmit -p tests/tsconfig.json
+      - name: Lint (reports only, does not fail the run yet)
+        run: npx eslint .
+        continue-on-error: true
+
+      - name: Build against the emulators
+        run: npm run build
+        env:
+          NEXT_PUBLIC_USE_EMULATORS: "true"
+          NEXT_PUBLIC_MANAGED_AI_URL: ""
+          NEXT_PUBLIC_DEMO_BILLING: ""
+      - name: Smoke tests
+        run: npx firebase emulators:exec --only auth,firestore,hosting --project demo-sanoai "npx playwright test"
+        env:
+          SMOKE_BASE_URL: http://127.0.0.1:5000
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 7
