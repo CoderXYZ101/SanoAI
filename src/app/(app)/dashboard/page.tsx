@@ -31,7 +31,7 @@ const ACTIONS = [
 
 const STEPS = [
   { icon: FileUp, title: "1. Add your reports", text: "PDF, photo or typed text." },
-  { icon: Waypoints, title: "2. See your health story", text: "Dates and results, in order, with the source line." },
+  { icon: Waypoints, title: "2. See your health timeline", text: "Dates and results, in order, with the source line." },
   { icon: HeartPulse, title: "3. Walk in prepared", text: "A one-page summary and questions for your doctor." },
 ];
 
@@ -177,7 +177,7 @@ export default function HomePage() {
           </div>
 
           <Card className="card-pad">
-            <SectionTitle title="Latest in your health story" action={<Link href="/timeline" className="inline-flex items-center gap-1 text-[13px] font-medium text-sano-700 hover:underline">Open <ArrowRight className="h-3.5 w-3.5" /></Link>} />
+            <SectionTitle title="Latest in your health timeline" action={<Link href="/timeline" className="inline-flex items-center gap-1 text-[13px] font-medium text-sano-700 hover:underline">Open <ArrowRight className="h-3.5 w-3.5" /></Link>} />
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.timelinePreview.map((e) => (
                 <li key={e.id} className="flex gap-3 rounded-2xl border border-navy-100 p-3.5">

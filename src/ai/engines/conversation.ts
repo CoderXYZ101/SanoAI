@@ -25,7 +25,7 @@ import { latestByKey } from "./signals";
 type Meta = NonNullable<ChatMessageDTO["meta"]>;
 
 const MODULES: { re: RegExp; href: string; label: string }[] = [
-  { re: /\b(timeline|my (history|reports|records)|chronolog)/i, href: "/timeline", label: "Health story" },
+  { re: /\b(timeline|my (history|reports|records)|chronolog)/i, href: "/timeline", label: "Health Timeline" },
   { re: /\b(missing|gaps?|overlooked|unanswered|inconsisten|conflict|blind[- ]?spot)/i, href: "/blind-spots", label: "What's missing" },
   { re: /\b(uncertain|how sure|confidence|can'?t (you )?be sure)/i, href: "/diary?tab=known", label: "Known & unknown" },
   { re: /\b(specialist|cardiolog|endocrin|neurolog|gastro).*(connect|relat|link)|cross[- ]specialty/i, href: "/cross-specialty", label: "Body connections" },
@@ -156,10 +156,10 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
       CONSULT_BRIEF.test(message) ? "### Consultation summary (from your records)" : "### Summary of your records",
       tl.summary,
       "**Key points**\n" + brief.split("\n").map((l) => `- ${l}`).join("\n"),
-      `Open the [Health story](/timeline) to inspect each item and its source document, or the [Doctor Brief](/brief) for a printable one-pager.`,
+      `Open the [Health Timeline](/timeline) to inspect each item and its source document, or the [Doctor Brief](/brief) for a printable one-pager.`,
       "_This restates your documents; it is not a diagnosis. Extracted details can contain errors — check them against the originals._",
     ].join("\n\n");
-    return { content, meta: { ai: (await demoMetaFor(inp.userId)), citations: [], followUps: ["What information might be missing from my records?", "Which of my results are outside the lab's range?", "Prepare questions for my next appointment"], safety: tri.level === "urgent" ? { level: "urgent", message: tri.message } : null, modules: [{ href: "/timeline", label: "Health story" }, { href: "/brief", label: "Doctor Brief" }], usedRecords: true } };
+    return { content, meta: { ai: (await demoMetaFor(inp.userId)), citations: [], followUps: ["What information might be missing from my records?", "Which of my results are outside the lab's range?", "Prepare questions for my next appointment"], safety: tri.level === "urgent" ? { level: "urgent", message: tri.message } : null, modules: [{ href: "/timeline", label: "Health Timeline" }, { href: "/brief", label: "Doctor Brief" }], usedRecords: true } };
   }
 
   // "What is missing from my records?" and "which of my results are out of range?" are answered from the user's own data,
@@ -183,11 +183,11 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
       ? [
           "### Results outside the range printed on your reports",
           abn.map((p) => `- **${p.value.name}**: ${p.value.valueText}${p.value.unit ? " " + p.value.unit : ""} (${p.value.flag}, ${formatDate(p.date)})`).join("\n"),
-          "Open the [Health story](/timeline) to see the exact line each value came from.",
+          "Open the [Health Timeline](/timeline) to see the exact line each value came from.",
           "_Each flag compares the value with the range printed on that report. Only a doctor can say what a result means for you._",
         ].join("\n\n")
-      : "None of your most recent results are outside the range printed on your reports. Open the [Health story](/timeline) to see them all.";
-    return { content, meta: { ai: (await demoMetaFor(inp.userId)), citations: [], followUps: ["What information might be missing from my records?", "Prepare questions for my next appointment"], safety: tri.level === "urgent" ? { level: "urgent", message: tri.message } : null, modules: [{ href: "/timeline", label: "Health story" }], usedRecords: true } };
+      : "None of your most recent results are outside the range printed on your reports. Open the [Health Timeline](/timeline) to see them all.";
+    return { content, meta: { ai: (await demoMetaFor(inp.userId)), citations: [], followUps: ["What information might be missing from my records?", "Prepare questions for my next appointment"], safety: tri.level === "urgent" ? { level: "urgent", message: tri.message } : null, modules: [{ href: "/timeline", label: "Health Timeline" }], usedRecords: true } };
   }
 
   const unc = hits.length ? assessUncertaintyRules(q, hasRecords ? inp.events : [], inp.profile, hits) : null;

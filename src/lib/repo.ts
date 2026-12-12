@@ -241,7 +241,7 @@ interface EventRow {
 }
 
 /** Why report-derived items cannot be changed (shown to the user if a locked item is somehow edited). */
-export const LOCKED_EVENT_MESSAGE = "Items read from your documents can't be changed, so your health story always matches what your reports say. You can add a missing item instead.";
+export const LOCKED_EVENT_MESSAGE = "Items read from your documents can't be changed, so your health timeline always matches what your reports say. You can add a missing item instead.";
 
 /** Only items the user added by hand may be edited, reset or hidden. */
 async function editableRow(userId: string, id: string): Promise<EventRow | null> {

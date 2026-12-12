@@ -96,7 +96,7 @@ function MyMedicines() {
                 Object.keys(info).length > 0 && <p className="mt-3 text-[13px] text-navy-500">No plain-language note for this medicine in SanoAI&apos;s small reference list. Ask a pharmacist.</p>
               )}
               <div className="mt-3 flex flex-wrap gap-3 border-t border-navy-100 pt-3 text-[12.5px] font-medium">
-                <Link href="/timeline" className="text-sano-700 hover:underline">See it in your Health story</Link>
+                <Link href="/timeline" className="text-sano-700 hover:underline">See it in your Health Timeline</Link>
               </div>
             </Card>
           );

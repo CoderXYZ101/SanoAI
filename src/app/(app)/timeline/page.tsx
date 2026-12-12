@@ -70,7 +70,7 @@ export default function TimelinePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Health story"
+        eyebrow="Health Timeline"
         title="Your health, in order"
         description="Everything from your reports on one timeline. Open any item to see the exact line it came from."
         actions={
