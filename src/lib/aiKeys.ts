@@ -27,6 +27,8 @@ export const DEFAULT_MODELS = {
 
 /** Google's medical Gemma, quantised to run on a laptop through Ollama. Offered as a one-click preset in Settings. */
 export const MEDGEMMA_MODEL = "aadide/medgemma-1.5-4b-it-Q4_K_S";
+/** Smaller, faster text-only medical model. Created locally from scripts/medpsy.Modelfile. */
+export const MEDPSY_MODEL = "medpsy";
 
 export const EMPTY_KEYS: AiKeys = {
   gemini: { key: "", model: DEFAULT_MODELS.gemini },

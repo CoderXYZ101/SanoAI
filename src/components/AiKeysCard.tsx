@@ -2,7 +2,7 @@
 import { CheckCircle2, KeyRound, Trash2, XCircle } from "lucide-react";
 import { useState } from "react";
 import { detectOllamaVision, isThisComputer, resolveProviders } from "@/ai/providers";
-import { clearAiKeys, DEFAULT_MODELS, loadAiKeys, MEDGEMMA_MODEL, saveAiKeys, type AiKeys } from "@/lib/aiKeys";
+import { clearAiKeys, DEFAULT_MODELS, loadAiKeys, MEDGEMMA_MODEL, MEDPSY_MODEL, saveAiKeys, type AiKeys } from "@/lib/aiKeys";
 import { apiFetch } from "@/lib/client";
 import { Badge, Button, Callout, Card, Field, useToast } from "@/components/ui";
 
@@ -110,8 +110,11 @@ export default function AiKeysCard({ onSaved, localOnly = false }: { onSaved?: (
           <button type="button" className="mt-1.5 text-[12.5px] font-medium text-sano-700 hover:underline" onClick={() => setKeys({ ...keys, ollama: { baseUrl: "http://localhost:11434/v1", model: MEDGEMMA_MODEL } })}>
             Use MedGemma (medical model)
           </button>
+          <button type="button" className="mt-1.5 ml-4 text-[12.5px] font-medium text-sano-700 hover:underline" onClick={() => setKeys({ ...keys, ollama: { baseUrl: "http://localhost:11434/v1", model: MEDPSY_MODEL } })}>
+            Use MedPsy (faster, text only)
+          </button>
           <p className="mt-1.5 text-[12px] text-navy-400">
-            Requires Ollama running with browser access allowed: set OLLAMA_ORIGINS to this site&apos;s address (e.g. https://sanoai-india.web.app) and restart Ollama. For MedGemma, first run <code>ollama pull {MEDGEMMA_MODEL}</code>.
+            Requires Ollama running with browser access allowed: set OLLAMA_ORIGINS to this site&apos;s address (e.g. https://sanoai-india.web.app) and restart Ollama. For MedGemma, first run <code>ollama pull {MEDGEMMA_MODEL}</code>. For MedPsy, run <code>ollama create medpsy -f scripts/medpsy.Modelfile</code> in the SanoAI project folder.
           </p>
         </div>
       </div>
