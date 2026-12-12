@@ -8,7 +8,7 @@
  *
  * Secrets (add at least one): ANTHROPIC_API_KEY (Claude), GEMINI_API_KEY, OPENROUTER_API_KEY, NVIDIA_API_KEY, DEEPSEEK_API_KEY
  * Variables (wrangler.toml): FIREBASE_PROJECT_ID (required), ALLOWED_ORIGIN (comma-separated site addresses)
- * Optional:  PROVIDER_ORDER, FREE_LIMIT / PLUS_LIMIT / PRO_LIMIT (requests per month),
+ * Optional:  PROVIDER_ORDER, FREE_LIMIT / PLUS_LIMIT / PRO_LIMIT (requests per month), RATE_PER_MINUTE (default 40),
  *            ANTHROPIC_MODEL, ANTHROPIC_EFFORT, CLAUDE_MAX_TOKENS (default 16000), MAX_TOKENS (others, default 8192),
  *            GEMINI_MODEL, OPENROUTER_MODEL, NVIDIA_MODEL, DEEPSEEK_MODEL
  *
@@ -23,6 +23,23 @@ import Anthropic from "@anthropic-ai/sdk";
 // Monthly AI requests per plan. KEEP IN SYNC with src/lib/billing.ts (managedAiCalls).
 const LIMITS = { free: 100, plus: 500, pro: 1500 };
 const MAX_BODY = 8_000_000; // characters; room for a scanned page image
+// Text is what runs up the bill, so it has its own, much lower ceiling than images and audio. The app's largest prompts
+// (up to 150 health events) stay well under it.
+const MAX_TEXT = 500_000; // characters, all messages together
+const MAX_IMAGES = 8; // the app reads at most 8 scanned pages, one per request
+const MAX_AUDIO = 1;
+
+// Burst limit per user. Held in this Worker instance's memory, so it is a brake, not a guarantee: Cloudflare may run
+// several instances. The monthly allowance below is the hard limit.
+const PER_MINUTE = 40;
+const recent = new Map();
+function tooFast(uid, limit) {
+  const now = Date.now();
+  if (recent.size > 5000) for (const [k, v] of recent) if (v.reset <= now) recent.delete(k);
+  let b = recent.get(uid);
+  if (!b || b.reset <= now) recent.set(uid, (b = { count: 0, reset: now + 60_000 }));
+  return ++b.count > limit;
+}
 
 const PROVIDERS = {
   anthropic: { key: "ANTHROPIC_API_KEY", images: true, claude: true },
@@ -97,20 +114,32 @@ async function countRequest(env, uid, auth) {
 function cleanRequest(input) {
   if (!Array.isArray(input?.messages) || !input.messages.length || input.messages.length > 40) return null;
   const messages = [];
+  let text = 0;
+  let images = 0;
+  let audio = 0;
   for (const m of input.messages) {
     if (!["system", "user", "assistant"].includes(m?.role)) return null;
-    if (typeof m.content === "string") messages.push({ role: m.role, content: m.content });
-    else if (Array.isArray(m.content)) {
+    if (typeof m.content === "string") {
+      text += m.content.length;
+      messages.push({ role: m.role, content: m.content });
+    } else if (Array.isArray(m.content)) {
       const parts = [];
       for (const part of m.content) {
-        if (part?.type === "text" && typeof part.text === "string") parts.push({ type: "text", text: part.text });
-        else if (part?.type === "image_url" && String(part.image_url?.url).startsWith("data:image/")) parts.push({ type: "image_url", image_url: { url: part.image_url.url } });
-        else if (part?.type === "input_audio" && part.input_audio?.format === "wav" && typeof part.input_audio.data === "string") parts.push({ type: "input_audio", input_audio: { data: part.input_audio.data, format: "wav" } });
-        else return null; // no remote URLs or other attachment types
+        if (part?.type === "text" && typeof part.text === "string") {
+          text += part.text.length;
+          parts.push({ type: "text", text: part.text });
+        } else if (part?.type === "image_url" && String(part.image_url?.url).startsWith("data:image/")) {
+          images++;
+          parts.push({ type: "image_url", image_url: { url: part.image_url.url } });
+        } else if (part?.type === "input_audio" && part.input_audio?.format === "wav" && typeof part.input_audio.data === "string") {
+          audio++;
+          parts.push({ type: "input_audio", input_audio: { data: part.input_audio.data, format: "wav" } });
+        } else return null; // no remote URLs or other attachment types
       }
       messages.push({ role: m.role, content: parts });
     } else return null;
   }
+  if (text > MAX_TEXT || images > MAX_IMAGES || audio > MAX_AUDIO) return null;
   const t = Number(input.temperature);
   return {
     messages,
@@ -219,6 +248,10 @@ export default {
     } catch {
       return fail("Please sign in with a verified account.", 401);
     }
+    // checked before the body is read or the request is counted against the month
+    if (tooFast(uid, Number(env.RATE_PER_MINUTE) || PER_MINUTE)) return fail("Too many requests. Please wait a minute.", 429);
+    // MAX_BODY counts characters and a character is at most 3 bytes here, so anything bigger can be refused unread
+    if (Number(request.headers.get("content-length")) > MAX_BODY * 3) return fail("That request is too large.", 413);
 
     let body;
     try {

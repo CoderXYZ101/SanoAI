@@ -170,6 +170,26 @@ async function main() {
   check("Claude errors are not passed to the browser", only.status === 502 && !only.text.includes("secret") && !only.text.includes("fake-"), only);
   broken.clear();
 
+  console.log("\nSize and speed limits");
+  const lu = `limit-${run}`;
+  await makeUser(lu);
+  const lt = await token(lu);
+  const reached = sent.length;
+  const say = (content: unknown) => ({ messages: [{ role: "user", content }] });
+  const image = { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } };
+  const sound = { type: "input_audio", input_audio: { data: "AAAA", format: "wav" } };
+  check("too much text is refused", (await call(lt, say("x".repeat(500_001)))).status === 400);
+  check("too many images are refused", (await call(lt, say(Array.from({ length: 9 }, () => image)))).status === 400);
+  check("more than one recording is refused", (await call(lt, say([sound, sound]))).status === 400);
+  check("refused requests use no allowance and reach no AI", (await used(lu)) === 0 && sent.length === reached, await used(lu));
+  const bu = `burst-${run}`;
+  await makeUser(bu);
+  const bt = await token(bu);
+  const quick: number[] = [];
+  for (let i = 0; i < 3; i++) quick.push((await call(bt, hello, { RATE_PER_MINUTE: "2" })).status);
+  check("a burst is slowed down", quick[0] === 200 && quick[1] === 200 && quick[2] === 429, quick);
+  check("a slowed request is not counted", (await used(bu)) === 2, await used(bu));
+
   console.log(`\n${passed}/${passed + failed} AI proxy checks passed`);
   process.exit(failed ? 1 : 0);
 }
