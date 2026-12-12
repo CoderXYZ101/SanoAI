@@ -8,6 +8,7 @@ import { diaryForPrompt, summariseDiary, type DiaryEntry } from "./engines/diary
 import { simulate } from "./engines/counterfactual";
 import { composeEnquiry, readLabel } from "./engines/pharmacy";
 import { extractWithRules, parseLabLine } from "./engines/rules";
+import { keepPrintedNumbers } from "./engines/documentIntelligence";
 import { assessUncertaintyRules } from "./engines/uncertainty";
 import { BIOMARKERS } from "./knowledge/biomarkers";
 import { DEFAULT_INPUTS } from "./knowledge/factors";
@@ -134,6 +135,37 @@ export async function runEvals(): Promise<EvalResult[]> {
     }
     return parseLabLine("Sodium 131 mmol/L")?.flag === "unknown" ? true : "no printed range must stay unflagged";
   });
+  await t("Extraction", "Indian and western digit grouping is read as thousands, a lone comma as a decimal point", () => {
+    const a = parseLabLine("Platelet Count 2,50,000 /cumm (1,50,000 - 4,50,000)");
+    const b = parseLabLine("WBC 900 /cumm (4,000 - 11,000)");
+    const c = parseLabLine("Haemoglobin 10,4 g/dL (12,0 - 15,5)");
+    const ok = a?.value === 250000 && a.refLow === 150000 && a.refHigh === 450000 && a.flag === "normal" && b?.flag === "low" && b.refHigh === 11000 && c?.value === 10.4 && c.flag === "low";
+    return ok ? true : JSON.stringify([a, b, c]);
+  });
+  await t("Extraction", "a date of birth is never used as the report date", () => extractWithRules({ id: "dob", docType: "lab_report", title: "r", text: "DOB: 12/03/1985\nDate: 14 February 2024\nTSH 5.9 mIU/L (0.4 - 4.0)" }).documentDate?.iso === "2024-02-14" && extractWithRules({ id: "dob2", docType: "lab_report", title: "r", text: "Date of Birth: 25/03/1985\nTSH 5.9 mIU/L (0.4 - 4.0)" }).documentDate === null);
+  await t("Extraction", "a negation in an earlier sentence does not hide a later symptom", () => {
+    const found = (text: string) => extractWithRules({ id: "neg", docType: "consultation", title: "n", text }).events.some((e) => e.category === "symptom" && /fatigue/i.test(e.title));
+    return found("No fever. Tiredness for two weeks.") && !found("No tiredness.") ? true : "negation scope is wrong";
+  });
+  await t("Safety", "a phone's curly apostrophe does not hide an emergency", () => triage("I can\u2019t breathe").level === "emergency" && triage("he won\u2019t wake up").level === "emergency");
+  await t("Extraction", "with several printed bands, the one labelled normal is used, never the first band", () => {
+    const line = (n: number) => parseLabLine(`Vitamin D Total ${n} ng/mL Deficiency <20; Insufficiency 20-29; Sufficiency 30-100`);
+    return line(45)?.flag === "normal" && line(18)?.flag === "low" && line(45)?.refLow === 30 ? true : JSON.stringify([line(45), line(18)]);
+  });
+  await t("Extraction", "non-HDL and ionised calcium are not read as HDL or calcium", () => parseLabLine("Non-HDL Cholesterol 190 mg/dL < 130") === null && parseLabLine("Ionized Calcium 1.2 mmol/L (1.1 - 1.3)") === null && parseLabLine("Blood Sugar Fasting 134 mg/dl 70-110")?.canonical === "fasting_glucose");
+  await t("Extraction", "rule-out is not a diagnosis; 1-0-1 and vitamin D3 on a prescription are read", () => {
+    const ev = extractWithRules({ id: "rx2", docType: "prescription", title: "rx", text: "Impression: Rule out coronary artery disease.\nRx\nTab. Metformin 500 mg 1-0-1\nCap. Vitamin D3 60000 IU once weekly" }).events;
+    const meds = ev.flatMap((e) => (e.medication ? [e.medication] : []));
+    return !ev.some((e) => e.category === "diagnosis") && meds.some((m) => m.frequency === "1-0-1") && meds.some((m) => m.generic === "cholecalciferol") ? true : JSON.stringify(ev.map((e) => e.title));
+  });
+  await t("Safety", "more everyday wordings raise a warning, and treatment talk does not", () => triage("I want to kill my self").level === "emergency" && triage("he is not responding").level === "emergency" && triage("I fainted this morning").level === "urgent" && triage("My sugar is 40 and I feel shaky").level === "urgent" && triage("BP is 200/120 and I have a headache").level === "urgent" && triage("he is not responding to the medicine").level === "none" && triage("I have chest pain").level === "urgent" && triage("no chest pain today, just a cough").level === "none" && triage("I can not breathe").level === "emergency" && triage("I took 20 sleeping pills").level === "emergency" && triage("my BP was 120/80").level === "none");
+  await t("Extraction", "an AI-read number that is not printed in the document is dropped", () => {
+    const v = (value: number, refLow: number | null) => ({ name: "Platelets", canonical: "platelets", value, valueText: String(value), unit: null, refLow, refHigh: null, refText: null, flag: "normal" as const, labFlag: null });
+    const out = keepPrintedNumbers([v(250000, 150000), v(99, null), v(250000, 123), v(180000, null)], "Platelet Count 2,50,000 (1,50,000 - 4,50,000). Earlier 1.8 lakh.");
+    return out.length === 3 && out[0].refLow === 150000 && out[1].refLow === null && out[1].flag === "unknown" ? true : JSON.stringify(out);
+  });
+  await t("Pharmacy Connector", "a label's lot number is read and a syrup strength is not taken as the pack size", () => readLabel("Metformin 500mg\nLot no: X99").batch === "X99" && readLabel("Amoxicillin 250 mg/5 ml syrup").quantity === null);
+  await t("Safety", "chest pain and breathlessness typed in English letters are caught", () => triage("enakku nenju vali").level === "urgent" && triage("moochu vida mudiyala").level === "emergency");
   await t("Extraction", "a urine or body-fluid result is not read as the blood test of the same name", () => parseLabLine("Urine Glucose 20 mg/dL") === null && parseLabLine("Urine Albumin 30 mg/L") === null);
   await t("Extraction", "a number misread by a scan (letter O for zero) is dropped, never read as a wrong value", () => parseLabLine("Haemoglobin   1O.4   g/dL   (12.0 - 15.5)") === null && parseLabLine("Ferritin  1O5  ng/mL (15 - 150)") === null);
   await t("Files", "web page: scripts dropped, table row kept on one line", () => {

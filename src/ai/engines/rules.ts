@@ -23,7 +23,13 @@ export interface RuleResult {
 
 const nid = () => uuid();
 const clip = (s: string, n = 400) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
-const num = (s: string) => parseFloat(s.replace(",", "."));
+// Indian and western digit grouping ("2,50,000", "7,200") is a thousands separator; any other comma is a decimal point ("10,4")
+const GROUPED = /^[1-9]\d{0,2}(?:,\d{2,3})*,\d{3}(?:\.\d+)?$/;
+const NUM = String.raw`(?:[1-9]\d{0,2}(?:,\d{2,3})*,\d{3}(?!\d)(?:\.\d+)?|\d+(?:[.,]\d+)?)`;
+const num = (s: string) => parseFloat(GROUPED.test(s) ? s.replace(/,/g, "") : s.replace(",", "."));
+const RANGE = `(${NUM})\\s*(?:-|–|—|to)\\s*(${NUM})`;
+const BELOW = `(?:<|≤|less than|upto|up to)\\s*=?\\s*(${NUM})`;
+const ABOVE = `(?:>|≥|greater than|more than)\\s*=?\\s*(${NUM})`;
 
 // ───────────────────────── lab parsing ─────────────────────────
 
@@ -42,9 +48,9 @@ const FLAG_WORDS = new Set(["l", "h", "low", "high", "normal", "abnormal", "crit
 function withNextLineRange(v: LabValue, next: string): LabValue {
   if (v.value === null) return v;
   const zone = maskDates(next.replace(/^[A-Za-z .]+[:\-]\s*/, ""));
-  const range = /^\s*(\d+(?:[.,]\d+)?)\s*(?:-|–|—|to)\s*(\d+(?:[.,]\d+)?)/.exec(zone);
-  const lt = /^\s*(?:<|≤|less than|upto|up to)\s*=?\s*(\d+(?:[.,]\d+)?)/i.exec(zone);
-  const gt = /^\s*(?:>|≥|greater than|more than)\s*=?\s*(\d+(?:[.,]\d+)?)/i.exec(zone);
+  const range = new RegExp(`^\\s*${RANGE}`).exec(zone);
+  const lt = new RegExp(`^\\s*${BELOW}`, "i").exec(zone);
+  const gt = new RegExp(`^\\s*${ABOVE}`, "i").exec(zone);
   let refLow: number | null = null, refHigh: number | null = null, refText: string | null = null;
   if (range) { refLow = num(range[1]); refHigh = num(range[2]); refText = `${range[1]} - ${range[2]}`; }
   else if (lt) { refHigh = num(lt[1]); refText = `< ${lt[1]}`; }
@@ -53,6 +59,24 @@ function withNextLineRange(v: LabValue, next: string): LabValue {
   if (v.unit) refText += ` ${v.unit}`;
   const flag: LabValue["flag"] = refLow != null && v.value < refLow ? "low" : refHigh != null && v.value > refHigh ? "high" : "normal";
   return { ...v, refLow, refHigh, refText, flag };
+}
+
+const TIER = /\b(insufficien\w*|deficien\w*|borderline|pre-?diabet\w*|diabetic|high risk|moderate|toxic)/i;
+const NORMAL_LABEL = /\b(sufficien\w*|normal|desirable|optimal|non[- ]?diabetic)\b\s*[:=-]?\s*/i;
+/**
+ * The part of a line that holds the normal range. Reports often print bands ("Deficiency <20; Insufficiency 20-29;
+ * Sufficiency 30-100"): a range printed before any band wins, else the one labelled normal, else none (no guessing).
+ */
+function normalBand(zone: string): string {
+  const tier = TIER.exec(zone);
+  if (!tier) return zone;
+  const label = NORMAL_LABEL.exec(zone);
+  const head = zone.slice(0, Math.min(tier.index, label?.index ?? zone.length));
+  if (new RegExp(`${RANGE}|${BELOW}|${ABOVE}`, "i").test(head)) return head;
+  if (!label) return "";
+  const rest = zone.slice(label.index + label[0].length);
+  const next = rest.search(/[;,|]|\b(insufficien|deficien|borderline|pre-?diabet|diabetic|high|low|moderate|toxic)/i);
+  return next === -1 ? rest : rest.slice(0, next);
 }
 
 export function parseLabLine(line: string): LabValue | null {
@@ -71,6 +95,9 @@ export function parseLabLine(line: string): LabValue | null {
   if (!best) return null;
   // a urine, stool or body-fluid result is not the blood test of the same name ("Urine Glucose", "Urine Albumin")
   if (best.idx > 0 && /\b(urine|urinary|stool|faecal|fecal|csf|ascitic|pleural|synovial)\b/.test(norm.slice(0, best.idx))) return null;
+  // "Non-HDL cholesterol" and "Ionised calcium" are different tests from HDL cholesterol and calcium
+  const before = norm.slice(0, best.idx);
+  if (/\bnon[- ]?$/.test(before) || /\bioni[sz]ed\s*$/.test(before) || /^\s*[,(-]?\s*ioni[sz]ed/.test(norm.slice(best.end))) return null;
   const def = BIOMARKER_BY_KEY.get(best.key)!;
 
   const remainderNorm = norm.slice(best.end);
@@ -85,7 +112,7 @@ export function parseLabLine(line: string): LabValue | null {
   }
   // a scan can turn 0 into the letter O (or 1 into l): "1O.4" would otherwise be read as 1. Better no value than a wrong one.
   if (/^([<>≤≥]=?)?\s*(\d+[OoIl][\d.,]|[Oo][.,]?\d)/.test(rem)) return null;
-  const vm = /^([<>≤≥]=?)?\s*(\d+(?:[.,]\d+)?)/.exec(rem);
+  const vm = new RegExp(`^([<>≤≥]=?)?\\s*(${NUM})`).exec(rem);
   if (!vm) return null;
   const value = num(vm[2]);
   const valueText = `${vm[1] ?? ""}${vm[2]}`.trim();
@@ -111,9 +138,10 @@ export function parseLabLine(line: string): LabValue | null {
   let refLow: number | null = null;
   let refHigh: number | null = null;
   let refText: string | null = null;
-  const range = /(\d+(?:[.,]\d+)?)\s*(?:-|–|—|to)\s*(\d+(?:[.,]\d+)?)/.exec(refZone);
-  const lt = /(?:<|≤|less than|upto|up to)\s*=?\s*(\d+(?:[.,]\d+)?)/i.exec(refZone);
-  const gt = /(?:>|≥|greater than|more than)\s*=?\s*(\d+(?:[.,]\d+)?)/i.exec(refZone);
+  const zone = normalBand(refZone);
+  const range = new RegExp(RANGE).exec(zone);
+  const lt = new RegExp(BELOW, "i").exec(zone);
+  const gt = new RegExp(ABOVE, "i").exec(zone);
   if (range) {
     refLow = num(range[1]);
     refHigh = num(range[2]);
@@ -255,9 +283,12 @@ const DATE_LABELS: { re: RegExp; priority: number }[] = [
   { re: /^\s*date\s*[:\-]/i, priority: 4 },
 ];
 
+const BIRTH = /\b(d\.?o\.?b\b|date of birth|birth ?date|born( on)?)/i;
+
 function findDocumentDate(lines: string[]): RuleResult["documentDate"] {
   let best: { p: number; iso: string; certainty: DateCertainty; quote: string } | null = null;
-  for (const l of lines) {
+  const dated = lines.filter((l) => !BIRTH.test(l));
+  for (const l of dated) {
     for (const { re, priority } of DATE_LABELS) {
       if (re.test(l)) {
         const d = firstDate(l);
@@ -267,7 +298,7 @@ function findDocumentDate(lines: string[]): RuleResult["documentDate"] {
     }
   }
   if (best) return { iso: best.iso, certainty: best.certainty, quote: clip(best.quote, 200) };
-  for (const l of lines.slice(0, 10)) {
+  for (const l of dated.slice(0, 10)) {
     const d = firstDate(l);
     if (d) return { iso: d.iso, certainty: d.certainty === "explicit" ? "unlabeled" : d.certainty, quote: clip(l.trim(), 200) };
   }
@@ -275,7 +306,7 @@ function findDocumentDate(lines: string[]): RuleResult["documentDate"] {
 }
 
 const FREQ_RE =
-  /\b(once|twice|thrice)\s+(?:a\s+|per\s+)?(daily|day|week|weekly)\b|\b(three|four)\s+times\s+(?:a\s+|per\s+)?(day|daily)\b|\b(\d)\s*(?:times|x)\s*(?:a\s+|per\s+)?(day|daily|week)\b|\b(od|bd|bid|tds|tid|qid|qd|hs|prn|nocte|mane)\b|\b(daily|weekly|every (?:morning|night|evening|\d+ hours))\b|\bat (night|bedtime)\b/i;
+  /\b(once|twice|thrice)\s+(?:a\s+|per\s+)?(daily|day|week|weekly)\b|\b(three|four)\s+times\s+(?:a\s+|per\s+)?(day|daily)\b|\b(\d)\s*(?:times|x)\s*(?:a\s+|per\s+)?(day|daily|week)\b|\b(od|bd|bid|tds|tid|qid|qd|hs|prn|nocte|mane)\b|\b(daily|weekly|every (?:morning|night|evening|\d+ hours))\b|\bat (night|bedtime)\b|(?<![\d-])[01\u00bd]-[01\u00bd]-[01\u00bd](?![\d-])/i;
 const DOSE_RE = /(\d+(?:\.\d+)?)\s*(mg|mcg|µg|μg|g|iu|ml|units?)\b/i;
 const STOPPED_RE = /\b(discontinu(ed|e)|stopp(ed|ing)|ceas(ed|e)|withdrawn|no longer|previously|was on|used to take)\b/i;
 
@@ -296,6 +327,12 @@ function findMedication(line: string): Medication | null {
       frequency: freq ? freq[0].trim() : null,
       status: stopped ? "stopped" : "active",
     };
+  }
+  // "Cap. Vitamin D3 60000 IU": only on a prescription line, so "check vitamin D levels" is not read as a medicine
+  if (/\b(tab|tablet|cap|capsule|syp|syrup|sachet|inj)\b\.?\s*vit(amin)?\.?\s*d3?\b/i.test(line)) {
+    const dose = /(\d+(?:,\d{3})*(?:\.\d+)?)\s*(mcg|µg|iu)\b/i.exec(line);
+    const freq = FREQ_RE.exec(line);
+    return { name: "Vitamin D3 (cholecalciferol)", generic: "cholecalciferol", drugClass: "vitamin D supplement", dose: dose ? `${dose[1]} ${dose[2].toLowerCase()}` : null, frequency: freq ? freq[0].trim() : null, status: STOPPED_RE.test(line) ? "stopped" : "active" };
   }
   return null;
 }
@@ -437,6 +474,11 @@ export function extractWithRules(doc: RawDoc): RuleResult {
       const negated = /^(no|nil|denies|not)\b/i.test(it.text) || /\bno known\b/i.test(it.text);
       const dx = DIAGNOSES.find((d) => d.re.test(it.text));
       const sp = dx?.specialty ?? docSpecialty;
+      const unconfirmed = /^(to )?(rule out|r\/o|exclude)\b|^(suspected|query)\b|^\?/i.test(it.text);
+      if (unconfirmed) {
+        events.push(base({ category: "other", title: `To be checked, not a diagnosis: ${clip(it.text, 120)}`, ...eventDate(findDates(it.quote), documentDate), specialty: sp, details: "Written in this document as a possibility to check.", sourceQuote: it.quote }));
+        continue;
+      }
       events.push(
         base({
           category: "diagnosis",
@@ -504,7 +546,8 @@ export function extractWithRules(doc: RawDoc): RuleResult {
     for (const s of SYMPTOMS) {
       const m = s.re.exec(l);
       if (!m || symSeen.has(s.key)) continue;
-      const pre = l.slice(Math.max(0, m.index - 45), m.index);
+      // only the same sentence or clause can negate: "No fever. Tiredness for two weeks" still records the tiredness
+      const pre = l.slice(Math.max(0, m.index - 45), m.index).split(/[.;!?](?:\s|$)|\bbut\b|\bhowever\b/i).pop()!;
       if (NEGATION.test(pre)) continue;
       symSeen.add(s.key);
       events.push(base({ category: "symptom", title: s.label, ...eventDate(findDates(l), documentDate), specialty: s.specialty, details: `Recorded in the document: “${clip(l, 220)}”`, sourceQuote: l, confidence: "medium" }));

@@ -3,7 +3,7 @@ import { acquireText, detectDocType, extractAndStore } from "@/ai/engines/docume
 import { DOC_TYPES, type DocType } from "@/ai/constants";
 import { ApiError, authed, rateLimit } from "@/client/http";
 import { assertWithin, PlanLimitError } from "@/lib/billing";
-import { MAX_UPLOAD_BYTES, saveFile, validateUpload } from "@/lib/files";
+import { deleteStored, MAX_UPLOAD_BYTES, saveFile, validateUpload } from "@/lib/files";
 import { getDocument, insertDocument, listDocuments, updateDocument } from "@/lib/repo";
 
 export const GET = authed(async (_req, { user }) => ({ documents: await listDocuments(user.id) }));
@@ -32,21 +32,27 @@ export const POST = authed(async (req, { user }) => {
   if ("error" in v) throw new ApiError(400, v.error);
 
   const storageKey = await saveFile(user.id, buf);
-  const acquired = await acquireText(user.id, { buf, isPdf: v.isPdf, isImage: v.isImage, isText: v.isText, isHtml: v.isHtml, isDocx: v.isDocx, mime: v.mime });
-  const docType: DocType = typeParsed.data === "auto" ? (acquired.text ? detectDocType(acquired.text) : "other") : typeParsed.data;
-
-  const id = await insertDocument(user.id, {
-    title,
-    docType,
-    originalName: file.name.slice(0, 200),
-    mime: v.mime,
-    size: buf.length,
-    storageKey,
-    textContent: acquired.text,
-    textSource: acquired.source,
-    status: acquired.text ? "uploaded" : "needs_text",
-    statusDetail: acquired.detail ?? null,
-  });
+  let acquired: Awaited<ReturnType<typeof acquireText>>;
+  let id: string;
+  try {
+    acquired = await acquireText(user.id, { buf, isPdf: v.isPdf, isImage: v.isImage, isText: v.isText, isHtml: v.isHtml, isDocx: v.isDocx, mime: v.mime });
+    const docType: DocType = typeParsed.data === "auto" ? (acquired.text ? detectDocType(acquired.text) : "other") : typeParsed.data;
+    id = await insertDocument(user.id, {
+      title,
+      docType,
+      originalName: file.name.slice(0, 200),
+      mime: v.mime,
+      size: buf.length,
+      storageKey,
+      textContent: acquired.text,
+      textSource: acquired.source,
+      status: acquired.text ? "uploaded" : "needs_text",
+      statusDetail: acquired.detail ?? null,
+    });
+  } catch (e) {
+    await deleteStored(user.id, storageKey);
+    throw e;
+  }
   if (acquired.text) {
     await extractAndStore(user.id, id);
     // keep reading notes (e.g. "1 page could not be read") that extraction would otherwise replace

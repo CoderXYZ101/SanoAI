@@ -251,8 +251,9 @@ async function editableRow(userId: string, id: string): Promise<EventRow | null>
   return r;
 }
 export async function replaceEventsForDoc(userId: string, docId: string, events: HealthEvent[]) {
-  // Re-extraction replaces everything for the document — callers warn the user.
-  await store.deleteWhere("events", { user_id: userId, doc_id: docId });
+  // Re-extraction replaces everything read from the document. Entries the user added by hand are theirs, so they stay.
+  const old = await store.where("events", { user_id: userId, doc_id: docId });
+  await Promise.all(old.filter((r) => !r.manual).map((r) => store.delete("events", r.id)));
   const t = now();
   await Promise.all(
     events.map((e) => {
@@ -486,5 +487,8 @@ export async function exportAccount(userId: string) {
     appointments: await listAppointments(userId),
     pharmacyEnquiries: await listEnquiries(userId),
     paymentClaims: await store.where("payments", { user_id: userId }),
+    healthDiary: await store.where("daily_logs", { user_id: userId }),
+    doctorLinks: await store.where("share_links", { user_id: userId }),
+    premiumReport: await store.where("reports", { user_id: userId }),
   };
 }

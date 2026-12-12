@@ -25,7 +25,8 @@ interface Data {
 }
 
 const QUICK = ["Headache", "Fatigue", "Palpitations", "Dizziness", "Nausea", "Tingling", "Bloating", "Joint pain", "Poor sleep"];
-const today = () => new Date().toISOString().slice(0, 10);
+// the user's own calendar day: toISOString() gives the UTC day, which in India is still "yesterday" until 5.30 am
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 const blank = (date: string): Entry => ({ date, sleepHours: null, mood: null, energy: null, stress: null, activityMin: null, symptoms: [], notes: "" });
 
 function Scale({ label, value, onChange, low, high }: { label: string; value: number | null; onChange: (v: number | null) => void; low: string; high: string }) {

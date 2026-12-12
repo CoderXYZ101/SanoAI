@@ -6,7 +6,7 @@ import { getDocument, insertManualEvent, listDocuments, listEvents } from "@/lib
 
 export const GET = authed(async (_req, { user }) => ({ events: (await listEvents(user.id)), documents: (await listDocuments(user.id)) }));
 
-const IsoDate = z.string().regex(/^\d{4}(-\d{2}(-\d{2})?)?$/, "Use YYYY, YYYY-MM or YYYY-MM-DD");
+const IsoDate = z.string().regex(/^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/, "Use YYYY, YYYY-MM or YYYY-MM-DD");
 
 /** Manually add an event that the extraction missed. It is clearly marked as user-entered. */
 const Body = z.object({

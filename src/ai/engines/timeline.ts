@@ -86,6 +86,8 @@ export function buildTimeline(events: HealthEvent[], docs: DocumentDTO[]): Timel
     for (let i = 1; i < dated.length; i++) {
       const a = dated[i - 1];
       const b = dated[i];
+      // 5.4 mmol/L and 97 mg/dL cannot be compared as plain numbers, so no "rose" or "fell" across different units
+      if (a.unit && b.unit && a.unit.toLowerCase() !== b.unit.toLowerCase()) continue;
       const unit = b.unit ?? a.unit ?? "";
       const d = dir(a.value, b.value);
       const refChanged = a.refText !== b.refText && a.refText && b.refText;
@@ -167,7 +169,7 @@ function deterministicSummary(events: HealthEvent[], series: TimelineResult["ser
   if (!events.length) return "No structured events have been extracted yet. Upload a record or load the demonstration records to build a timeline.";
   const parts: string[] = [];
   parts.push(
-    `Across ${st.documents} document${st.documents === 1 ? "" : "s"}${st.first ? ` (${formatDate(st.first)}${st.last && st.last !== st.first ? ` to ${formatDate(st.last)}` : ""})` : ""}, SanoAI extracted ${st.events} events: ${st.labValues} laboratory measurements (${st.outOfRange} outside the range printed by the lab), ${st.medications} medicine${st.medications === 1 ? "" : "s"} and ${st.symptoms} recorded symptom${st.symptoms === 1 ? "" : "s"}.`,
+    `Across ${st.documents} document${st.documents === 1 ? "" : "s"}${st.first ? ` (${formatDate(st.first)}${st.last && st.last !== st.first ? ` to ${formatDate(st.last)}` : ""})` : ""}, SanoAI extracted ${st.events} events, including ${st.labValues} laboratory measurements (${st.outOfRange} outside the range printed by the lab), ${st.medications} medicine${st.medications === 1 ? "" : "s"} and ${st.symptoms} recorded symptom${st.symptoms === 1 ? "" : "s"}.`,
   );
   const repeated = Object.values(series).filter((s) => s.points.length >= 2 && s.points.some((p) => p.flag === "low" || p.flag === "high"));
   if (repeated.length) {

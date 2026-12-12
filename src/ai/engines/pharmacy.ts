@@ -83,8 +83,8 @@ export function readLabel(text: string): LabelReading {
   const warnings = lines.filter((l) => /\b(warning|caution|do not|avoid|keep out of reach|not for|may cause|drowsiness|alcohol|pregnan|driving)\b/i.test(l)).slice(0, 6);
   const expLine = lines.find((l) => /\b(exp(iry|\.|ires)?|use by|best before)\b/i.test(l));
   const expDate = expLine ? findDates(maskDates(" ") + expLine)[0] ?? findDates(expLine)[0] : null;
-  const batch = /\b(batch|lot|b\.?\s*no\.?)\s*[:#]?\s*([A-Z0-9-]{3,})/i.exec(text);
-  const qty = /\b(\d+)\s*(tablets?|capsules?|ml|sachets?)\b/i.exec(text);
+  const batch = /\b(?:batch|lot|b\.?\s*no\.?)\s*(?:no\.?|number)?\s*[:#.]?\s*([A-Z0-9-]{3,})/i.exec(text);
+  const qty = /(?<![\d./]|\/ )\b(\d+)\s*(tablets?|capsules?|ml|sachets?)\b/i.exec(text);
   const rxOnly = /\b(rx only|prescription only|schedule h|only on (the )?prescription)\b/i.test(text) ? true : hit ? hit.def.rx : null;
 
   const tokens = new Set((text.toLowerCase().match(/[a-zµ]+/g) ?? []).filter((t) => t in GLOSSARY));
@@ -104,7 +104,7 @@ export function readLabel(text: string): LabelReading {
     directions,
     warnings,
     expiry: expLine ? { text: expLine, date: expDate ? expDate.iso : null } : null,
-    batch: batch ? batch[2] : null,
+    batch: batch ? batch[1] : null,
     quantity: qty ? qty[0] : null,
     glossary,
     notes,

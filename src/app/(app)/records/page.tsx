@@ -164,7 +164,7 @@ function Records() {
                 <Button onClick={() => input.current?.click()} icon={<UploadCloud className="h-4 w-4" />}>
                   Choose files
                 </Button>
-                <input ref={input} type="file" multiple accept={ACCEPT} className="hidden" onChange={(e) => e.target.files && void upload(e.target.files)} />
+                <input ref={input} type="file" multiple accept={ACCEPT} className="hidden" onChange={(e) => { const picked = Array.from(e.target.files ?? []); e.target.value = ""; if (picked.length) void upload(picked); }} />
               </div>
             </>
           )}

@@ -203,6 +203,27 @@ function toLab(v: LlmExtraction["events"][number]["values"][number], docNorm: st
   return { name: v.name, canonical: key, value: v.value, valueText: v.valueText, unit: v.unit, refLow: v.refLow, refHigh: v.refHigh, refText: v.refText, flag, labFlag: v.labFlag };
 }
 
+/** Drops a value whose number is not in the document, and a reference limit that is not in it. */
+export function keepPrintedNumbers(values: LabValue[], documentText: string): LabValue[] {
+  const printed = new Set<number>();
+  for (const m of documentText.matchAll(/\d+(?:[.,]\d+)*/g)) {
+    const token = m[0];
+    const readings = [token.replace(/,/g, ""), token.replace(",", "."), ...token.split(",")].map(parseFloat);
+    if (/^\s*lakhs?\b/i.test(documentText.slice(m.index + token.length))) readings.push(...readings.map((n) => Math.round(n * 100000)));
+    readings.forEach((n) => printed.add(n));
+  }
+  const limit = (n: number | null) => (n != null && printed.has(n) ? n : null);
+  return values
+    .filter((v) => v.value == null || printed.has(v.value))
+    .map((v) => {
+      const refLow = limit(v.refLow);
+      const refHigh = limit(v.refHigh);
+      if (refLow === v.refLow && refHigh === v.refHigh) return v;
+      const flag: LabValue["flag"] = v.value == null || (refLow == null && refHigh == null) ? "unknown" : refLow != null && v.value < refLow ? "low" : refHigh != null && v.value > refHigh ? "high" : "normal";
+      return { ...v, refLow, refHigh, refText: null, flag };
+    });
+}
+
 async function extractWithAi(userId: string, doc: { id: string; docType: DocType; title: string; text: string }): Promise<{ events: HealthEvent[]; discarded: number; meta: { provider: string; model?: string } } | null> {
   const r = await runStructured({
     userId,
@@ -257,6 +278,12 @@ async function extractWithAi(userId: string, doc: { id: string; docType: DocType
       method: "llm",
       userEdited: false,
     });
+  }
+  // a real quote does not prove the numbers: every value and range the model gives must be printed in the document
+  for (const ev of events) {
+    const kept = keepPrintedNumbers(ev.values, doc.text);
+    discarded += ev.values.length - kept.length;
+    ev.values = kept;
   }
   return { events, discarded, meta: { provider: r.meta.provider, model: r.meta.model } };
 }

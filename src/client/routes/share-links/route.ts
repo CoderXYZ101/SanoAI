@@ -72,7 +72,8 @@ export const POST = authed(async (req, { user }) => {
 
 export const DELETE = authed(async (req, { user }) => {
   const { id } = await parseBody(req, z.object({ id: z.string().min(10).max(60) }));
-  const r = (await store.get("share_links", id)) as unknown as LinkDoc | null;
-  if (r && r.user_id === user.id) await store.delete("share_links", id); // snapshot is erased immediately
+  // looked up through the owner's own list: the rules refuse a single-document read once a link has expired
+  const mine = await store.where("share_links", { user_id: user.id });
+  if (mine.some((l) => l.id === id)) await store.delete("share_links", id); // snapshot is erased immediately
   return { ok: true };
 });

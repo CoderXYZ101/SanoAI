@@ -4,7 +4,7 @@ import { ApiError, authed, parseBody, rateLimit } from "@/client/http";
 import { PLAN_BY_ID } from "@/lib/billing";
 import { GUEST_ID } from "@/lib/guest";
 import { fbDb } from "@/lib/firebase";
-import { now } from "@/lib/repo";
+import { getUser, now } from "@/lib/repo";
 
 /**
  * Sponsor codes: a lab, clinic or employer buys access and hands out codes. Redemption is one atomic batch that
@@ -20,6 +20,12 @@ export const POST = authed(async (req, { user }) => {
   if (!c || !c.plan || !c.valid_until) throw new ApiError(404, "This code was not found.");
   if (c.redeemed_by) throw new ApiError(409, "This code has already been used.");
   if (new Date(c.valid_until).getTime() < Date.now()) throw new ApiError(410, "This code has expired.");
+  const me = await getUser(user.id);
+  const until = me?.plan_until ? new Date(me.plan_until).getTime() : 0;
+  const paid = (me?.plan === "plus" || me?.plan === "pro") && (!me.plan_until || until >= Date.now());
+  const worse = paid && me.plan === "pro" && c.plan === "plus";
+  const shorter = paid && me.plan === c.plan && (!me.plan_until || until >= new Date(c.valid_until).getTime());
+  if (worse || shorter) throw new ApiError(409, `Your current ${PLAN_BY_ID[me.plan as "plus" | "pro"].name} plan already covers more than this code, so it has not been used. Keep it for later or give it to someone else.`);
   const batch = writeBatch(fbDb());
   batch.update(codeRef, { redeemed_by: user.id, redeemed_at: now() });
   batch.update(doc(fbDb(), "sano_users", user.id), { plan: c.plan, plan_until: c.valid_until, redeemed_code: code });

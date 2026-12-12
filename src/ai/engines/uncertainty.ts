@@ -47,7 +47,7 @@ export function assessUncertaintyRules(question: string, events: HealthEvent[], 
     for (const n of en.needed) {
       if (!n.signal || !sig.has(n.signal)) continue;
       const refs = sig.refs(n.signal).slice(0, 2);
-      supported.push(stm(`Your records include: ${n.label.toLowerCase()}.`, "records", [], refs.map((r) => r.eventId!).filter(Boolean)));
+      supported.push(stm(`Your records include: ${n.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}.`, "records", [], refs.map((r) => r.eventId!).filter(Boolean)));
       if (n.signal.startsWith("lab:")) {
         const key = n.signal.slice(4);
         const p = latest.get(key);

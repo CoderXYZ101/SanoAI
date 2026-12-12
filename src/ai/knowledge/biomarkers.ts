@@ -272,7 +272,7 @@ const CORE_BIOMARKERS: BiomarkerDef[] = [
   {
     key: "fasting_glucose",
     name: "Fasting glucose",
-    aliases: ["fasting blood glucose", "fasting blood sugar", "glucose fasting", "glucose, fasting", "glucose - fasting", "glucose (fasting)", "fasting glucose", "fasting plasma glucose", "fbs", "fbg", "fpg"],
+    aliases: ["fasting blood glucose", "fasting blood sugar", "blood sugar fasting", "blood sugar (fasting)", "blood glucose fasting", "sugar fasting", "glucose fasting", "glucose, fasting", "glucose - fasting", "glucose (fasting)", "fasting glucose", "fasting plasma glucose", "fbs", "fbg", "fpg"],
     specialty: "Endocrinology",
     panel: false,
     what: "Fasting glucose is the blood sugar level after not eating for at least 8 hours.",

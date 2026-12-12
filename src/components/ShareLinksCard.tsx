@@ -91,7 +91,7 @@ export default function ShareLinksCard() {
                   </div>
                   <div className="mt-3 flex gap-2">
                     {!dead && <Button size="sm" variant="secondary" icon={<Copy className="h-3.5 w-3.5" />} onClick={async () => { await navigator.clipboard.writeText(url); toast("Link copied."); }}>Copy link</Button>}
-                    <Button size="sm" variant="ghost" className="text-rose-600 hover:bg-rose-50" icon={<Trash2 className="h-3.5 w-3.5" />} onClick={async () => { await apiFetch("/api/share-links", { method: "DELETE", json: { id: l.id } }); toast("Link revoked and its data erased."); reload(); }}>Revoke &amp; erase</Button>
+                    <Button size="sm" variant="ghost" className="text-rose-600 hover:bg-rose-50" icon={<Trash2 className="h-3.5 w-3.5" />} onClick={async () => { try { await apiFetch("/api/share-links", { method: "DELETE", json: { id: l.id } }); toast("Link revoked and its data erased."); reload(); } catch (e) { toast((e as Error).message, "err"); } }}>Revoke &amp; erase</Button>
                   </div>
                 </Card>
               );
