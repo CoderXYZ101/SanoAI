@@ -261,6 +261,20 @@ async function extractWithAi(userId: string, doc: { id: string; docType: DocType
   return { events, discarded, meta: { provider: r.meta.provider, model: r.meta.model } };
 }
 
+/**
+ * Whether the rule-based reader already got what the document holds, so a second (slow) AI call is not needed.
+ * Three or more events is plenty. A short prescription often has only one or two medicines, so for those: if every
+ * prescription line ("Tab. …", "Cap. …", "Syp. …") produced a medicine, the rules found them all.
+ */
+const RX_LINE = /^\s*(?:\d+\s*[.)-]\s*)?(?:tab|tabs|tablet|cap|caps|capsule|syp|syrup|susp|suspension|inj|injection|oint|ointment|cream|gel|drops?|inhaler|sachet)\b\.?/i;
+export function rulesSuffice(text: string, events: HealthEvent[] | null): boolean {
+  if (!events || !events.length) return false;
+  if (events.length >= 3) return true;
+  const rxLines = text.split(/\r?\n/).filter((l) => RX_LINE.test(l)).length;
+  const meds = events.filter((e) => e.category === "medication").length;
+  return rxLines > 0 && meds >= rxLines;
+}
+
 export async function extractAndStore(userId: string, docId: string): Promise<{ events: number; method: "llm" | "rules"; discarded: number }> {
   const row = (await getDocumentRow(userId, docId));
   if (!row) throw new Error("Document not found");
@@ -276,7 +290,7 @@ export async function extractAndStore(userId: string, docId: string): Promise<{ 
 
   // Economy mode: rule-based extraction first; spend AI tokens only when it finds (almost) nothing.
   const ruleFirst = true /* economy mode: don't spend AI calls when rules suffice */ ? extractWithRules(raw).events : null;
-  if ((await aiStatus(userId)).effective === "live" && !(ruleFirst && ruleFirst.length >= 3)) {
+  if ((await aiStatus(userId)).effective === "live" && !rulesSuffice(raw.text, ruleFirst)) {
     const ai = await extractWithAi(userId, raw);
     if (ai && ai.events.length) {
       events = ai.events;
