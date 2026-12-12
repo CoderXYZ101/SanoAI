@@ -1,7 +1,7 @@
 "use client";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Crown, Droplets, FileText, FolderHeart, Gauge, Home, LogOut, Menu, MessageSquareHeart, Network, NotebookPen, Pill, ScanSearch, Settings, ShieldCheck, SlidersHorizontal, Stethoscope, Waypoints, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, Crown, Droplets, FileText, FolderHeart, Home, LogOut, Menu, MessageSquareHeart, Network, NotebookPen, Pill, ScanSearch, Settings, ShieldCheck, SlidersHorizontal, Stethoscope, Waypoints, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -27,7 +27,6 @@ const CHECKS: Item[] = [
   { href: "/blind-spots", label: "What's missing", icon: ScanSearch },
   { href: "/deficiency", label: "Nutrients check", icon: Droplets },
   { href: "/cross-specialty", label: "Body connections", icon: Network },
-  { href: "/uncertainty", label: "Known & unknown", icon: Gauge },
   { href: "/simulator", label: "What if…?", icon: SlidersHorizontal },
 ];
 const MORE: Item[] = [

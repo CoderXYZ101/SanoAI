@@ -1,8 +1,10 @@
 "use client";
 import { NotebookPen, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { Badge, Button, Callout, Card, EmptyState, ErrorState, Field, LimitsNote, LoadingBlock, PageHeader, SectionTitle, useToast } from "@/components/ui";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import KnownUnknown from "@/components/KnownUnknown";
+import { Badge, Button, Callout, Card, EmptyState, ErrorState, Field, LimitsNote, LoadingBlock, PageHeader, SectionTitle, Segmented, useToast } from "@/components/ui";
 import { apiFetch, useApi } from "@/lib/client";
 
 interface Entry {
@@ -64,7 +66,7 @@ function Spark({ label, values, unit, max }: { label: string; values: (number | 
   );
 }
 
-export default function DiaryPage() {
+function DiaryLog() {
   const { data, error, loading, reload } = useApi<Data>("/api/diary");
   const [form, setForm] = useState<Entry>(blank(today()));
   const [busy, setBusy] = useState(false);
@@ -105,8 +107,6 @@ export default function DiaryPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Health diary" title="How are you today?" description="Note your sleep, mood, energy and symptoms in under a minute, and watch the pattern over time." />
-
       <div className="grid gap-6 lg:grid-cols-[420px_1fr]">
         <Card className="card-pad space-y-5">
           <div className="flex items-center justify-between gap-3">
@@ -182,5 +182,39 @@ export default function DiaryPage() {
       </div>
       <LimitsNote>The diary is for your own tracking. Patterns shown are descriptive, not diagnostic. If a symptom worries you, speak to a clinician.</LimitsNote>
     </div>
+  );
+}
+
+type Tab = "log" | "known";
+
+function DiaryTabs() {
+  const params = useSearchParams();
+  const [tab, setTab] = useState<Tab>(params.get("tab") === "known" ? "known" : "log");
+  return (
+    <div className="space-y-6">
+      {tab === "log" ? (
+        <PageHeader eyebrow="Health diary" title="How are you today?" description="Note your sleep, mood, energy and symptoms in under a minute, and watch the pattern over time." />
+      ) : (
+        <PageHeader eyebrow="Health diary" title="What's known, and what isn't" description="Ask a question and see what your records and diary support, what is only possible, and what is still missing." />
+      )}
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        label="Diary views"
+        options={[
+          { value: "log", label: "Daily log" },
+          { value: "known", label: "Known & unknown" },
+        ]}
+      />
+      {tab === "log" ? <DiaryLog /> : <KnownUnknown />}
+    </div>
+  );
+}
+
+export default function DiaryPage() {
+  return (
+    <Suspense>
+      <DiaryTabs />
+    </Suspense>
   );
 }
