@@ -4,7 +4,7 @@ import { ApiError, authed, parseBody } from "@/client/http";
 import { assertWithin, PlanLimitError } from "@/lib/billing";
 import { loadUserContext } from "@/lib/context";
 import { GUEST_ID } from "@/lib/guest";
-import { now } from "@/lib/repo";
+import { createInSlot, now } from "@/lib/repo";
 import { store } from "@/lib/store";
 
 /**
@@ -47,9 +47,9 @@ const Body = z.object({
 export const POST = authed(async (req, { user }) => {
   if (user.id === GUEST_ID) throw new ApiError(403, "Doctor links need an account, so they are off in demo mode. Sign in to create one.");
   const b = await parseBody(req, Body);
-  const active = ((await store.where("share_links", { user_id: user.id })) as unknown as LinkDoc[]).filter((l) => !l.revoked && l.expires_ms > Date.now()).length;
+  const active = ((await store.where("share_links", { user_id: user.id })) as unknown as LinkDoc[]).filter((l) => !l.revoked && l.expires_ms > Date.now());
   try {
-    await assertWithin(user.id, "shareLinks", active);
+    await assertWithin(user.id, "shareLinks", active.length);
   } catch (e) {
     if (e instanceof PlanLimitError) throw new ApiError(402, e.message);
     throw e;
@@ -66,7 +66,7 @@ export const POST = authed(async (req, { user }) => {
   if (b.sections.includes("questions")) pick.questions = brief.openQuestions;
   const id = token();
   const doc: LinkDoc = { id, user_id: user.id, label: b.label, sections: b.sections, created_at: now(), expires_ms: Date.now() + b.days * 86_400_000, revoked: false, brief_json: JSON.stringify(pick) };
-  await store.set("share_links", doc);
+  await createInSlot(user.id, "shareLinks", "share_links", doc, new Set(active.map((l) => l.id)));
   return { id, path: `/share?id=${id}`, expiresAt: new Date(doc.expires_ms).toISOString() };
 });
 

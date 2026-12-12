@@ -41,6 +41,16 @@ export const store = {
     }
     await setDoc(doc(fbDb(), COL(col), d.id), d);
   },
+  /** Inserts or replaces several documents atomically: the rules see all of them or none. */
+  async setAll(writes: { col: string; data: { id: string } }[]): Promise<void> {
+    if (isGuest()) {
+      writes.forEach((w) => mem(w.col).set(w.data.id, clone(w.data as unknown as DocData)));
+      return;
+    }
+    const batch = writeBatch(fbDb());
+    writes.forEach((w) => batch.set(doc(fbDb(), COL(w.col), w.data.id), w.data));
+    await batch.commit();
+  },
   async delete(col: string, id: string): Promise<void> {
     if (isGuest()) {
       mem(col).delete(id);
@@ -54,7 +64,8 @@ export const store = {
     const q = query(collection(fbDb(), COL(col)), ...Object.entries(eq).map(([k, v]) => where(k, "==", v)));
     return (await getDocs(q)).docs.map((d) => d.data() as DocData);
   },
-  async deleteWhere(col: string, eq: Record<string, Scalar>): Promise<number> {
+  /** `batchSize`: lower it where the rules look something else up for each delete (at most 20 lookups per batch). */
+  async deleteWhere(col: string, eq: Record<string, Scalar>, batchSize = 400): Promise<number> {
     if (isGuest()) {
       const t = mem(col);
       const ids = [...t.values()].filter((d) => matches(d, eq)).map((d) => d.id);
@@ -63,9 +74,9 @@ export const store = {
     }
     const q = query(collection(fbDb(), COL(col)), ...Object.entries(eq).map(([k, v]) => where(k, "==", v)));
     const snap = await getDocs(q);
-    for (let i = 0; i < snap.docs.length; i += 400) {
+    for (let i = 0; i < snap.docs.length; i += batchSize) {
       const batch = writeBatch(fbDb());
-      snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+      snap.docs.slice(i, i + batchSize).forEach((d) => batch.delete(d.ref));
       await batch.commit();
     }
     return snap.size;

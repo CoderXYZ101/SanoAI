@@ -12,8 +12,11 @@ import { store } from "./store";
  *  - Demo: with NEXT_PUBLIC_DEMO_BILLING=true users can switch plans without paying (clearly labelled "demo"),
  *    stored in `demo_plan`, which is only honoured while that flag is on.
  *
- * Limits below are enforced in the app UI. A determined user could bypass UI checks in a static app, which is why
- * the revenue-critical resource (managed AI) is metered by the proxy server-side (billing/managed-ai-worker).
+ * WHERE LIMITS ARE ENFORCED
+ *  - documents, shareLinks, conversations: firestore.rules (see createInSlot in lib/repo.ts). assertWithin below only
+ *    gives the friendly message first. KEEP the numbers in PLANS in sync with firestore.rules.
+ *  - managedAiCalls: the AI proxy (billing/managed-ai-worker).
+ *  - logDays and the report pass: the app only, so a modified browser can get round them.
  */
 export type PlanId = "free" | "plus" | "pro";
 
@@ -127,7 +130,7 @@ export async function aiAllowance(userId: string): Promise<{ used: number; limit
   return { used: Math.min(used, limit), limit, left: Math.max(0, limit - used) };
 }
 
-/** Throws a user-facing error when a plan limit would be exceeded. */
+/** Throws a user-facing error when a plan limit would be exceeded (the rules refuse the write as well). */
 export class PlanLimitError extends Error {
   constructor(
     message: string,

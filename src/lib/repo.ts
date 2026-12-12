@@ -19,6 +19,30 @@ const byDesc = <T,>(f: keyof T) => (a: T, b: T) => String(b[f]).localeCompare(St
 const byAsc = <T,>(f: keyof T) => (a: T, b: T) => String(a[f]).localeCompare(String(b[f]));
 const MAX_TEXT = 700_000; // Firestore documents are limited to 1 MiB
 
+// ───────────────────────── plan slots ─────────────────────────
+/**
+ * How plan limits are enforced by firestore.rules (which cannot count documents): a limited item is saved together
+ * with a numbered "slot" that points at it, and the rules only accept slot numbers below the plan's limit. A slot can
+ * be taken again once its item is deleted (share links: also once revoked or expired), so nothing needs decrementing.
+ */
+export type SlotPool = "documents" | "demo" | "conversations" | "shareLinks";
+/** The largest limit any plan gives each pool (KEEP IN SYNC with firestore.rules). Past it, only unlimited plans may save. */
+const SLOT_MAX: Record<SlotPool, number> = { documents: 500, demo: 12, conversations: 10, shareLinks: 25 };
+
+/** Saves a new item in the lowest free slot. `live`: ids of the items that still occupy a slot. */
+export async function createInSlot<T extends { id: string }>(userId: string, pool: SlotPool, col: string, item: T, live: Set<string>): Promise<void> {
+  const slots = (await store.where("slots", { user_id: userId, pool })) as unknown as { n: number; ref: string }[];
+  const taken = new Set(slots.filter((s) => live.has(s.ref)).map((s) => s.n));
+  let n = 0;
+  while (taken.has(n)) n++;
+  if (n >= SLOT_MAX[pool]) return store.set(col, item);
+  // built first: TypeScript would reject the extra fields in an object literal passed straight to setAll
+  const slot = { id: `${userId}_${pool}_${n}`, user_id: userId, pool, n, ref: item.id };
+  const saved = { ...item, slot: n };
+  await store.setAll([{ col: "slots", data: slot }, { col, data: saved }]);
+}
+const idsOf = async (col: string, userId: string) => new Set((await store.where(col, { user_id: userId })).map((d) => d.id));
+
 // ───────────────────────── users ─────────────────────────
 /** Profile document keyed by the Firebase Auth uid. `plan` is read-only for clients (see firestore.rules). */
 export interface UserRow {
@@ -124,6 +148,8 @@ export interface DocRow {
   extraction_method: string | null;
   extracted_at: string | null;
   created_at: string;
+  /** Plan slot this document occupies (absent on documents saved before slots existed). */
+  slot?: number;
 }
 const toDocDTO = (r: DocRow): DocumentDTO => ({
   id: r.id,
@@ -175,7 +201,8 @@ export async function insertDocument(userId: string, d: NewDocument): Promise<st
     extracted_at: null,
     created_at: now(),
   };
-  await store.set("documents", row);
+  // the sample records have their own slots, so they never use up the plan's
+  await createInSlot(userId, row.is_demo ? "demo" : "documents", "documents", row, await idsOf("documents", userId));
   return id;
 }
 export async function listDocuments(userId: string): Promise<DocumentDTO[]> {
@@ -325,7 +352,7 @@ interface ConvDoc extends ConversationRow {
 export async function createConversation(userId: string, title: string): Promise<string> {
   const id = uid();
   const t = now();
-  await store.set("conversations", { id, user_id: userId, title: title.slice(0, 80), created_at: t, updated_at: t } satisfies ConvDoc);
+  await createInSlot(userId, "conversations", "conversations", { id, user_id: userId, title: title.slice(0, 80), created_at: t, updated_at: t } satisfies ConvDoc, await idsOf("conversations", userId));
   return id;
 }
 const toConv = ({ id, title, created_at, updated_at }: ConvDoc): ConversationRow => ({ id, title, created_at, updated_at });
@@ -467,6 +494,8 @@ export async function listEnquiries(userId: string): Promise<EnqRow[]> {
 const USER_COLLECTIONS = ["settings", "profiles", "documents", "events", "analyses", "conversations", "messages", "audit", "shares", "appointments", "doctor_messages", "pharmacy_enquiries", "file_chunks", "daily_logs", "share_links", "reports", "payments"];
 export async function deleteAccount(userId: string) {
   for (const c of USER_COLLECTIONS) await store.deleteWhere(c, { user_id: userId });
+  // last: a slot can only be deleted after the item it points at, and the rules check that for each one
+  await store.deleteWhere("slots", { user_id: userId }, 10);
   await store.delete("users", userId);
 }
 export async function exportAccount(userId: string) {
