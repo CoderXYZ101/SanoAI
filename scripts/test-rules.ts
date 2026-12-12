@@ -97,6 +97,19 @@ async function main() {
   await denied("cannot create sponsor codes", () => pay.createCodes({ count: 1, plan: "pro", validUntil: "2030-01-01", sponsor: "x" }));
   await denied("cannot list sponsor codes or enquiries", () => pay.adminLists());
 
+  console.log("\nHealth story is read-only for report items");
+  const ev = (id: string, extra: Record<string, unknown> = {}) => ({ id, user_id: alice.uid, doc_id: "d1", json: "{}", original_json: "{}", user_edited: false, hidden: false, created_at: new Date().toISOString(), ...extra });
+  const evDoc = (id: string) => doc(db, "sano_events", id);
+  await allowed("can save an item read from a document", () => setDoc(evDoc(`r-${run}`), ev(`r-${run}`)));
+  await denied("cannot edit an item read from a document", () => updateDoc(evDoc(`r-${run}`), { json: '{"title":"changed"}', user_edited: true }));
+  await denied("cannot hide an item read from a document", () => updateDoc(evDoc(`r-${run}`), { hidden: true }));
+  await denied("cannot reset an item read from a document", () => updateDoc(evDoc(`r-${run}`), { json: "{}", user_edited: false }));
+  await denied("cannot turn a report item into a manual one", () => updateDoc(evDoc(`r-${run}`), { manual: true }));
+  await allowed("can add a missing item by hand", () => setDoc(evDoc(`m-${run}`), ev(`m-${run}`, { manual: true, user_edited: true })));
+  await allowed("can edit an item added by hand", () => updateDoc(evDoc(`m-${run}`), { json: '{"title":"mine"}' }));
+  await allowed("can hide an item added by hand", () => updateDoc(evDoc(`m-${run}`), { hidden: true }));
+  await denied("cannot clear the manual flag to dodge the rule", () => updateDoc(evDoc(`m-${run}`), { manual: false }));
+
   console.log("\nPayment claims");
   const ref = `UTR${run.toUpperCase()}001`;
   let claimId = "";

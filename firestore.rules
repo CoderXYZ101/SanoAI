@@ -143,9 +143,21 @@ service cloud.firestore {
       allow delete: if owns();
     }
 
+    // ── health-story events: what was read from a document is locked, only items the user added by hand can change ──
+    // (manual == true is set only when the user adds an event). A locked event can still be deleted, which the app
+    // does when a document is deleted or re-read; the rules cannot tell that apart from a user deleting it by hand.
+    match /sano_events/{docId} {
+      allow read: if signedIn() && (resource == null || owns());
+      allow create: if ownsNew();
+      allow update: if owns() && ownsNew()
+                    && resource.data.get('manual', false) == true
+                    && request.resource.data.get('manual', false) == true;
+      allow delete: if owns();
+    }
+
     // ── everything else: strictly owner-only ──
     function ordinary(col) {
-      return col.matches('sano_.*') && !(col in ['sano_users', 'sano_admins', 'sano_payments', 'sano_payment_refs', 'sano_share_links', 'sano_codes', 'sano_leads', 'sano_usage']);
+      return col.matches('sano_.*') && !(col in ['sano_users', 'sano_admins', 'sano_payments', 'sano_payment_refs', 'sano_share_links', 'sano_codes', 'sano_leads', 'sano_usage', 'sano_events']);
     }
     match /{col}/{docId} {
       // resource == null lets the app test whether a document exists (e.g. a cached analysis) without a permission error

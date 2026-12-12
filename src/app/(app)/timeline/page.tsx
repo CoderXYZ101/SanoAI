@@ -23,7 +23,6 @@ export default function TimelinePage() {
   const [view, setView] = useState<{ docId: string; quote?: string } | null>(null);
   const [adding, setAdding] = useState(false);
   const [summary, setSummary] = useState<{ text: string; meta?: AiMeta } | null>(null);
-  const [level, setLevel] = useState<"plain" | "detailed">("plain");
   const [summarising, setSummarising] = useState(false);
   const toast = useToast();
 
@@ -54,14 +53,14 @@ export default function TimelinePage() {
   const aiSummary = useCallback(async () => {
     setSummarising(true);
     try {
-      const r = await apiFetch<{ summary: string; meta: AiMeta }>("/api/timeline", { method: "POST", json: { level } });
+      const r = await apiFetch<{ summary: string; meta: AiMeta }>("/api/timeline", { method: "POST", json: {} });
       setSummary({ text: r.summary, meta: r.meta });
     } catch (e) {
       toast((e as Error).message, "err");
     } finally {
       setSummarising(false);
     }
-  }, [level, toast]);
+  }, [toast]);
 
   if (loading && !data) return <LoadingBlock rows={4} label="Reconstructing your timeline" />;
   if (error && !data) return <ErrorState message={error} onRetry={reload} />;
@@ -94,7 +93,6 @@ export default function TimelinePage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-[15px] font-semibold text-navy-900">Summary of your history</h2>
               <div className="flex flex-wrap items-center gap-2">
-                <Segmented value={level} onChange={setLevel} label="Reading level" options={[{ value: "plain", label: "Plain language" }, { value: "detailed", label: "Detailed" }]} />
                 <Button size="sm" variant="secondary" loading={summarising} onClick={aiSummary} icon={<Sparkles className="h-3.5 w-3.5" />}>
                   {data.ai.effective === "live" ? "Write with AI" : "Refresh summary"}
                 </Button>
@@ -187,7 +185,7 @@ export default function TimelinePage() {
         </>
       )}
 
-      <LimitsNote>The timeline restates your documents. It can contain extraction errors (use “Edit” to correct them) and is not a diagnosis or a complete medical record.</LimitsNote>
+      <LimitsNote>The timeline restates your documents. It can contain extraction errors, so check it against the original document. Items read from documents cannot be edited; you can add a missing event. It is not a diagnosis or a complete medical record.</LimitsNote>
 
       <EventModal
         event={selected}
@@ -365,7 +363,7 @@ function Changes({ tl, docs, onOpen }: { tl: TimelineResult; docs: Map<string, D
                 <p className="mt-0.5 text-[12.5px] leading-relaxed text-amber-900/80">{g.detail}</p>
                 {g.eventId && (
                   <button onClick={() => onOpen(g.eventId!)} className="mt-1.5 text-[12.5px] font-medium text-sano-700 hover:underline">
-                    Review &amp; correct
+                    Review
                   </button>
                 )}
               </li>
@@ -410,7 +408,7 @@ function EventModal({ event, doc, onClose, onViewSource, onChanged }: { event: H
   }
 
   return (
-    <Modal open={!!e} onClose={close} title={e ? (editing ? "Correct this item" : e.title) : ""} wide>
+    <Modal open={!!e} onClose={close} title={e ? (editing ? "Edit your item" : e.title) : ""} wide>
       {e && !editing && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -468,26 +466,30 @@ function EventModal({ event, doc, onClose, onViewSource, onChanged }: { event: H
             <Button variant="secondary" icon={<FileSearch className="h-4 w-4" />} onClick={() => onViewSource(e.docId, e.sourceQuote)}>
               View original document
             </Button>
-            <div className="flex flex-wrap gap-2">
-              {e.userEdited && (
-                <Button variant="ghost" icon={<RotateCcw className="h-4 w-4" />} loading={busy} onClick={() => call(() => apiFetch(`/api/events/${e.id}/reset`, { method: "POST" }), "Restored to the original extraction.")}>
-                  Reset
+            {e.method === "manual" ? (
+              <div className="flex flex-wrap gap-2">
+                {e.userEdited && (
+                  <Button variant="ghost" icon={<RotateCcw className="h-4 w-4" />} loading={busy} onClick={() => call(() => apiFetch(`/api/events/${e.id}/reset`, { method: "POST" }), "Restored to what you first entered.")}>
+                    Reset
+                  </Button>
+                )}
+                <Button variant="ghost" className="text-rose-600 hover:bg-rose-50" icon={<EyeOff className="h-4 w-4" />} loading={busy} onClick={() => call(() => apiFetch(`/api/events/${e.id}`, { method: "DELETE" }), "Hidden from your timeline.")}>
+                  Hide
                 </Button>
-              )}
-              <Button variant="ghost" className="text-rose-600 hover:bg-rose-50" icon={<EyeOff className="h-4 w-4" />} loading={busy} onClick={() => call(() => apiFetch(`/api/events/${e.id}`, { method: "DELETE" }), "Hidden from your timeline. The source document is unchanged.")}>
-                Hide
-              </Button>
-              <Button icon={<Pencil className="h-4 w-4" />} onClick={startEdit}>
-                Correct
-              </Button>
-            </div>
+                <Button icon={<Pencil className="h-4 w-4" />} onClick={startEdit}>
+                  Edit
+                </Button>
+              </div>
+            ) : (
+              <p className="max-w-xs text-[12.5px] leading-snug text-navy-500">Read from your document, so it can&apos;t be edited. If something is missing, add it with “Add event”.</p>
+            )}
           </div>
         </div>
       )}
 
       {e && editing && form && (
         <div className="space-y-4">
-          <Callout tone="info">Your correction changes only SanoAI&apos;s interpretation. The original document stays exactly as uploaded, and you can reset to the original extraction at any time.</Callout>
+          <Callout tone="info">This is an item you added yourself. The original documents are never changed, and you can reset it to what you first entered.</Callout>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Title" htmlFor="t">
               <input id="t" className="field" value={form.title} onChange={(x) => setForm({ ...form, title: x.target.value })} />
@@ -556,7 +558,7 @@ function EventModal({ event, doc, onClose, onViewSource, onChanged }: { event: H
               onClick={() =>
                 call(
                   () => apiFetch(`/api/events/${e.id}`, { method: "PATCH", json: { title: form.title, date: form.date.trim() || null, details: form.details, category: form.category, specialty: form.specialty, values: form.values } }),
-                  "Correction saved.",
+                  "Saved.",
                 )
               }
             >
