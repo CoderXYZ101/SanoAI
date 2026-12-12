@@ -18,7 +18,6 @@ export const REGISTRY: RouteEntry[] = [
   { pattern: new RegExp("^/api/uncertainty/?$"), keys: [], load: () => import("./routes/uncertainty/route") },
   { pattern: new RegExp("^/api/deficiency/?$"), keys: [], load: () => import("./routes/deficiency/route") },
   { pattern: new RegExp("^/api/documents/?$"), keys: [], load: () => import("./routes/documents/route") },
-  { pattern: new RegExp("^/api/simulator/?$"), keys: [], load: () => import("./routes/simulator/route") },
   { pattern: new RegExp("^/api/overview/?$"), keys: [], load: () => import("./routes/overview/route") },
   { pattern: new RegExp("^/api/payments/?$"), keys: [], load: () => import("./routes/payments/route") },
   { pattern: new RegExp("^/api/settings/?$"), keys: [], load: () => import("./routes/settings/route") },

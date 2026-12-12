@@ -27,7 +27,6 @@ type Meta = NonNullable<ChatMessageDTO["meta"]>;
 const MODULES: { re: RegExp; href: string; label: string }[] = [
   { re: /\b(timeline|my (history|reports|records)|chronolog)/i, href: "/timeline", label: "Health story" },
   { re: /\b(missing|gaps?|overlooked|unanswered|inconsisten|conflict|blind[- ]?spot)/i, href: "/blind-spots", label: "What's missing" },
-  { re: /\bwhat if\b|\bscenario|\bsimulat|if i (sleep|exercise|walk|eat|quit|stop drinking)/i, href: "/simulator", label: "What if…?" },
   { re: /\b(uncertain|how sure|confidence|can'?t (you )?be sure)/i, href: "/diary?tab=known", label: "Known & unknown" },
   { re: /\b(specialist|cardiolog|endocrin|neurolog|gastro).*(connect|relat|link)|cross[- ]specialty/i, href: "/cross-specialty", label: "Body connections" },
   { re: /\b(deficien|b12|vitamin|ferritin|iron|folate|haemoglobin|hemoglobin|blood test|lab result)/i, href: "/deficiency", label: "Nutrients check" },

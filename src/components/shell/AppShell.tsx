@@ -1,7 +1,7 @@
 "use client";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Crown, Droplets, FileText, FolderHeart, Home, LogOut, Menu, MessageSquareHeart, Network, NotebookPen, Pill, ScanSearch, Settings, ShieldCheck, SlidersHorizontal, Stethoscope, Waypoints, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, Crown, Droplets, FileText, FolderHeart, Home, LogOut, Menu, MessageSquareHeart, Network, NotebookPen, Pill, ScanSearch, Settings, ShieldCheck, Stethoscope, Waypoints, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -14,28 +14,27 @@ interface Item {
   label: string;
   icon: LucideIcon;
 }
-// Six everyday places first, in plain words. Everything else is one tap away in two folding groups.
+// Everyday places first, in plain words, then Find care, then the folding "Health checks" and "More" groups.
 const MAIN: Item[] = [
   { href: "/dashboard", label: "Home", icon: Home },
   { href: "/assistant", label: "Ask Sano", icon: MessageSquareHeart },
-  { href: "/records", label: "My records", icon: FolderHeart },
-  { href: "/timeline", label: "Health story", icon: Waypoints },
-  { href: "/doctors", label: "Find care", icon: Stethoscope },
-  { href: "/pharmacy", label: "Medicines", icon: Pill },
+  { href: "/records", label: "My Records", icon: FolderHeart },
+  { href: "/timeline", label: "Health Timeline", icon: Waypoints },
+  { href: "/pharmacy", label: "Medicine", icon: Pill },
+  { href: "/diary", label: "Health Diary", icon: NotebookPen },
+  { href: "/brief", label: "Connect with Doctor", icon: FileText },
 ];
+const FIND_CARE: Item = { href: "/doctors", label: "Find care", icon: Stethoscope };
 const CHECKS: Item[] = [
   { href: "/blind-spots", label: "What's missing", icon: ScanSearch },
   { href: "/deficiency", label: "Nutrients check", icon: Droplets },
   { href: "/cross-specialty", label: "Body connections", icon: Network },
-  { href: "/simulator", label: "What if…?", icon: SlidersHorizontal },
 ];
 const MORE: Item[] = [
-  { href: "/brief", label: "Doctor summary", icon: FileText },
-  { href: "/diary", label: "Health diary", icon: NotebookPen },
   { href: "/pricing", label: "Plans", icon: Crown },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
-const TABS: Item[] = [MAIN[0], MAIN[1], MAIN[2], MAIN[4]];
+const TABS: Item[] = [MAIN[0], MAIN[1], MAIN[2], FIND_CARE];
 
 export interface ShellProps {
   user: { name: string; email: string };
@@ -68,7 +67,7 @@ function Group({ title, items, onNavigate }: { title: string; items: Item[]; onN
   const open = choice ?? items.some((i) => isActive(path, i.href));
   return (
     <div className="pt-2">
-      <button onClick={() => setChoice(!open)} aria-expanded={open} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-[12px] font-semibold uppercase tracking-wider text-navy-300 hover:text-white">
+      <button onClick={() => setChoice(!open)} aria-expanded={open} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] font-semibold text-navy-300 hover:text-white">
         {title}
         <ChevronDown className={clsx("h-4 w-4 transition", open && "rotate-180")} />
       </button>
@@ -97,6 +96,7 @@ export default function AppShell({ user, ai, isAdmin, children }: ShellProps) {
       </div>
       <nav aria-label="Main" className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
         {MAIN.map((i) => <NavLink key={i.href} item={i} onNavigate={onNavigate} />)}
+        <NavLink item={FIND_CARE} onNavigate={onNavigate} />
         <Group title="Health checks" items={CHECKS} onNavigate={onNavigate} />
         <Group title="More" items={isAdmin ? [...MORE, { href: "/admin", label: "Admin", icon: ShieldCheck }] : MORE} onNavigate={onNavigate} />
       </nav>
