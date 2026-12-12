@@ -9,13 +9,15 @@
 | Premium Doctor Report | ₹99 once | trends, cross-specialty links, diary averages (included in paid plans) |
 | Labs / clinics / employers | ₹5–15 per report, from ₹3,000 / month, ₹50–100 per employee | `/business` page with calculator and enquiry form |
 
-Edit prices in `src/lib/billing.ts`; the webhook amounts (in paise) must match.
+Edit prices in `src/lib/billing.ts`; the webhook amounts (in paise) must match. If you change a document, doctor-link or conversation limit there, change the same number in `firestore.rules` (and `SLOT_MAX` in `src/lib/repo.ts` if it is the largest).
 
 ## Demo billing (works today, no payment)
 Set `NEXT_PUBLIC_DEMO_BILLING=true`: the Plans page switches plans instantly, labelled "demo". For judging only.
 
+The rules have the same switch: `demoBilling()` in `firestore.rules` returns `true`, so demo plans raise the limits there too. **Change both together.** While it is on, anyone can give themselves Pro limits.
+
 ## Direct UPI with manual approval (no gateway, no server)
-1. Set `NEXT_PUBLIC_UPI_ID` and `NEXT_PUBLIC_UPI_NAME` in `.env.production`, delete the demo billing line, then deploy again. Use a UPI ID you are allowed to collect business payments on (ideally a merchant UPI ID).
+1. Set `NEXT_PUBLIC_UPI_ID` and `NEXT_PUBLIC_UPI_NAME` in `.env.production`, delete the demo billing line, make `demoBilling()` in `firestore.rules` return `false`, then deploy again. Use a UPI ID you are allowed to collect business payments on (ideally a merchant UPI ID).
 2. Make your account an admin (FIREBASE.md, step 3).
 3. The customer scans the QR on the Plans page, pays, and submits the transaction reference (UTR).
 4. On **Admin → Payments**, find that reference **and amount in your bank or UPI statement**, then Approve or Reject. Never rely on a screenshot.
@@ -42,4 +44,24 @@ Diagnostic-lab partnerships (report explanation for their patients), clinic pilo
 - **Business enquiries** appear on **Admin → Enquiries**. The form is public and has no spam protection yet (Firebase App Check is not built in, so do not switch on enforcement).
 
 ## What is enforced where
-Plan, expiry and paid report credits cannot be raised by ordinary users (Firestore rules); only admins, the webhook and sponsor codes change them. The AI usage counter can only go up, so it cannot be reset from the browser. Feature limits themselves run in the app, so a determined user could bypass them.
+| Limit | Enforced by |
+|---|---|
+| Plan, plan expiry, paid report credits | Firestore rules: only admins, the webhook and sponsor codes raise them |
+| AI requests per month | AI proxy + a counter in the rules that only goes up |
+| Stored documents (5 / 50 / 500) | Firestore rules |
+| Active doctor links (1 / 5 / 25), at most 31 days each | Firestore rules |
+| Saved conversations (10 on Free) | Firestore rules |
+| Health-diary history shown (30 days / 1 year) | **App only** |
+| Premium Doctor Report (paid plan or ₹99 pass, and spending the pass) | **App only**: the report is built in the browser |
+| Unbranded doctor brief | **App only** |
+
+**How the rules count.** Rules cannot count documents, so a new document, conversation or link must take a numbered *slot* (`sano_slots`) below the plan's limit. A slot is free again once its item is deleted (links: also once revoked or expired). The app shows the friendly "upgrade" message before the rules are ever reached.
+
+**Gaps that remain in the rules** (the app's own count still applies to honest users):
+- Items saved before slots existed hold no slot, so an existing account could use a modified browser to add up to a full plan's worth on top of them.
+- The sample records have 12 slots of their own; a modified browser could use those for its own files.
+- A plan is treated as expired up to a day later than in the app.
+- After a downgrade nothing is removed; old items stay readable and editable.
+- Only the three items above are counted. Messages, events, diary entries and file pieces are size-checked but not limited in number.
+
+**Deploying.** Release the app and the rules together (`npm run deploy`). A tab still running the old app cannot save a new document, conversation (Free) or link until it is reloaded.

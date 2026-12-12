@@ -272,15 +272,18 @@ async function main() {
   await denied("cannot write the payment id", () => updateDoc(me2(), { last_payment_id: "x" }));
   await denied("cannot invent a demo plan", () => updateDoc(me2(), { demo_plan: "enterprise" }));
   await denied("cannot add unknown profile fields", () => updateDoc(me2(), { is_admin: true }));
-  await allowed("demo billing: a demo plan raises the limit", async () => {
-    await updateDoc(me2(), { demo_plan: "plus" });
-    await upload();
-  });
+  // both positions of the switch are checked, whichever one the rules file currently has
   const rules = readFileSync("firestore.rules", "utf8");
-  const strict = rules.replace("return true; // DEMO_BILLING", "return false; // DEMO_BILLING");
-  report("the demo billing switch is where this test expects it", strict !== rules);
-  await loadRules(strict);
+  const marker = /return (true|false); \/\/ DEMO_BILLING/;
+  report("the demo billing switch is where this test expects it", marker.test(rules));
+  const demoSwitch = (on: boolean) => rules.replace(marker, `return ${on}; // DEMO_BILLING`);
   try {
+    await loadRules(demoSwitch(true));
+    await allowed("demo billing on: a demo plan raises the limit", async () => {
+      await updateDoc(me2(), { demo_plan: "plus" });
+      await upload();
+    });
+    await loadRules(demoSwitch(false));
     await denied("demo billing off: a demo plan no longer counts", upload);
   } finally {
     await loadRules(rules);
