@@ -1,0 +1,17 @@
+# MedPsy 1.7B (QVAC) with its long "thinking" step skipped, so replies start straight away.
+# Set up once:  ollama create medpsy -f scripts/medpsy.Modelfile
+FROM hf.co/qvac/MedPsy-1.7B-GGUF:medpsy-1.7b-q4_k_m-imat.gguf
+TEMPLATE """{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}{{- range .Messages }}{{- if eq .Role "user" }}<|im_start|>user
+{{ .Content }}<|im_end|>
+{{ else if eq .Role "assistant" }}<|im_start|>assistant
+{{ .Content }}<|im_end|>
+{{ end }}{{- end }}<|im_start|>assistant
+<think>
+
+</think>
+
+"""
+PARAMETER stop <|im_end|>
+PARAMETER stop <|im_start|>
