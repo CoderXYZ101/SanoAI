@@ -1,5 +1,6 @@
 import { uuid } from "./uuid";
 import { store } from "./store";
+import { TONES, type Tone } from "@/ai/tones";
 import type { DocType, DocumentDTO, HealthEvent } from "@/ai/types";
 
 /**
@@ -54,14 +55,15 @@ export interface Settings {
   /** false until the user has picked Sano AI or built-in rules. */
   aiChoiceMade: boolean;
   consentChatMemory: boolean;
-  readingLevel: "plain" | "detailed";
+  /** Wording of AI chat answers. Replaced the plain/detailed reading level. */
+  tone: Tone;
   language: string;
 }
 const toSettings = (r: Record<string, unknown> | null): Settings => ({
   consentExternalAi: !!r?.consent_external_ai,
   aiChoiceMade: !!(r?.ai_choice_made || r?.consent_external_ai),
   consentChatMemory: r ? !!r.consent_chat_memory : true,
-  readingLevel: r?.reading_level === "detailed" ? "detailed" : "plain",
+  tone: TONES.includes(r?.tone as Tone) ? (r!.tone as Tone) : r?.reading_level === "detailed" ? "detailed" : "neutral",
   language: typeof r?.language === "string" ? r.language : "English",
 });
 export async function getSettings(userId: string): Promise<Settings> {
@@ -76,7 +78,8 @@ export async function updateSettings(userId: string, patch: Partial<Settings>): 
     consent_external_ai: next.consentExternalAi,
     ai_choice_made: next.aiChoiceMade,
     consent_chat_memory: next.consentChatMemory,
-    reading_level: next.readingLevel,
+    tone: next.tone,
+    reading_level: next.tone === "detailed" ? "detailed" : "plain",
     language: next.language,
     updated_at: now(),
   });

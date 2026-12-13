@@ -40,7 +40,7 @@ export const POST = authed(async (req, { user }) => {
     profile: useRecords ? ctx.profile : undefined,
     useRecords,
     language: language ?? ctx.settings.language, // "auto" follows whatever the user writes or says
-    readingLevel: ctx.settings.readingLevel,
+    tone: ctx.settings.tone,
     diary: useRecords ? ctx.diary : null,
   });
   const id = (await addMessage(user.id, convId, "assistant", content, meta));
