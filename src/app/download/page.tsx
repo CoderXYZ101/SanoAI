@@ -1,5 +1,5 @@
 export default function DownloadPage() {
-  const apkUrl = "https://github.com/CoderXYZ101/SanoAI/releases/download/v1.0.0/SanoAI.apk";
+  const apkUrl = "https://github.com/CoderXYZ101/SanoAI/releases/download/v1.0.0/SanoAI_mic_test-aligned-debugSigned.apk";
   const exeUrl = "https://github.com/CoderXYZ101/SanoAI/releases/download/v1.0.0/SanoAI-Setup.exe";
 
   return (
