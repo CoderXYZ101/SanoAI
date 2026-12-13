@@ -53,7 +53,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <section>
       <h2 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-sano-700">{title}</h2>
-      <div className="space-y-1 text-[13.5px] leading-relaxed text-navy-700 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">{children}</div>
+      <div className="space-y-1 text-[13.5px] leading-relaxed text-navy-700 [&>ul]:list-disc [&>ul]:space-y-1 [&>ul]:pl-5">{children}</div>
     </section>
   );
 }

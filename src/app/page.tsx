@@ -190,7 +190,7 @@ export default function Landing() {
               </span>
             </Rise>
             <Rise d={0.08}>
-              <h1 className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-[64px]">
+              <h1 className="mt-6 text-[40px] font-semibold leading-[1.05] tracking-tight sm:text-6xl lg:text-[52px] xl:text-[64px]">
                 The health AI that
                 <br />
                 <span className="text-gradient">shows its working.</span>
