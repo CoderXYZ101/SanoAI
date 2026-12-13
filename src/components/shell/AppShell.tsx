@@ -118,7 +118,7 @@ export default function AppShell({ user, ai, isAdmin, children }: ShellProps) {
         )}
         {/* an outside site, so a plain link that opens in a new tab */}
         <a
-          href="https://sanodownload.netlify.app/"
+          href="https://sanoai-download-page.netlify.app"
           target="_blank"
           rel="noopener noreferrer"
           onClick={onNavigate}
