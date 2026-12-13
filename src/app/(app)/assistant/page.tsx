@@ -50,7 +50,7 @@ function Assistant() {
   const [speaking, setSpeaking] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [lang, setLang] = useState("auto"); // "auto" or a language name
-  const [aiAllowed, setAiAllowed] = useState(false); // the user chose SanoAI AI
+  const [aiAllowed, setAiAllowed] = useState(false); // the user chose Sano AI
   const [understanding, setUnderstanding] = useState(false);
   const [detectFailed, setDetectFailed] = useState(false); // then "auto" falls back to the browser's voice typing
   const alive = useRef(true);
@@ -172,7 +172,7 @@ function Assistant() {
     }
   }
 
-  /** Records, lets SanoAI AI work out the language and the words, then sends them. */
+  /** Records, lets Sano AI work out the language and the words, then sends them. */
   async function listenAndDetect() {
     setListening(true);
     try {
@@ -203,10 +203,10 @@ function Assistant() {
     if (listening) return recRef.current?.stop();
     stopSpeaking();
     setSpeaking(null);
-    // automatic detection (and languages the browser can't hear) use SanoAI AI; otherwise the browser listens
+    // automatic detection (and languages the browser can't hear) use Sano AI; otherwise the browser listens
     if (managedAiUrl() && aiAllowed && userId && canRecord() && (chosen ? !browserCanHear(chosen) : !detectFailed)) return void listenAndDetect();
     if (!canListen()) return toast("Voice typing isn't supported in this browser. Try Chrome or Edge.", "err");
-    if (chosen && !browserCanHear(chosen)) return toast(`To speak ${chosen.native}, switch on SanoAI AI in Settings. You can also type.`, "err");
+    if (chosen && !browserCanHear(chosen)) return toast(`To speak ${chosen.native}, switch on Sano AI in Settings. You can also type.`, "err");
     // speech recognition needs one language: the chosen one, otherwise the device's, otherwise English
     const code = chosen?.code ?? LANGUAGES.find((l) => l.code.split("-")[0] === navigator.language.split("-")[0])?.code ?? ENGLISH.code;
     if (!chosen) toast(`Listening in ${findLanguage(code)?.native}. To speak another language, choose it above the box.`);

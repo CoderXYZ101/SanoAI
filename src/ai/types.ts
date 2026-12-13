@@ -5,7 +5,7 @@ export { CATEGORIES, DATE_CERTAINTY, DOC_TYPES, SPECIALTIES };
 export type { Category, DateCertainty, DocType, Specialty };
 
 /**
- * Shared domain model + validation schemas for every SanoAI AI engine.
+ * Shared domain model + validation schemas for every Sano AI engine.
  * All AI output is parsed with these schemas before it reaches the UI.
  */
 

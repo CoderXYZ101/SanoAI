@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           h: "When AI is used",
           items: [
             "Nothing is sent to an AI service until you allow it. Built-in rules run in your browser.",
-            "If you choose SanoAI AI, your question and the record details needed to answer it pass through SanoAI's relay (on Cloudflare) to a third-party AI provider such as Google Gemini, OpenRouter or NVIDIA.",
+            "If you choose Sano AI, your question and the record details needed to answer it pass through SanoAI's relay (on Cloudflare) to a third-party AI provider such as Google Gemini, OpenRouter or NVIDIA.",
             "Those providers, especially on free tiers, may keep what is sent and use it to improve their services. Do not send anything you would not want stored.",
             "A model running through Ollama on your own computer keeps the text on that computer.",
           ],
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         },
         {
           h: "Voice and languages",
-          p: "When you choose a language, voice typing uses your browser's speech service, which may send the audio to the browser maker. With automatic language detection and SanoAI AI switched on, a short recording passes through SanoAI's relay to Google Gemini to be turned into text, and the use is listed in your AI log. SanoAI does not store the audio. Reading aloud uses voices available in your browser or device. Some of them, often the more natural ones, run online at the browser maker, which then receives the text being read.",
+          p: "When you choose a language, voice typing uses your browser's speech service, which may send the audio to the browser maker. With automatic language detection and Sano AI switched on, a short recording passes through SanoAI's relay to Google Gemini to be turned into text, and the use is listed in your AI log. SanoAI does not store the audio. Reading aloud uses voices available in your browser or device. Some of them, often the more natural ones, run online at the browser maker, which then receives the text being read.",
         },
         {
           h: "Finding care near you",
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
         {
           h: "Your choices",
           items: [
-            "Switch between SanoAI AI and built-in rules in Settings.",
+            "Switch between Sano AI and built-in rules in Settings.",
             "Delete documents, export your data, or delete your account in Settings and My Medical Records.",
             "After account deletion, a monthly AI request count and a record of any approved payment reference may remain.",
           ],

@@ -2,7 +2,7 @@
 
 | Plan | Price (placeholder, add GST as applicable) | Includes |
 |---|---|---|
-| Free | ₹0 | 5 documents, all analysis engines, 100 SanoAI AI requests / month, 1 doctor link, 30-day diary |
+| Free | ₹0 | 5 documents, all analysis engines, 100 Sano AI requests / month, 1 doctor link, 30-day diary |
 | Sano Plus | ₹199 / month | 500 AI requests, 50 documents, 5 doctor links, 1-year diary |
 | Sano Pro | ₹499 / month | 1,500 AI requests, 500 documents, 25 doctor links, unlimited diary |
 | Yearly Plus / Pro | ₹1,999 / ₹4,999 | two months free |
@@ -27,7 +27,7 @@ Approval gives 31 or 366 days of the plan (renewing the same plan extends it), o
 2. Create two **Payment Pages** (Plus ₹199, Pro ₹499) and put their URLs in `NEXT_PUBLIC_RAZORPAY_LINK_PLUS` / `_PRO`.
 3. Deploy `billing/razorpay-webhook-worker` to Cloudflare Workers (free) with secrets `RAZORPAY_WEBHOOK_SECRET`, `GCP_SERVICE_ACCOUNT` and vars `FIREBASE_PROJECT_ID`, `PRICE_PLUS_PAISE=19900`, `PRICE_PRO_PAISE=49900`.
 4. Razorpay dashboard → Webhooks → add the worker URL, event `payment.captured`.
-5. SanoAI AI for every plan: see **AI-SETUP.md**.
+5. Sano AI for every plan: see **AI-SETUP.md**.
 
 Payments are one-time for 31 days of access (no auto-renewal yet; use Razorpay Subscriptions for that).
 

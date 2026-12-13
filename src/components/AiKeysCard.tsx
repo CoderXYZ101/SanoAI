@@ -16,7 +16,7 @@ const CLOUD: { id: Cloud; label: string; hint: string; get: string }[] = [
 
 /**
  * Bring-your-own AI keys. Stored in THIS browser only (localStorage) and used to call the provider directly.
- * `localOnly` (when SanoAI AI is set up) shows just the local-model fields.
+ * `localOnly` (when Sano AI is set up) shows just the local-model fields.
  */
 export default function AiKeysCard({ onSaved, localOnly = false }: { onSaved?: () => void; localOnly?: boolean }) {
   const [keys, setKeys] = useState<AiKeys>(() => loadAiKeys());
@@ -69,7 +69,7 @@ export default function AiKeysCard({ onSaved, localOnly = false }: { onSaved?: (
         <KeyRound className="mt-0.5 h-5 w-5 text-sano-600" />
         <div>
           <h3 className="text-[15px] font-semibold text-navy-900">{localOnly ? "Use a model on this computer" : "Your AI keys"}</h3>
-          <p className="mt-0.5 text-[13px] leading-relaxed text-navy-500">{localOnly ? "Optional, for people who run Ollama. When set, it is tried before SanoAI AI. Leave the model empty to turn it off." : "Optional. SanoAI works fully offline without them. Keys stay in this browser only — they are never uploaded to SanoAI or Firestore. They are tried in the order below; if one fails, the next is used."}</p>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-navy-500">{localOnly ? "Optional, for people who run Ollama. When set, it is tried before Sano AI. Leave the model empty to turn it off." : "Optional. SanoAI works fully offline without them. Keys stay in this browser only — they are never uploaded to SanoAI or Firestore. They are tried in the order below; if one fails, the next is used."}</p>
         </div>
       </div>
       <div className="space-y-4">

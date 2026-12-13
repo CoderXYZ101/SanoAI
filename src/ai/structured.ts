@@ -27,7 +27,7 @@ export interface AiStatus {
   consent: boolean;
   effective: "live" | "demo";
   reason: string;
-  /** Present when SanoAI AI is set up: this month's requests. */
+  /** Present when Sano AI is set up: this month's requests. */
   allowance?: { used: number; limit: number };
 }
 
@@ -54,12 +54,12 @@ export async function aiStatus(userId: string): Promise<AiStatus> {
   const chain = all.map(toInfo);
   // with a local model set up, the general chain description below applies
   if (allowance && !all.some((p) => p.id === "ollama")) {
-    const sanoAi: ProviderInfo = { id: "managed", label: "SanoAI AI", model: null, configured: true, external: true };
+    const sanoAi: ProviderInfo = { id: "managed", label: "Sano AI", model: null, configured: true, external: true };
     const live = consent && allowance.left > 0;
     const reason = !consent
       ? "You chose built-in rules. Nothing is sent to an AI service."
       : live
-        ? `SanoAI AI is on: ${allowance.left} of ${allowance.limit} requests left this month. Built-in rules take over if it is unavailable.`
+        ? `Sano AI is on: ${allowance.left} of ${allowance.limit} requests left this month. Built-in rules take over if it is unavailable.`
         : `You have used all ${allowance.limit} AI requests for this month, so built-in rules are being used until next month.`;
     return { provider: sanoAi, chain, consent, effective: live ? "live" : "demo", reason, allowance };
   }

@@ -37,7 +37,7 @@ const MODELS: { p: string; m: string; r: string }[] = [
 
 const FLOW = [
   ["Your browser", "Rule-based reader and fixed safety triage run here first"],
-  ["AI relay", "Only if you switch SanoAI AI on; sign-in checked, use counted"],
+  ["AI relay", "Only if you switch Sano AI on; sign-in checked, use counted"],
   ["Model chain", "Tries the configured models in turn and falls back on failure"],
   ["Checks", "Zod schema, source-line quote check, medical-language guard"],
   ["Your timeline", "Only verified facts are saved to your account"],

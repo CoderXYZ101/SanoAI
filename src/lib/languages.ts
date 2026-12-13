@@ -57,7 +57,7 @@ export const LANGUAGES: Language[] = [
   like(HINDI, "Hinglish", "Hinglish", "hi-Latn"),
 ];
 
-/** Languages the browser's own speech recognition can usually hear. Others need SanoAI AI to listen. */
+/** Languages the browser's own speech recognition can usually hear. Others need Sano AI to listen. */
 export const browserCanHear = (l: Language) => ["English", "Hindi", "Bengali", "Telugu", "Marathi", "Tamil", "Gujarati", "Kannada", "Malayalam", "Punjabi", "Urdu", "Nepali"].includes(l.name);
 
 /** Hindi typed in English letters, recognised from a few very common words. */

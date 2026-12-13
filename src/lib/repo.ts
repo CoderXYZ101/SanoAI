@@ -51,7 +51,7 @@ export async function updateUserProfile(id: string, patch: { name?: string; demo
 // ───────────────────────── settings ─────────────────────────
 export interface Settings {
   consentExternalAi: boolean;
-  /** false until the user has picked SanoAI AI or built-in rules. */
+  /** false until the user has picked Sano AI or built-in rules. */
   aiChoiceMade: boolean;
   consentChatMemory: boolean;
   readingLevel: "plain" | "detailed";

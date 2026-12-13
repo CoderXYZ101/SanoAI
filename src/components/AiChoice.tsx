@@ -7,7 +7,7 @@ import { managedAiUrl } from "@/lib/aiKeys";
 import { getSettings, updateSettings } from "@/lib/repo";
 
 const OPTIONS = [
-  { ai: true, icon: Sparkles, title: "SanoAI AI", tag: "Clearer answers", body: "AI-written answers. Your questions and record text are sent to a third-party AI service (Google Gemini, OpenRouter or NVIDIA, whichever is available). Free tiers of these services may keep it and use it to improve their models. No key needed." },
+  { ai: true, icon: Sparkles, title: "Sano AI", tag: "Clearer answers", body: "AI-written answers. Your questions and record text are sent to a third-party AI service (Google Gemini, OpenRouter or NVIDIA, whichever is available). Free tiers of these services may keep it and use it to improve their models. No key needed." },
   { ai: false, icon: Cpu, title: "Built-in rules", tag: "Most private", body: "Answers come from SanoAI's own rule engines in your browser. Nothing is sent to an AI service." },
 ];
 
