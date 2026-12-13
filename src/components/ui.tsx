@@ -96,17 +96,57 @@ export function SectionTitle({ title, hint, action }: { title: string; hint?: st
 
 export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: string; actions?: ReactNode }) {
   return (
-    <header className="chrome no-print relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-sano-700 px-6 py-6 text-white shadow-lift sm:px-8 sm:py-7">
+    <header className="chrome no-print relative mb-4 overflow-hidden rounded-2xl bg-gradient-to-br from-navy-900 via-navy-800 to-sano-700 px-5 py-4 text-white shadow-lift sm:px-6">
       <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full bg-cyanx-500/25 blur-3xl" />
-      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-2xl">
-          {eyebrow && <p className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-sano-200">{eyebrow}</p>}
-          <h1 className="text-[26px] font-semibold leading-tight sm:text-[32px]">{title}</h1>
-          {description && <p className="mt-2 text-[15px] leading-relaxed text-navy-100">{description}</p>}
+          {eyebrow && <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-sano-200">{eyebrow}</p>}
+          <h1 className="text-[22px] font-semibold leading-tight sm:text-[25px]">{title}</h1>
+          {description && <p className="mt-1 text-[13.5px] leading-snug text-navy-100">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </header>
+  );
+}
+
+/**
+ * A generated summary arrives as one long run of sentences. This breaks it up: a sentence that lists several things
+ * ("Label: a; b; c." or "Label: a + b.") becomes its own short list, and the rest stays as paragraphs.
+ */
+export function SummaryText({ text, className = "" }: { text: string; className?: string }) {
+  const blocks: ({ text: string } | { label: string; items: string[] })[] = [];
+  for (const line of text.split(/\n+/).filter((l) => l.trim())) {
+    let open: { text: string } | null = null;
+    for (const sentence of line.trim().split(/(?<=\.)\s+(?=[A-Z])/)) {
+      const list = /^([^:]{3,90}): (.+?)\.?$/.exec(sentence);
+      const items = list ? list[2].split(list[2].includes(";") ? "; " : " + ") : [];
+      if (list && items.length > 1) {
+        blocks.push({ label: list[1], items });
+        open = null;
+      } else if (open) open.text += ` ${sentence}`;
+      else blocks.push((open = { text: sentence }));
+    }
+  }
+  return (
+    <div className={`space-y-2.5 ${className}`}>
+      {blocks.map((b, i) =>
+        "text" in b ? (
+          <p key={i}>{b.text}</p>
+        ) : (
+          <div key={i}>
+            <p className="font-semibold">{b.label}</p>
+            <ul className="mt-1 flex flex-wrap gap-1.5">
+              {b.items.map((item, j) => (
+                <li key={j} className="rounded-lg bg-navy-50 px-2.5 py-1 text-[0.92em]">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ),
+      )}
+    </div>
   );
 }
 

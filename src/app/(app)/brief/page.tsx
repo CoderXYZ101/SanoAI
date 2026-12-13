@@ -3,7 +3,7 @@ import { Printer } from "lucide-react";
 import type { DoctorBrief } from "@/ai/engines/brief";
 import { CopyButton, NoRecords } from "@/components/common";
 import PremiumReport from "@/components/PremiumReport";
-import { Badge, Button, Card, ErrorState, LoadingBlock, Logo, PageHeader } from "@/components/ui";
+import { Badge, Button, Card, ErrorState, LoadingBlock, Logo, PageHeader, SummaryText } from "@/components/ui";
 import { useApi } from "@/lib/client";
 
 export default function BriefPage() {
@@ -26,7 +26,7 @@ export default function BriefPage() {
             <div className="text-right text-[12px] text-navy-400"><p className="font-semibold text-navy-700">Doctor brief</p><p>Prepared {new Date(b.generatedAt).toLocaleDateString("en-IN")}</p></div>
           </div>
           {(b.patient.ageRange || b.patient.sex) && <p className="text-[14px] text-navy-700"><strong>Patient:</strong> {[b.patient.ageRange, b.patient.sex].filter(Boolean).join(", ")}</p>}
-          <Section title="Summary of records"><p>{b.timelineSummary}</p></Section>
+          <Section title="Summary of records"><SummaryText text={b.timelineSummary} /></Section>
           <div className="grid gap-6 sm:grid-cols-2">
             <Section title="Allergies">{b.allergies.length ? <ul>{b.allergies.map((a) => <li key={a}>{a}</li>)}</ul> : <p className="text-navy-400">None recorded</p>}</Section>
             <Section title="Medicines (as recorded)">{b.medicines.length ? <ul>{b.medicines.map((m) => <li key={m.name + m.source}><strong className="capitalize">{m.name}</strong> — {m.detail} <span className="text-navy-400">[{m.source}]</span></li>)}</ul> : <p className="text-navy-400">None recorded</p>}</Section>

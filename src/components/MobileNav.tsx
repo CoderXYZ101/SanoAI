@@ -41,7 +41,7 @@ export default function MobileNav() {
   const row = "block rounded-lg px-3 py-2.5 hover:bg-white/10";
 
   return (
-    <div ref={wrap} className="lg:hidden">
+    <div ref={wrap} className="xl:hidden">
       <button
         ref={button}
         type="button"

@@ -2,11 +2,12 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
+import { humanGeometry, humanPoints, skinMaterial } from "./human";
 
 /**
  * Landing-page hero: a particle "scan" of a human body with the specialties lit up and linked, which is
  * exactly what SanoAI does with a person's records (connect findings across specialties, and mark what is
- * missing). Values on the labels come from the fictional sample patient. ~2.4k points, one small shader.
+ * missing). Values on the labels come from the fictional sample patient. A code-built body mesh, ~4k points, two small shaders.
  */
 
 const TEAL = "#2ccbc8";
@@ -14,24 +15,6 @@ const MINT = "#6fede3";
 const GOLD = "#ffc85c";
 
 type V3 = [number, number, number];
-/** [centre, radii, point count, optional z-rotation] — front-facing body, ~5 units tall, feet at y≈-2.9 */
-const PARTS: { c: V3; r: V3; n: number; rz?: number }[] = [
-  { c: [0, 1.74, 0], r: [0.3, 0.37, 0.32], n: 280 }, // head
-  { c: [0, 1.32, 0], r: [0.12, 0.17, 0.12], n: 40 }, // neck
-  { c: [0, 0.78, 0], r: [0.52, 0.62, 0.27], n: 520 }, // chest
-  { c: [0, 0.02, 0], r: [0.42, 0.5, 0.25], n: 300 }, // abdomen
-  { c: [0, -0.52, 0], r: [0.47, 0.32, 0.27], n: 200 }, // pelvis
-  { c: [-0.62, 1.08, 0], r: [0.2, 0.2, 0.2], n: 70 }, // shoulders
-  { c: [0.62, 1.08, 0], r: [0.2, 0.2, 0.2], n: 70 },
-  { c: [-0.76, 0.52, 0], r: [0.11, 0.5, 0.11], n: 130, rz: 0.07 }, // upper arms
-  { c: [0.76, 0.52, 0], r: [0.11, 0.5, 0.11], n: 130, rz: -0.07 },
-  { c: [-0.88, -0.3, 0], r: [0.09, 0.48, 0.09], n: 110, rz: 0.06 }, // forearms
-  { c: [0.88, -0.3, 0], r: [0.09, 0.48, 0.09], n: 110, rz: -0.06 },
-  { c: [-0.2, -1.3, 0], r: [0.17, 0.66, 0.17], n: 200, rz: 0.03 }, // thighs
-  { c: [0.2, -1.3, 0], r: [0.17, 0.66, 0.17], n: 200, rz: -0.03 },
-  { c: [-0.2, -2.38, 0], r: [0.12, 0.56, 0.12], n: 170 }, // shins
-  { c: [0.2, -2.38, 0], r: [0.12, 0.56, 0.12], n: 170 },
-];
 const SHIFT_Y = 0.42; // centres the figure in the frame
 
 /** Organs: viewer-facing positions (the heart is on the person's left = viewer's right). */
@@ -69,41 +52,14 @@ function seeded(seed: number) {
 function BodyPoints({ count, reduced }: { count: number; reduced: boolean }) {
   const mat = useRef<THREE.ShaderMaterial>(null);
   const ring = useRef<THREE.Mesh>(null);
-  const geo = useMemo(() => {
-    const rand = seeded(7);
-    const scale = count / PARTS.reduce((a, p) => a + p.n, 0);
-    const pos: number[] = [];
-    const seed: number[] = [];
-    for (const p of PARTS) {
-      const n = Math.max(8, Math.round(p.n * scale));
-      const cr = Math.cos(p.rz ?? 0);
-      const sr = Math.sin(p.rz ?? 0);
-      for (let i = 0; i < n; i++) {
-        const u = rand() * 2 - 1;
-        const t = rand() * Math.PI * 2;
-        const s = Math.sqrt(1 - u * u);
-        const k = rand() < 0.22 ? 0.55 + rand() * 0.4 : 1; // a few inner points give depth
-        let x = Math.cos(t) * s * p.r[0] * k;
-        let y = u * p.r[1] * k;
-        const z = Math.sin(t) * s * p.r[2] * k;
-        const rx = x * cr - y * sr;
-        const ry = x * sr + y * cr;
-        x = rx;
-        y = ry;
-        pos.push(p.c[0] + x, p.c[1] + y + SHIFT_Y, p.c[2] + z);
-        seed.push(rand());
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute("aSeed", new THREE.Float32BufferAttribute(seed, 1));
-    return g;
-  }, [count]);
+  const geo = useMemo(() => humanPoints(count, seeded(7)), [count]);
+  const skin = useMemo(() => humanGeometry(), []);
+  const glow = useMemo(() => skinMaterial(TEAL, 0.34), []);
 
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uScan: { value: 0 }, uPx: { value: 4 } }), []);
   useFrame((state) => {
     const t = reduced ? 1.2 : state.clock.elapsedTime;
-    const scan = -2.55 + ((t * 0.32) % 1) * 5.1 + SHIFT_Y;
+    const scan = -2.95 + ((t * 0.32) % 1) * 5.1 + SHIFT_Y;
     if (mat.current) {
       mat.current.uniforms.uTime.value = t;
       mat.current.uniforms.uScan.value = scan;
@@ -113,7 +69,10 @@ function BodyPoints({ count, reduced }: { count: number; reduced: boolean }) {
   });
   return (
     <>
-      <points geometry={geo}>
+      <group position={[0, SHIFT_Y, 0]}>
+        <mesh geometry={skin} material={glow} />
+      </group>
+      <points geometry={geo} position={[0, SHIFT_Y, 0]}>
         <shaderMaterial
           ref={mat}
           transparent
@@ -125,11 +84,12 @@ function BodyPoints({ count, reduced }: { count: number; reduced: boolean }) {
             varying float vGlow; varying float vSeed; varying float vY;
             void main(){
               vec4 mv = modelViewMatrix * vec4(position, 1.0);
-              float d = abs(position.y - uScan);
+              float y = position.y + 0.42;
+              float d = abs(y - uScan);
               vGlow = smoothstep(0.5, 0.0, d);
               vSeed = aSeed;
-              vY = clamp((position.y + 2.6) / 5.2, 0.0, 1.0);
-              gl_PointSize = uPx * (1.0 + vGlow * 1.5) * (8.0 / -mv.z) * (0.65 + aSeed * 0.7);
+              vY = clamp((y + 2.6) / 5.2, 0.0, 1.0);
+              gl_PointSize = uPx * 0.8 * (1.0 + vGlow * 1.5) * (8.0 / -mv.z) * (0.65 + aSeed * 0.7);
               gl_Position = projectionMatrix * mv;
             }`}
           fragmentShader={`
@@ -146,7 +106,7 @@ function BodyPoints({ count, reduced }: { count: number; reduced: boolean }) {
         />
       </points>
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.93, 0.96, 64]} />
+        <ringGeometry args={[1.14, 1.17, 64]} />
         <meshBasicMaterial color={MINT} transparent opacity={0.45} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
       </mesh>
     </>
@@ -260,7 +220,7 @@ function Rig({ children, reduced }: { children: React.ReactNode; reduced: boolea
 
 function Floor() {
   return (
-    <group position={[0, -2.48, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+    <group position={[0, -2.55, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       {[0.8, 1.2, 1.6].map((r, i) => (
         <mesh key={r}>
           <ringGeometry args={[r - 0.008, r, 72]} />
@@ -277,7 +237,7 @@ export default function HeroBody({ active = true, reduced = false, lowPower = fa
     <div className="relative h-full w-full">
       <Canvas dpr={[1, lowPower ? 1 : 1.6]} camera={{ position: [0, 0, 7.7], fov: 38 }} gl={{ antialias: !lowPower, alpha: true }} frameloop={active ? (reduced ? "demand" : "always") : "never"} aria-hidden>
         <Rig reduced={reduced}>
-          <BodyPoints count={lowPower ? 1300 : 2400} reduced={reduced} />
+          <BodyPoints count={lowPower ? 2000 : 4200} reduced={reduced} />
           <Network reduced={reduced} labelRefs={labelRefs} />
           <Floor />
         </Rig>

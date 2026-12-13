@@ -151,9 +151,9 @@ function Records() {
               <p className="mt-3 text-[15px] font-semibold text-navy-900">Drag files here, or choose files</p>
               <p className="mt-1 text-[13px] text-navy-500">Photos, PDFs, Word or web pages, or text files · up to 10 MB each</p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-                <div className="w-52">
+                <div className="w-60">
                   <select aria-label="Document type" className="field !py-2" value={docType} onChange={(e) => setDocType(e.target.value as DocType | "auto")}>
-                    <option value="auto">Detect type automatically</option>
+                    <option value="auto">Detect type for me</option>
                     {DOC_TYPES.map((d) => (
                       <option key={d.value} value={d.value}>
                         {d.label}
@@ -170,7 +170,7 @@ function Records() {
           )}
         </div>
         <p className="mt-3 text-[12.5px] leading-relaxed text-navy-500">
-          Text, Word files, web pages and digital PDFs are read on your device. Photos and scanned PDFs are also read on your device, with no AI and nothing sent anywhere, though that can be less accurate, so check the numbers. If you turn on the optional AI vision provider and give consent in Settings, photos are read by the AI instead, which is usually more accurate. Nothing is sent to an external AI service without your consent.
+          Files are read on your device. Photos and scans can be less accurate, so check the numbers. Nothing goes to an AI service unless you allow it in Settings; then AI reads your photos, usually more accurately.
         </p>
       </Card>
 

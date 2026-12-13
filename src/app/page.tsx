@@ -156,7 +156,7 @@ export default function Landing() {
           <Link href="/" aria-label="SanoAI home">
             <Logo dark size={32} />
           </Link>
-          <nav aria-label="Primary" className="hidden items-center gap-7 text-sm text-navy-200 lg:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-6 whitespace-nowrap text-sm text-navy-200 xl:flex">
             <a href="#different" className="transition hover:text-white">Why SanoAI</a>
             <a href="#try" className="transition hover:text-white">Live demo</a>
             <a href="#how" className="transition hover:text-white">How it works</a>

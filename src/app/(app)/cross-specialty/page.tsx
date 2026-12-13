@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Connection, CrossSpecialtyResult } from "@/ai/types";
 import { CopyButton, EvidenceList, NoRecords, useDocMap } from "@/components/common";
 import BodyNetworkLazy from "@/components/three/BodyNetworkLazy";
-import { AiModeChip, Badge, Button, Callout, Card, ErrorState, LimitsNote, LoadingBlock, MetaNotice, PageHeader, SourceList, useToast } from "@/components/ui";
+import { AiModeChip, Badge, Button, Callout, Card, ErrorState, LimitsNote, LoadingBlock, MetaNotice, PageHeader, SourceList, useToast, SummaryText } from "@/components/ui";
 import { apiFetch, useApi } from "@/lib/client";
 
 type Data = { result: CrossSpecialtyResult; ai: { effective: string; reason: string }; hasRecords: boolean };
@@ -114,7 +114,7 @@ export default function CrossSpecialtyPage() {
                   <h2 className="text-[15px] font-semibold text-navy-900">Integrated summary</h2>
                   <AiModeChip meta={r.meta} />
                 </div>
-                <p className="mt-2 text-[14px] leading-relaxed text-navy-700">{r.integratedSummary}</p>
+                <SummaryText className="mt-2 text-[14px] leading-relaxed text-navy-700" text={r.integratedSummary} />
                 <MetaNotice meta={r.meta} />
               </Card>
               <Card className="card-pad">

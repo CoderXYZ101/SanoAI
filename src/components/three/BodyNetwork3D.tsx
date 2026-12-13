@@ -2,6 +2,7 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { humanGeometry, skinMaterial } from "./human";
 
 /**
  * Interactive 3D "body map" of medical specialties. Each specialty node sits at the region of the
@@ -20,44 +21,30 @@ export interface BodyEdge {
 }
 
 const POS: Record<string, [number, number, number]> = {
-  Neurology: [0, 1.82, 0.12],
-  Endocrinology: [0, 1.2, 0.2],
-  Cardiology: [-0.3, 0.7, 0.22],
-  Haematology: [0.34, 0.72, 0.2],
-  Nutrition: [-0.34, 0.12, 0.22],
-  Gastroenterology: [0.0, -0.02, 0.28],
-  Nephrology: [0.36, 0.1, -0.08],
-  "General Medicine": [0, -0.7, 0.22],
+  Neurology: [0, 1.82, 0.28],
+  Endocrinology: [0, 1.3, 0.16],
+  Cardiology: [-0.2, 0.76, 0.27],
+  Haematology: [0.22, 0.8, 0.27],
+  Nutrition: [-0.2, 0.18, 0.23],
+  Gastroenterology: [0.02, -0.08, 0.26],
+  Nephrology: [0.22, 0.2, -0.05],
+  "General Medicine": [0, -0.62, 0.3],
 };
+/** Which side of its dot each name sits, so that neighbours never overlap. */
+const LABEL: Record<string, "left" | "right" | "below"> = { Neurology: "right", Endocrinology: "right", Cardiology: "left", Haematology: "right", Nutrition: "left", Gastroenterology: "below", Nephrology: "right", "General Medicine": "below" };
 export const BODY_SPECIALTIES = Object.keys(POS);
 
 const TEAL = "#2dd4bf";
 
 function Silhouette() {
-  const wire = <meshBasicMaterial color="#4a76b8" wireframe transparent opacity={0.28} depthWrite={false} />;
-  const fill = <meshBasicMaterial color="#12274a" transparent opacity={0.4} depthWrite={false} />;
-  const parts: { pos: [number, number, number]; scale: [number, number, number]; rot?: [number, number, number] }[] = [
-    { pos: [0, 1.82, 0], scale: [0.32, 0.38, 0.32] }, // head
-    { pos: [0, 1.4, 0], scale: [0.13, 0.2, 0.13] }, // neck
-    { pos: [0, 0.55, 0], scale: [0.62, 1.0, 0.34] }, // torso
-    { pos: [0, -0.55, 0], scale: [0.5, 0.45, 0.3] }, // pelvis
-    { pos: [-0.78, 0.7, 0], scale: [0.13, 0.62, 0.13], rot: [0, 0, 0.14] }, // arm L
-    { pos: [0.78, 0.7, 0], scale: [0.13, 0.62, 0.13], rot: [0, 0, -0.14] }, // arm R
-  ];
+  const body = useMemo(() => humanGeometry(), []);
+  const glow = useMemo(() => skinMaterial("#6ea8ff", 0.75), []);
   return (
     <group>
-      {parts.map((p, i) => (
-        <group key={i} position={p.pos} scale={p.scale} rotation={p.rot ?? [0, 0, 0]}>
-          <mesh>
-            <sphereGeometry args={[1, 18, 14]} />
-            {fill}
-          </mesh>
-          <mesh>
-            <sphereGeometry args={[1.001, 18, 14]} />
-            {wire}
-          </mesh>
-        </group>
-      ))}
+      <mesh geometry={body}>
+        <meshBasicMaterial color="#12274a" transparent opacity={0.45} depthWrite={false} />
+      </mesh>
+      <mesh geometry={body} material={glow} />
     </group>
   );
 }
@@ -106,13 +93,15 @@ function Scene({ nodes, edges, selected, onSelect, labelRefs, dragRot, reduced }
       g.localToWorld(tmp);
       const depth = tmp.clone();
       tmp.project(state.camera);
-      el.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px) translate(-50%, 22px)`;
+      const side = LABEL[n.specialty];
+      const shift = side === "left" ? "calc(-100% - 14px), -50%" : side === "right" ? "14px, -50%" : "-50%, 14px";
+      el.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px) translate(${shift})`;
       el.style.opacity = depth.z < -0.45 ? "0.25" : "1";
     });
   });
 
   return (
-    <group ref={group} position={[0, -0.55, 0]}>
+    <group ref={group} position={[0, 0.42, 0]}>
       <Silhouette />
       {curves.map(({ e, curve }, i) => (
         <group key={`${e.a}-${e.b}`}>
@@ -134,7 +123,7 @@ function Scene({ nodes, edges, selected, onSelect, labelRefs, dragRot, reduced }
         const c = counts.get(name) ?? 0;
         const active = c > 0;
         const sel = selected === name;
-        const r = 0.09 + (active ? (c / maxCount) * 0.1 : 0);
+        const r = 0.055 + (active ? (c / maxCount) * 0.05 : 0);
         return (
           <group key={name} position={p}>
             {active && (
@@ -194,7 +183,7 @@ export default function BodyNetwork3D({ nodes, edges, selected, onSelect, active
       onPointerUp={() => (drag.current = null)}
       onPointerLeave={() => (drag.current = null)}
     >
-      <Canvas dpr={[1, lowPower ? 1 : 1.6]} camera={{ position: [0, 0.6, 5.4], fov: 40 }} gl={{ antialias: !lowPower, alpha: true }} frameloop={active ? "always" : "never"} aria-hidden>
+      <Canvas dpr={[1, lowPower ? 1 : 1.6]} camera={{ position: [0, 0.2, 7.2], fov: 40 }} gl={{ antialias: !lowPower, alpha: true }} frameloop={active ? "always" : "never"} aria-hidden>
         <Scene nodes={all} edges={edges} selected={selected} onSelect={onSelect} labelRefs={labelRefs} dragRot={dragRot} reduced={reduced} />
       </Canvas>
       {all.map((n) => (

@@ -9,7 +9,7 @@ import type { AiMeta, DocumentDTO, HealthEvent, LabValue } from "@/ai/types";
 import { CATEGORY_META, CertaintyBadge, NoRecords } from "@/components/common";
 import { SeriesChart } from "@/components/charts";
 import DocViewer from "@/components/DocViewer";
-import { AiModeChip, Badge, Button, Callout, Card, EmptyState, ErrorState, Field, flagLabel, flagTone, LimitsNote, LoadingBlock, MetaNotice, Modal, PageHeader, Segmented, useToast } from "@/components/ui";
+import { AiModeChip, Badge, Button, Callout, Card, EmptyState, ErrorState, Field, flagLabel, flagTone, LimitsNote, LoadingBlock, MetaNotice, Modal, PageHeader, Segmented, useToast, SummaryText } from "@/components/ui";
 import { apiFetch, useApi } from "@/lib/client";
 
 type Data = { timeline: TimelineResult; documents: DocumentDTO[]; ai: { effective: string; reason: string; provider: string } };
@@ -98,7 +98,7 @@ export default function TimelinePage() {
                 </Button>
               </div>
             </div>
-            <p className="mt-3 text-[14.5px] leading-relaxed text-navy-700">{summary?.text ?? tl.summary}</p>
+            <SummaryText className="mt-3 text-[14.5px] leading-relaxed text-navy-700" text={summary?.text ?? tl.summary} />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <AiModeChip meta={summary?.meta ?? { mode: "demo", provider: "SanoAI rule-based engine" }} />
               <span className="text-[12px] text-navy-400">Facts come from your documents; this wording is generated and never replaces them.</span>
