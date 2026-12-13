@@ -163,7 +163,7 @@ export default function Landing() {
             <a href="#tech" className="transition hover:text-white">Tech</a>
             <a href="#trust" className="transition hover:text-white">Trust</a>
             <Link href="/business" className="transition hover:text-white">For labs &amp; clinics</Link>
-            <a href="https://sanodownload.netlify.app" target="_blank" rel="noopener noreferrer" className="transition hover:text-white">Download app</a>
+            <Link href="/download" className="font-medium text-sano-300 transition hover:text-white">Download app</Link>
           </nav>
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle variant="site" fallback="midnight" />
@@ -212,9 +212,9 @@ export default function Landing() {
               <Link href="/login?demo=1" className="inline-flex h-12 items-center rounded-xl px-3 text-[15px] font-medium text-sano-300 underline-offset-4 transition hover:underline">
                 Explore the app, no sign-in
               </Link>
-              <a href="https://sanodownload.netlify.app" target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center rounded-xl px-3 text-[15px] font-medium text-navy-200 underline-offset-4 transition hover:text-white hover:underline">
-                Download the app
-              </a>
+              <Link href="/download" className="inline-flex h-12 items-center rounded-xl border border-sano-400/30 bg-sano-400/10 px-5 text-[15px] font-medium text-sano-300 transition hover:bg-sano-400/20">
+                Download App (.APK &amp; .EXE)
+              </Link>
             </Rise>
             <Rise d={0.3}>
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-navy-300">
@@ -504,6 +504,9 @@ export default function Landing() {
             <a href="#try" className="inline-flex h-12 items-center rounded-xl border border-white/20 px-7 text-[15px] font-medium text-white transition hover:bg-white/10">
               Back to the live demo
             </a>
+            <Link href="/download" className="inline-flex h-12 items-center rounded-xl border border-sano-400/30 bg-sano-400/10 px-7 text-[15px] font-medium text-sano-300 transition hover:bg-sano-400/20">
+              Download App (.APK &amp; .EXE)
+            </Link>
           </div>
         </Reveal>
       </section>
@@ -522,6 +525,7 @@ export default function Landing() {
             </p>
             <p className="mt-3 text-navy-300">
               © {new Date().getFullYear()} SanoAI ·{" "}
+              <Link href="/download" className="underline hover:text-white">Download app</Link> ·{" "}
               <Link href="/guides" className="underline hover:text-white">Guides to your reports</Link> ·{" "}
               <Link href="/business" className="underline hover:text-white">For labs &amp; clinics</Link> ·{" "}
               <Link href="/privacy" className="underline hover:text-white">Privacy &amp; responsible AI</Link> ·{" "}
