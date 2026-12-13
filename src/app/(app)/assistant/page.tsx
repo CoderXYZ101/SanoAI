@@ -4,6 +4,7 @@ import { BookOpen, FileText, Gauge, History, Mic, PanelLeftClose, PanelLeftOpen,
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { clearAsk, takeAsk } from "@/lib/askHandoff";
 import type { ChatMessageDTO, DocumentDTO } from "@/ai/types";
 import { Markdown } from "@/components/Markdown";
 import { AiModeChip, Button, Callout, ErrorState, LogoMark, useToast } from "@/components/ui";
@@ -37,7 +38,12 @@ function Assistant() {
   const [convs, setConvs] = useState<Conv[]>([]);
   const [convId, setConvId] = useState<string | null>(params.get("c"));
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
-  const [input, setInput] = useState(params.get("q") ?? "");
+  const [input, setInput] = useState("");
+  // a question typed on Home, handed over privately (not in the web address)
+  useEffect(() => {
+    const q = takeAsk();
+    if (q) setInput(q);
+  }, []);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<{ text: string; retry: string } | null>(null);
   const [showList, setShowList] = useState(false); // phones: the list slides over the chat
@@ -133,6 +139,7 @@ function Assistant() {
   async function send(text = input, spoken = false, language = lang) {
     const message = text.trim();
     if (!message || sending) return;
+    clearAsk();
     setInput("");
     setError(null);
     setSending(true);
