@@ -2,8 +2,9 @@
 import { Download, FlaskConical, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { TONES, TONE_INFO, type Tone } from "@/ai/tones";
 import type { EvalResult } from "@/ai/eval";
-import { Badge, Button, Callout, Card, ErrorState, Field, LoadingBlock, Modal, PageHeader, SectionTitle, Segmented, Toggle, useToast } from "@/components/ui";
+import { Badge, Button, Callout, Card, ErrorState, Field, LoadingBlock, Modal, PageHeader, SectionTitle, Toggle, useToast } from "@/components/ui";
 import AiKeysCard from "@/components/AiKeysCard";
 import { AiOptions } from "@/components/AiChoice";
 import { managedAiUrl } from "@/lib/aiKeys";
@@ -12,7 +13,7 @@ import { LANGUAGES } from "@/lib/languages";
 import { deleteCurrentAccount, useAuth } from "@/lib/auth";
 import { apiFetch, downloadFile, useApi } from "@/lib/client";
 
-interface Settings { consentExternalAi: boolean; consentChatMemory: boolean; readingLevel: "plain" | "detailed"; language: string }
+interface Settings { consentExternalAi: boolean; consentChatMemory: boolean; tone: Tone; language: string }
 interface Ai { provider: { id: string; label: string; model: string | null; configured: boolean }; chain?: { id: string; label: string; model: string | null; external: boolean }[]; consent: boolean; effective: "live" | "demo"; reason: string; allowance?: { used: number; limit: number } }
 interface Status { ai: { provider: string; label: string; model: string | null; configured: boolean; consent: boolean; effective: string; reason: string }; integrations: Record<string, { configured: boolean; implemented: boolean; note: string }>; security: { secretsConfigured: boolean; note: string } }
 interface Audit { entries: { id: string; module: string; provider: string; mode: string; sentToExternalService: boolean; consentGiven: boolean; payloadKB: number; outcome: string; detail: string | null; at: string }[] }
@@ -111,13 +112,20 @@ export default function SettingsPage() {
         </Card>
       </section>
 
+      <section id="tones" className="scroll-mt-24">
+        <SectionTitle title="Tones" />
+        <Card className="card-pad">
+          <Field label="Choose a tone" htmlFor="tone" hint={`${TONE_INFO[settings.tone].hint} Applies to AI-written chat answers.`}>
+            <select id="tone" className="field" value={settings.tone} onChange={(e) => update({ tone: e.target.value as Tone })}>
+              {TONES.map((t) => <option key={t} value={t}>{TONE_INFO[t].label}</option>)}
+            </select>
+          </Field>
+        </Card>
+      </section>
+
       <section>
         <SectionTitle title="Preferences" />
         <Card className="card-pad grid gap-6 sm:grid-cols-2">
-          <div>
-            <p className="mb-1.5 text-[13px] font-medium text-navy-700">Explanation level</p>
-            <Segmented value={settings.readingLevel} onChange={(v) => update({ readingLevel: v })} label="Reading level" options={[{ value: "plain", label: "Plain language" }, { value: "detailed", label: "Detailed" }]} />
-          </div>
           <Field label="Language for AI-written text" htmlFor="lang" hint="Applies when a live AI provider is used. Rule-based text is in English.">
             <select id="lang" className="field" value={settings.language} onChange={(e) => update({ language: e.target.value })}>
               {LANGS.map((l) => <option key={l}>{l}</option>)}

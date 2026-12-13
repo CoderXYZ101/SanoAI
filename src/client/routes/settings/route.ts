@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TONES } from "@/ai/tones";
 import { aiStatus } from "@/ai/structured";
 import { authed, parseBody } from "@/client/http";
 import { getSettings, updateSettings } from "@/lib/repo";
@@ -6,7 +7,7 @@ import { getSettings, updateSettings } from "@/lib/repo";
 const Body = z.object({
   consentExternalAi: z.boolean().optional(),
   consentChatMemory: z.boolean().optional(),
-  readingLevel: z.enum(["plain", "detailed"]).optional(),
+  tone: z.enum(TONES).optional(),
   language: z.string().trim().min(2).max(30).optional(),
 });
 

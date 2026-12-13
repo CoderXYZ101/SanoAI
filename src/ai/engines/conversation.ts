@@ -3,6 +3,7 @@ import { DIARY_RULES, diaryForPrompt, type DiarySummary } from "./diary";
 import { retrieve, type Retrieved } from "../knowledge/retrieve";
 import type { SourceRef, AiMeta, ChatCitation, ChatMessageDTO, DocumentDTO, HealthEvent } from "../types";
 import { LlmChatSchema } from "../types";
+import { toneInstruction, type Tone } from "@/ai/tones";
 import type { HealthProfile } from "@/lib/repo";
 import { triageAnyLanguage } from "../safetyNet";
 import { ENGLISH, replyLanguage } from "@/lib/languages";
@@ -128,7 +129,7 @@ export interface ChatInput {
   profile?: HealthProfile;
   useRecords: boolean;
   language: string;
-  readingLevel: "plain" | "detailed";
+  tone: Tone;
   /** Summary of the user's health diary; only passed when they allow records to be used. */
   diary?: DiarySummary | null;
 }
@@ -224,7 +225,7 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
       "Distinguish established facts from emerging/uncertain evidence. State what is unknown or missing. Never give percentages or probabilities.",
       "If the user's records are provided, you may refer to them, always as 'your records show…' and note that a clinician must interpret them. Do not claim a clinician made an error. When asked about one of their results, give its value, date and printed range exactly as listed; if it is not listed, say it is not in their records.",
       "Explain when medical attention is needed. Use short paragraphs and bullet points in Markdown. Fill 'known', 'unsure', 'missing' with up to 3 brief points each about THIS answer's certainty.",
-      `Reading level: ${inp.readingLevel === "plain" ? "plain language (about age 12–14)" : "detailed, with medical terms explained"}. Respond in English.`,
+      `${toneInstruction(inp.tone)} Respond in English.`,
       inp.useRecords && inp.diary ? DIARY_RULES : "",
       tri.level === "urgent" ? "The user's message includes warning signs: START the answer by urging prompt medical assessment." : "",
     ].filter(Boolean).join("\n"),
