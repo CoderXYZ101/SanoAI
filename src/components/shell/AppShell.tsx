@@ -1,7 +1,7 @@
 "use client";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Crown, Droplets, FileText, FolderHeart, Home, LogOut, Menu, MessageSquareHeart, Network, NotebookPen, PanelLeftClose, PanelLeftOpen, Pill, ScanSearch, Settings, ShieldCheck, Stethoscope, Waypoints, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, Crown, Download, Droplets, FileText, FolderHeart, Home, LogOut, Menu, MessageSquareHeart, Network, NotebookPen, PanelLeftClose, PanelLeftOpen, Pill, ScanSearch, Settings, ShieldCheck, Stethoscope, Waypoints, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode } from "react";
@@ -116,6 +116,18 @@ export default function AppShell({ user, ai, isAdmin, children }: ShellProps) {
             <Group title="More" items={more} onNavigate={onNavigate} />
           </>
         )}
+        {/* an outside site, so a plain link that opens in a new tab */}
+        <a
+          href="https://sanodownload.netlify.app/"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onNavigate}
+          title={compact ? "Download the App" : undefined}
+          className={clsx("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium text-navy-100 transition hover:bg-white/[0.07] hover:text-white", compact && "justify-center")}
+        >
+          <Download className="h-5 w-5 shrink-0 text-sano-300" strokeWidth={1.8} />
+          <span className={compact ? "sr-only" : "truncate"}>Download the App</span>
+        </a>
       </nav>
       <div className={clsx("space-y-3", compact ? "p-2" : "p-4")}>
         {compact && !onNavigate && (
