@@ -35,6 +35,7 @@ interface Raw {
   display_name: string;
   address?: Record<string, string>;
   extratags?: Record<string, string> | null;
+  importance?: number;
 }
 
 const BASE = "https://nominatim.openstreetmap.org/search";
@@ -66,10 +67,29 @@ function search(params: Record<string, string>): Promise<Raw[]> {
   return run;
 }
 
-/** Turns an area name or PIN code in India into coordinates. */
+/** A town, suburb, district and so on, as opposed to a shop or road that happens to carry the name. */
+const isArea = (r?: Raw) => r?.category === "place" || r?.category === "boundary";
+
+/**
+ * Which match the person meant. An Indian area wins unless a far better known place elsewhere has the same name.
+ * Without that, "New York" found a bakery in Mumbai.
+ */
+export function pickSpot(india: Raw[], world?: Raw): Raw | undefined {
+  const area = india.find(isArea);
+  if (area && (world?.importance ?? 0) - (area.importance ?? 0) < 0.25) return area;
+  return (isArea(world) ? world : india[0]) ?? world;
+}
+
+/** Turns an area name, city or Indian PIN code into coordinates. */
 export async function locate(query: string): Promise<Spot> {
   const q = query.trim();
-  const rows = await search(/^\d{6}$/.test(q) ? { postalcode: q, countrycodes: "in", limit: "1" } : { q, countrycodes: "in", limit: "1" });
+  let rows: Raw[];
+  if (/^\d{6}$/.test(q)) {
+    rows = await search({ postalcode: q, countrycodes: "in", limit: "1" });
+  } else {
+    const best = pickSpot(await search({ q, countrycodes: "in", limit: "5" }), (await search({ q, limit: "1" }))[0]);
+    rows = best ? [best] : [];
+  }
   if (!rows.length) throw new Error(`Couldn't find “${q}”. Try a nearby area name with the city, or a 6-digit PIN code.`);
   return { lat: Number(rows[0].lat), lon: Number(rows[0].lon), label: rows[0].display_name.split(",").slice(0, 3).join(",") };
 }
