@@ -3,6 +3,7 @@ import { ArrowRight, FileUp, HeartPulse, MessageSquareHeart, ScanSearch, Search,
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { setAsk } from "@/lib/askHandoff";
 import type { DocumentDTO, HealthEvent } from "@/ai/types";
 import { formatDate } from "@/ai/engines/dates";
 import { CRITICAL_LAB_ADVICE, type CriticalLab } from "@/ai/safety";
@@ -77,7 +78,8 @@ export default function HomePage() {
           className="relative mt-5 flex max-w-2xl gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            router.push(question.trim() ? `/assistant?q=${encodeURIComponent(question.trim())}` : "/assistant");
+            if (question.trim()) setAsk(question.trim());
+            router.push("/assistant");
           }}
         >
           <div className="relative flex-1">
