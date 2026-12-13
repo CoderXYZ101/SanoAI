@@ -1,5 +1,5 @@
 /**
- * SanoAI AI proxy — Cloudflare Worker (free tier). It holds YOUR AI key so that no user ever sees it.
+ * Sano AI proxy — Cloudflare Worker (free tier). It holds YOUR AI key so that no user ever sees it.
  * Setup: see AI-SETUP.md. Tested against the Firebase emulator with mocked AI providers (npm run test:ai).
  * NEVER write a key in this file or anywhere in the project: add it with `wrangler secret put`.
  *

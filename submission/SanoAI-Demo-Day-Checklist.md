@@ -3,7 +3,7 @@
 ## A. Before you travel (do once, at home, with Wi-Fi)
 1. Open https://sanoai-india.web.app on your phone AND laptop. Sign in with the DEMO account (create it now, verify the email).
 2. Click **Load sample patient**. Check: timeline, blind spots, languages, doctor brief, share link all open.
-3. Turn on **SanoAI AI** in Settings, ask one question in the chatbot, confirm a real answer comes back.
+3. Turn on **Sano AI** in Settings, ask one question in the chatbot, confirm a real answer comes back.
 4. Voice typing: click the mic, say one sentence in Hindi, confirm text appears.
 5. Open `submission/deck/SanoAI-Pitch-short.pptx` and play it once with sound. Check the music plays and no slide is cut off.
 6. Print or save to phone: the Code Walkthrough PDF, Review Sheets PDF, Script PDF, Bill of Materials (slide 27).

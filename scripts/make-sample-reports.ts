@@ -84,7 +84,7 @@ async function main() {
     const { events, documentDate } = extractWithRules({ id: "x", docType, title: file, text });
     console.log(`\n${file}: ${text.split("\n").length} lines read, document date ${documentDate?.iso ?? "not found"}, ${events.length} items found by the fixed rules`);
     for (const e of events) console.log(`   ${e.category.padEnd(10)} ${e.title} | ${e.values.map((v) => `${v.valueText} ${v.flag}`).join(", ")}`);
-    console.log(`   => with SanoAI AI on, this file is read by ${events.length >= 3 ? "the fixed rules" : "the AI (quotes checked word for word)"}`);
+    console.log(`   => with Sano AI on, this file is read by ${events.length >= 3 ? "the fixed rules" : "the AI (quotes checked word for word)"}`);
   }
   process.exit(0);
 }

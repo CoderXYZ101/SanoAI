@@ -1,6 +1,6 @@
-# SanoAI AI: give every user Claude, without giving anyone the key
+# Sano AI: give every user Claude, without giving anyone the key
 
-Users choose **SanoAI AI** or **Built-in rules**. The Claude key lives only in a small proxy on Cloudflare (free plan).
+Users choose **Sano AI** or **Built-in rules**. The Claude key lives only in a small proxy on Cloudflare (free plan).
 It is never in the website, in this folder or on GitHub.
 
 > **Never paste the key into any project file or a chat.** You type it once, at the prompt in step 4.
@@ -39,7 +39,7 @@ It is never in the website, in this folder or on GitHub.
    This also publishes the new security rules the allowance counter needs.
 
 ## What users get
-- A one-time question: **SanoAI AI** or **Built-in rules**. Changeable in Settings.
+- A one-time question: **Sano AI** or **Built-in rules**. Changeable in Settings.
 - Monthly requests: Free 100, Plus 500, Pro 1,500 (keep `LIMITS` in the proxy and `src/lib/billing.ts` the same).
 - If the AI is unavailable or the allowance is used up, built-in rules answer instead.
 - Optional: people running Ollama can use it under **Settings → Advanced**. It is tried first.

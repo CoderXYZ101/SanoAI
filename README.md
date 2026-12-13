@@ -5,7 +5,7 @@
 A Generative-AI healthcare intelligence platform that reconstructs your medical history from your own documents, shows what the records **don't** say, communicates uncertainty explicitly, links findings across specialties on an interactive 3D body map, and helps you talk to clinicians. It is an information tool — it cannot diagnose, treat or prescribe.
 
 ## Architecture (free, no server)
-`GitHub (code) → Firebase Hosting (static app) + Firebase Auth + Cloud Firestore`. All analysis engines run **in the browser**; Firestore security rules are the security boundary. AI is optional: with the proxy set up, users choose **SanoAI AI** (the owner's key, never visible to them) or **Built-in rules**; a local Ollama model is also supported. See **FIREBASE.md** (deploy), **AI-SETUP.md** (AI) and **BILLING.md** (plans).
+`GitHub (code) → Firebase Hosting (static app) + Firebase Auth + Cloud Firestore`. All analysis engines run **in the browser**; Firestore security rules are the security boundary. AI is optional: with the proxy set up, users choose **Sano AI** (the owner's key, never visible to them) or **Built-in rules**; a local Ollama model is also supported. See **FIREBASE.md** (deploy), **AI-SETUP.md** (AI) and **BILLING.md** (plans).
 
 ## Run it
 ```bash

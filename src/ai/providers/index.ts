@@ -39,7 +39,7 @@ export async function detectOllamaVision(baseUrl: string, model: string): Promis
   }
 }
 
-/** Account context for SanoAI AI (the proxy that holds the owner's keys). */
+/** Account context for Sano AI (the proxy that holds the owner's keys). */
 export interface ProviderContext {
   /** true while the signed-in user has AI requests left this month. */
   managedAllowed: boolean;
@@ -48,7 +48,7 @@ export interface ProviderContext {
 /**
  * The provider CHAIN.
  *  - With the AI proxy configured (NEXT_PUBLIC_MANAGED_AI_URL): users never handle keys. A local model (Ollama), if
- *    set up, comes first; then SanoAI AI; then the built-in rule engines. Pasted cloud keys are ignored.
+ *    set up, comes first; then Sano AI; then the built-in rule engines. Pasted cloud keys are ignored.
  *  - Without it (development / self-hosting): keys pasted into Settings, kept in that browser only:
  *    Gemini → DeepSeek → OpenRouter → Ollama (local) → Anthropic → built-in rule engines.
  */
@@ -59,7 +59,7 @@ export function resolveProviders(ctx: ProviderContext = { managedAllowed: false 
     : null;
   const url = managedAiUrl();
   if (url) {
-    const sanoAi = ctx.managedAllowed ? openaiCompatibleProvider({ id: "managed", label: "SanoAI AI", baseUrl: url, apiKey: async () => (await getIdToken()) ?? "", model: "managed", external: true, supportsImages: true, jsonMode: false, timeoutMs: 55_000 }) : null;
+    const sanoAi = ctx.managedAllowed ? openaiCompatibleProvider({ id: "managed", label: "Sano AI", baseUrl: url, apiKey: async () => (await getIdToken()) ?? "", model: "managed", external: true, supportsImages: true, jsonMode: false, timeoutMs: 55_000 }) : null;
     return [ollama, sanoAi].filter((p): p is LlmProvider => p !== null);
   }
   const out: LlmProvider[] = [];

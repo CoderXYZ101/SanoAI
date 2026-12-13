@@ -1,4 +1,4 @@
-# SanoAI AI proxy. Deploy:  npx wrangler deploy --config billing/managed-ai-worker/wrangler.toml
+# Sano AI proxy. Deploy:  npx wrangler deploy --config billing/managed-ai-worker/wrangler.toml
 # The Claude key is NOT written here. Add it with:
 #   npx wrangler secret put ANTHROPIC_API_KEY --config billing/managed-ai-worker/wrangler.toml
 name = "sanoai-ai"
