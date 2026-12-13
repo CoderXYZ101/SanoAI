@@ -310,6 +310,26 @@ const FREQ_RE =
 const DOSE_RE = /(\d+(?:\.\d+)?)\s*(mg|mcg|µg|μg|g|iu|ml|units?)\b/i;
 const STOPPED_RE = /\b(discontinu(ed|e)|stopp(ed|ing)|ceas(ed|e)|withdrawn|no longer|previously|was on|used to take)\b/i;
 
+/** A prescription line: "Tab. …", "2) Cap …", "Syrup …". */
+export const RX_LINE = /^\s*(?:\d+\s*[.)-]\s*)?(?:tab|tabs|tablet|cap|caps|capsule|syp|syrup|susp|suspension|inj|injection|oint|ointment|cream|gel|drops?|inhaler|sachet)\b\.?/i;
+
+/**
+ * A medicine that is not in the built-in list, kept exactly as written. It needs a strength or a "how often" on the
+ * same line, so that ordinary sentences starting with "Cream" or "Drops" are not read as medicines.
+ */
+function findUnlistedMedication(line: string): Medication | null {
+  const head = RX_LINE.exec(line);
+  if (!head) return null;
+  const rest = line.slice(head[0].length).trim();
+  const name = /^[a-z][a-z' +\/-]*?(?=\s*(?:\d|\(|,|:|–|—| - |$)|\s+(?:once|twice|thrice|daily|od|bd|bid|tds|tid|qid|hs|prn|sos)\b)/i.exec(rest)?.[0].replace(/[\s+\/-]+$/, "");
+  if (!name || name.length < 3) return null;
+  const after = rest.slice(name.length);
+  const dose = DOSE_RE.exec(after);
+  const freq = FREQ_RE.exec(after);
+  if (!dose && !freq && !/^[\s-]*\d/.test(after)) return null;
+  return { name, generic: name.toLowerCase(), drugClass: null, dose: dose ? `${dose[1]} ${dose[2].toLowerCase()}` : null, frequency: freq ? freq[0].trim() : null, status: STOPPED_RE.test(line) ? "stopped" : "active" };
+}
+
 function findMedication(line: string): Medication | null {
   for (const { name, def } of DRUG_NAME_INDEX) {
     const re = new RegExp(`(^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`, "i");
@@ -334,7 +354,7 @@ function findMedication(line: string): Medication | null {
     const freq = FREQ_RE.exec(line);
     return { name: "Vitamin D3 (cholecalciferol)", generic: "cholecalciferol", drugClass: "vitamin D supplement", dose: dose ? `${dose[1]} ${dose[2].toLowerCase()}` : null, frequency: freq ? freq[0].trim() : null, status: STOPPED_RE.test(line) ? "stopped" : "active" };
   }
-  return null;
+  return findUnlistedMedication(line);
 }
 
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

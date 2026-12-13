@@ -10,7 +10,7 @@ import { aiStatus, readableAttachments, runStructured, runText } from "../struct
 import type { DocType, HealthEvent, LabValue, LlmExtraction } from "../types";
 import { LlmExtractionSchema } from "../types";
 import { findDates } from "./dates";
-import { extractWithRules, parseLabLine } from "./rules";
+import { extractWithRules, parseLabLine, RX_LINE } from "./rules";
 import { getDocumentRow, getSettings, insertDocument, replaceEventsForDoc, updateDocument } from "@/lib/repo";
 
 /**
@@ -290,16 +290,15 @@ async function extractWithAi(userId: string, doc: { id: string; docType: DocType
 
 /**
  * Whether the rule-based reader already got what the document holds, so a second (slow) AI call is not needed.
- * Three or more events is plenty. A short prescription often has only one or two medicines, so for those: if every
- * prescription line ("Tab. …", "Cap. …", "Syp. …") produced a medicine, the rules found them all.
+ * A missed prescription line ("Tab. …", "Cap. …") always calls for the AI, however much else was found.
+ * Otherwise three or more events is plenty, and so is a short prescription whose every line produced a medicine.
  */
-const RX_LINE = /^\s*(?:\d+\s*[.)-]\s*)?(?:tab|tabs|tablet|cap|caps|capsule|syp|syrup|susp|suspension|inj|injection|oint|ointment|cream|gel|drops?|inhaler|sachet)\b\.?/i;
 export function rulesSuffice(text: string, events: HealthEvent[] | null): boolean {
   if (!events || !events.length) return false;
-  if (events.length >= 3) return true;
   const rxLines = text.split(/\r?\n/).filter((l) => RX_LINE.test(l)).length;
   const meds = events.filter((e) => e.category === "medication").length;
-  return rxLines > 0 && meds >= rxLines;
+  if (meds < rxLines) return false;
+  return rxLines > 0 || events.length >= 3;
 }
 
 export async function extractAndStore(userId: string, docId: string): Promise<{ events: number; method: "llm" | "rules"; discarded: number }> {
