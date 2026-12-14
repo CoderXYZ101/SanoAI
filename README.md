@@ -35,3 +35,13 @@ Medical Timeline reconstruction (source-linked, uncertain dates flagged) · Blin
 
 ## Measured accuracy (fictional reports, rule-based reader)
 `npx tsx scripts/measure-extraction.ts` generates 36 fictional lab reports in 11 layouts (five of them hard), plus prescription lines and symptom notes, and checks the reader against known answers: 275 of 277 lab values read, every flag right, no wrong or invented values, 18/18 medicines, 6/6 symptoms, 0/6 denied symptoms picked up. These are our own generated reports, so this is not real-world accuracy; scans and photos will do worse, and the AI-assisted reader is not measured. `npx tsx scripts/make-review-sheet.ts` prints review sheets for a clinician and native speakers. No review has happened yet.
+
+## SanoAI Bill of Materials
+
+Main components and costs for https://sanoai-india.web.app, against a budget of ₹5,000.
+
+Component	What it is	Cost (₹)	Note
+Website code	Next.js, React, TypeScript, Tailwind	0.00	Free, open source
+Hosting	Firebase Hosting	0.00	Free Spark plan
+Login and database	Firebase Auth + Firestore	0.00	Free daily quota (20,000 writes, 50,000 reads)
+AI relay	Cloudflare Worker	0.00	Free plan, 100,000 requests per day
