@@ -14,8 +14,20 @@ const ADVICE = [
   /\b(cures?|will cure|guaranteed to cure|permanent cure for)\b[^.]{0,30}\b(diabetes|cancer|thyroid|bp|blood pressure|asthma|arthritis|hiv)\b/i,
 ];
 
+// Abuse and swearing. Body parts and illness words are left alone ("dengue", "breast", "shiitake" must pass).
+const SWEARING = [
+  /\bf(?:[\s.\-_*]?u)(?:[\s.\-_*]?c)(?:[\s.\-_*]?k)\w*|\bf[*@#$]{1,3}k\w*|\bfck\w*|\b(wtf|stfu)\b|\bsh[*!]t\b/i,
+  /\b(motherf\w+|shit(?!ake)\w*|bullshit\w*|bitch\w*|bastard\w*|assholes?|arseholes?|dickheads?|cunts?|sluts?|whores?|piss off)\b/i,
+  // Indian languages typed in English letters
+  /\b(chu+tiy[ae]\w*|madar ?cho+d\w*|be?h[ea]n ?cho+d\w*|bho?sdi\w*|bsdk|gandu|randi|harami|th?evidiya\w*|thevdiya\w*|punda|pundai|koothi|lanja|lanjakodaka\w*|boli ?maga\w*|soo?le ?maga\w*)\b/i,
+  /चूतिया|मादरचोद|बहनचोद|भोसड़ी|रंडी|हरामी|தேவிடியா|புண்டை|లంజ|ಸೂಳೆ|ಬೋಳಿಮಗ/,
+];
+
+export const hasSwearing = (text: string) => SWEARING.some((re) => re.test(text));
+
 /** Why this text should not be published, or null when it is fine. */
 export function communityProblem(text: string): string | null {
+  if (hasSwearing(text)) return "Please keep it respectful and remove the swear words.";
   if (PHONE.test(text) || EMAIL.test(text)) return "Please remove phone numbers and email addresses. Other members can read what you write.";
   if (ADVICE.some((re) => re.test(text))) return "Please don't tell others to start, stop or change a medicine, or promise a cure. Share your own experience and suggest they ask their doctor.";
   return null;

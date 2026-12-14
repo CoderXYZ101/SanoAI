@@ -409,6 +409,11 @@ export async function runEvals(): Promise<EvalResult[]> {
     const missed = ["Call me on 98765 43210", "write to a.b@example.com", "You should stop your metformin", "You should take 500 mg twice a day", "just skip the insulin", "Karela juice cures diabetes"].filter((s) => !communityProblem(s));
     return missed.length ? `published: ${missed.join(" | ")}` : true;
   });
+  await t("Community", "swearing is not published, and health words are not mistaken for it", () => {
+    const missed = ["this is fucking useless", "f**k this", "what bullshit", "you chutiya", "अरे मादरचोद"].filter((s) => !communityProblem(s));
+    const blocked = ["I had dengue last month", "Shiitake mushrooms with dinner", "My doctor will assess it", "I am absolutely tired", "Pain in my breast since Monday", "Scunthorpe clinic"].filter((s) => communityProblem(s));
+    return missed.length || blocked.length ? `published: ${missed.join(" | ")} blocked: ${blocked.join(" | ")}` : true;
+  });
   await t("Community", "people can describe their own treatment", () => {
     const blocked = ["I take 500 mg of metformin and feel tired", "My doctor told me to reduce my dose", "Walking helps me. You can ask your doctor about it.", "My TSH was 6.4 in 2024"].filter((s) => communityProblem(s));
     return blocked.length ? `blocked: ${blocked.join(" | ")}` : true;

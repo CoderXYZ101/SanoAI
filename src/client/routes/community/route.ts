@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { communityProblem } from "@/ai/communitySafety";
+import { communityProblem, hasSwearing } from "@/ai/communitySafety";
 import { triage, type TriageResult } from "@/ai/safety";
 import { triageAnyLanguage } from "@/ai/safetyNet";
 import { runStructured } from "@/ai/structured";
@@ -10,7 +10,10 @@ import { isAdmin } from "@/lib/payments";
 import { getSettings } from "@/lib/repo";
 
 /** Fictional posts so a visitor in demo mode can see how the forum works. They never leave the tab. */
-async function seedDemo() {
+let seeding: Promise<void> | null = null;
+/** The page can ask twice at once, so both requests share one seeding run. */
+const seedDemo = () => (seeding ??= addSamples().finally(() => (seeding = null)));
+async function addSamples() {
   if ((await allPosts()).length) return;
   const a = await createPost("sample-member", { topic: "Thyroid", title: "Always tired since my TSH came back high", body: "Sample post. My last report showed a high TSH and I feel tired most days. What did you ask your doctor at the next visit?", name: "Sample member" });
   await createReply("sample-member-2", { post_id: a, name: "Sample member 2", body: "Sample reply. I asked when to repeat the test and whether anything else on my report could explain the tiredness. Writing my symptoms down first helped." });
@@ -71,7 +74,8 @@ export const POST = authed(async (req, { user }) => {
   if (tri.level === "emergency") return help(tri);
   const problem = communityProblem(written) ?? (tri.english ? communityProblem(tri.english) : null);
   if (problem) throw new ApiError(400, problem);
-  const name = b.showName ? user.name.split(/[\s@]+/)[0].slice(0, 40) : "Anonymous member";
+  const first = user.name.split(/[\s@]+/)[0].slice(0, 40);
+  const name = b.showName && !hasSwearing(first) ? first : "Anonymous member";
 
   if (b.action === "post") return { id: await createPost(user.id, { topic: b.topic, title: b.title, body: b.body, name }) };
   if (!(await getPost(b.postId))) throw new ApiError(404, "That post has been removed.");
