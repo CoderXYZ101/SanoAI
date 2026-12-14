@@ -74,7 +74,7 @@ export default function MobileNav() {
               </Link>
             </li>
             <li>
-              <a href="https://sanoai-download-page.netlify.app/" target="_blank" rel="noopener noreferrer" onClick={close} className={row}>
+              <a href="https://sanodownload.netlify.app/" target="_blank" rel="noopener noreferrer" onClick={close} className={row}>
                 Download app
               </a>
             </li>
