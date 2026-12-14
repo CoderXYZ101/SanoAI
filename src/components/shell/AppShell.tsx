@@ -1,10 +1,10 @@
 "use client";
 import clsx from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Crown, Download, Droplets, FileText, FolderHeart, Home, LogOut, Menu, MessageSquareHeart, Network, NotebookPen, PanelLeftClose, PanelLeftOpen, Pill, ScanSearch, Settings, ShieldCheck, Stethoscope, Waypoints, X, type LucideIcon } from "lucide-react";
+import { ChevronDown, Crown, Download, Droplets, FileText, FolderHeart, Home, LogOut, Menu, MessageSquareHeart, Network, NotebookPen, PanelLeftClose, PanelLeftOpen, Pill, ScanSearch, Settings, ShieldCheck, Stethoscope, Users, Waypoints, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Logo, LogoMark } from "@/components/ui";
 import { ResizeHandle, usePanel } from "@/components/shell/panels";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -24,6 +24,7 @@ const MAIN: Item[] = [
   { href: "/pharmacy", label: "Medicine", icon: Pill },
   { href: "/diary", label: "Health Diary", icon: NotebookPen },
   { href: "/brief", label: "Connect with Doctor", icon: FileText },
+  { href: "/community", label: "Community", icon: Users },
 ];
 const FIND_CARE: Item = { href: "/doctors", label: "Find care", icon: Stethoscope };
 const CHECKS: Item[] = [
@@ -67,9 +68,15 @@ function Group({ title, items, onNavigate }: { title: string; items: Item[]; onN
   const path = usePathname();
   const [choice, setChoice] = useState<boolean | null>(null);
   const open = choice ?? items.some((i) => isActive(path, i.href));
+  const box = useRef<HTMLDivElement>(null);
+  const toggle = () => {
+    setChoice(!open);
+    // on a short screen the items open below the fold, which looks like nothing happened
+    if (!open) window.setTimeout(() => box.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 0);
+  };
   return (
-    <div className="pt-2">
-      <button onClick={() => setChoice(!open)} aria-expanded={open} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] font-semibold text-navy-300 hover:text-white">
+    <div ref={box} className="pt-2">
+      <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] font-semibold text-navy-300 hover:text-white">
         {title}
         <ChevronDown className={clsx("h-4 w-4 transition", open && "rotate-180")} />
       </button>

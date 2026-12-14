@@ -155,9 +155,55 @@ service cloud.firestore {
       allow delete: if owns();
     }
 
+    // ── community forum: the only data other members can read ──
+    // A post carries no account id. sano_owners says who wrote it and is readable by that writer alone,
+    // so anonymous posts stay anonymous while the writer (or an administrator) can still remove them.
+    function ownerOf(id) { return get(/databases/$(database)/documents/sano_owners/$(id)).data.user_id; }
+    function wrote(id) { return signedIn() && exists(/databases/$(database)/documents/sano_owners/$(id)) && ownerOf(id) == request.auth.uid; }
+    function goodText(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    match /sano_owners/{id} {
+      allow read: if signedIn() && (resource == null || owns());
+      allow create: if ownsNew() && request.resource.data.id == id
+                    && request.resource.data.keys().hasOnly(['id', 'user_id', 'kind'])
+                    && !exists(/databases/$(database)/documents/sano_posts/$(id))
+                    && !exists(/databases/$(database)/documents/sano_replies/$(id));
+      allow delete: if owns();
+    }
+    match /sano_posts/{postId} {
+      allow read: if signedIn();
+      allow create: if wrote(postId)
+                    && request.resource.data.id == postId
+                    && request.resource.data.keys().hasOnly(['id', 'topic', 'title', 'body', 'name', 'created_at'])
+                    && goodText(request.resource.data.topic, 1, 40)
+                    && goodText(request.resource.data.title, 3, 120)
+                    && goodText(request.resource.data.body, 3, 1500)
+                    && goodText(request.resource.data.name, 1, 40)
+                    && goodText(request.resource.data.created_at, 10, 40);
+      allow delete: if wrote(postId) || isAdmin();
+    }
+    match /sano_replies/{replyId} {
+      allow read: if signedIn();
+      allow create: if wrote(replyId)
+                    && request.resource.data.id == replyId
+                    && request.resource.data.keys().hasOnly(['id', 'post_id', 'name', 'body', 'created_at'])
+                    && exists(/databases/$(database)/documents/sano_posts/$(request.resource.data.post_id))
+                    && goodText(request.resource.data.body, 2, 800)
+                    && goodText(request.resource.data.name, 1, 40)
+                    && goodText(request.resource.data.created_at, 10, 40);
+      // the writer, an administrator, or whoever wrote the post it sits under (so deleting a post clears its replies)
+      allow delete: if wrote(replyId) || isAdmin() || wrote(resource.data.post_id);
+    }
+    // reports: one per person per item; only administrators see other people's
+    match /sano_flags/{flagId} {
+      allow read: if isAdmin() || (signedIn() && (resource == null || owns()));
+      allow create: if ownsNew() && request.resource.data.id == flagId && flagId.matches('.*_' + request.auth.uid);
+      allow update: if owns() && ownsNew();
+      allow delete: if owns() || isAdmin();
+    }
+
     // ── everything else: strictly owner-only ──
     function ordinary(col) {
-      return col.matches('sano_.*') && !(col in ['sano_users', 'sano_admins', 'sano_payments', 'sano_payment_refs', 'sano_share_links', 'sano_codes', 'sano_leads', 'sano_usage', 'sano_events']);
+      return col.matches('sano_.*') && !(col in ['sano_users', 'sano_admins', 'sano_payments', 'sano_payment_refs', 'sano_share_links', 'sano_codes', 'sano_leads', 'sano_usage', 'sano_events', 'sano_owners', 'sano_posts', 'sano_replies', 'sano_flags']);
     }
     match /{col}/{docId} {
       // resource == null lets the app test whether a document exists (e.g. a cached analysis) without a permission error

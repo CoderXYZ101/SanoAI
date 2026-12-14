@@ -24,6 +24,8 @@ export default function PrivacyPage() {
             "In-app administrators can manage payment claims, sponsor codes and business enquiries. The rules give them no access to health records.",
             "The people who own the Firebase project can technically access the database through Google's console.",
             "A doctor share link can be opened by anyone who has the link, until it expires or you revoke it.",
+            "What you write in Community can be read by every signed-in member. It is shown as Anonymous member unless you choose to show your first name. Your account is not stored on the post.",
+            "Community posts in an emergency are not published; you are shown helpline numbers instead. Translating a post sends its text to the AI service, only if you have allowed that.",
           ],
         },
         {

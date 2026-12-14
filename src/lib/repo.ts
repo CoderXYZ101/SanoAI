@@ -1,4 +1,5 @@
 import { uuid } from "./uuid";
+import { deleteMyContent, myContent } from "./community";
 import { store } from "./store";
 import { TONES, type Tone } from "@/ai/tones";
 import type { DocType, DocumentDTO, HealthEvent } from "@/ai/types";
@@ -470,6 +471,8 @@ export async function listEnquiries(userId: string): Promise<EnqRow[]> {
 // ───────────────────────── account lifecycle ─────────────────────────
 const USER_COLLECTIONS = ["settings", "profiles", "documents", "events", "analyses", "conversations", "messages", "audit", "shares", "appointments", "doctor_messages", "pharmacy_enquiries", "file_chunks", "daily_logs", "share_links", "reports", "payments"];
 export async function deleteAccount(userId: string) {
+  await deleteMyContent(userId); // forum posts carry no account id, so they are found through their ownership notes
+  await store.deleteWhere("flags", { user_id: userId });
   for (const c of USER_COLLECTIONS) await store.deleteWhere(c, { user_id: userId });
   await store.delete("users", userId);
 }
@@ -478,6 +481,7 @@ export async function exportAccount(userId: string) {
   const docs = (await store.where("documents", { user_id: userId })) as unknown as DocRow[];
   const convs = await listConversations(userId, 1000);
   return {
+    community: await myContent(userId),
     exportedAt: now(),
     account: user ? { email: user.email, name: user.name, createdAt: user.created_at } : null,
     settings: await getSettings(userId),

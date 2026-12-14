@@ -6,7 +6,11 @@
   "hosting": {
     "public": "out",
     "cleanUrls": true,
-    "redirects": [{ "source": "/download{,/**}", "destination": "https://sanoai-download-page.netlify.app/", "type": 302 }],
+    "redirects": [
+      { "source": "/download{,/**}", "destination": "https://sanoai-download-page.netlify.app/", "type": 302 },
+      { "source": "/medicine", "destination": "/pharmacy", "type": 302 },
+      { "source": "/medicines", "destination": "/pharmacy", "type": 302 }
+    ],
     "ignore": [
       "firebase.json",
       "**/.*",

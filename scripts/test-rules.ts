@@ -6,6 +6,7 @@
 // static imports: the test must use the same Firebase module instance as the app code
 import { createUserWithEmailAndPassword, GoogleAuthProvider, sendEmailVerification, signInWithCredential, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { doc, getDoc, setDoc, terminate, updateDoc, writeBatch } from "firebase/firestore";
+import * as forum from "../src/lib/community";
 import { fbAuth, fbDb } from "../src/lib/firebase";
 import * as pay from "../src/lib/payments";
 import * as repo from "../src/lib/repo";
@@ -134,6 +135,37 @@ async function main() {
   await denied("cannot read another user's claim", () => store.get("payments", claimId));
   await denied("cannot list all claims", () => pay.allClaims());
   await denied("cannot read another user's record", () => store.get("events", `e-${run}`));
+
+  console.log("\nCommunity");
+  const words = { topic: "General", title: "A test post", body: "Hello everyone", name: "Anonymous member" };
+  let post = "";
+  let reply = "";
+  await login(alice.email);
+  await allowed("member publishes a post", async () => (post = await forum.createPost(alice.uid, words)));
+  await login(bob.email);
+  await allowed("another member reads posts", async () => {
+    if (!(await forum.allPosts()).some((p) => p.id === post)) throw new Error("post missing");
+  });
+  await denied("cannot find out who wrote a post", () => store.get("owners", post));
+  await denied("cannot claim someone else's post", () => store.set("owners", { id: post, user_id: bob.uid, kind: "post" }));
+  await denied("cannot delete someone else's post", () => store.delete("posts", post));
+  await denied("cannot edit someone else's post", () => updateDoc(doc(db, "sano_posts", post), { body: "changed" }));
+  await denied("cannot publish without an ownership note", () => store.set("posts", { id: `x-${run}`, ...words, created_at: new Date().toISOString() }));
+  await denied("cannot put an account id on a post", async () => {
+    await store.set("owners", { id: `y-${run}`, user_id: bob.uid, kind: "post" });
+    await store.set("posts", { id: `y-${run}`, user_id: alice.uid, ...words, created_at: new Date().toISOString() });
+  });
+  await denied("cannot publish an oversized post", () => forum.createPost(bob.uid, { ...words, body: "a".repeat(1600) }));
+  await allowed("member replies", async () => (reply = await forum.createReply(bob.uid, { post_id: post, name: "Bob", body: "Same here" })));
+  await allowed("member reports a post", () => forum.reportContent(bob.uid, "post", post));
+  await denied("cannot read everyone's reports", () => forum.reportCounts());
+  await login(alice.email);
+  await denied("cannot see another person's report", () => store.get("flags", `${post}_${bob.uid}`));
+  await allowed("writer of a post removes it with its replies", () => forum.removeContent("post", post));
+  await allowed("the reply under it is gone", async () => {
+    if (await store.get("replies", reply)) throw new Error("reply left behind");
+  });
+  await login(bob.email);
 
   console.log("\nAdministrator");
   const admin = await makeUser("admin");

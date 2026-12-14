@@ -97,9 +97,18 @@ export async function locate(query: string): Promise<Spot> {
 export function deviceLocation(): Promise<Spot> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error("This browser can't share a location. Type your area instead."));
+    const give = () => reject(new Error("Location wasn't shared. Type your area or PIN code instead."));
+    // the browser's own time limit does not start until permission is answered, so an ignored prompt would wait for ever
+    const stuck = setTimeout(give, 20_000);
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, label: "your location" }),
-      () => reject(new Error("Location wasn't shared. Type your area or PIN code instead.")),
+      (p) => {
+        clearTimeout(stuck);
+        resolve({ lat: p.coords.latitude, lon: p.coords.longitude, label: "your location" });
+      },
+      () => {
+        clearTimeout(stuck);
+        give();
+      },
       { timeout: 15_000, maximumAge: 300_000 },
     );
   });
