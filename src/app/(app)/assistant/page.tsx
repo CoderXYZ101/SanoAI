@@ -9,6 +9,7 @@ import type { ChatMessageDTO, DocumentDTO } from "@/ai/types";
 import { Markdown } from "@/components/Markdown";
 import { AiModeChip, Button, Callout, ErrorState, LogoMark, useToast } from "@/components/ui";
 import { ResizeHandle, usePanel } from "@/components/shell/panels";
+import { pendingSend, seenSend, startSend, type ChatReply, type PendingSend } from "@/lib/chatPending";
 import { apiFetch, ApiClientError } from "@/lib/client";
 import { transcribeSpeech } from "@/ai/transcribe";
 import { managedAiUrl } from "@/lib/aiKeys";
@@ -44,7 +45,11 @@ function Assistant() {
     const q = takeAsk();
     if (q) setInput(q);
   }, []);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState(false); // the chat on screen is waiting for its answer
+  const [waiting, setWaiting] = useState(false); // some chat is: one question at a time
+  const shown = useRef<PendingSend | null>(null); // the unanswered question whose chat is on screen
+  const screen = useRef({ convId, messages }); // what is on screen now, for callbacks that outlive a render
+  screen.current = { convId, messages };
   const [error, setError] = useState<{ text: string; retry: string } | null>(null);
   const [showList, setShowList] = useState(false); // phones: the list slides over the chat
   const [showSettings, setShowSettings] = useState(false);
@@ -62,6 +67,7 @@ function Assistant() {
   const alive = useRef(true);
   const recRef = useRef<Listening | null>(null);
   const userId = useAuth().user?.id;
+  const me = userId ?? "";
   const chosen = findLanguage(lang);
   useEffect(() => {
     setLang(window.localStorage.getItem(LANG_KEY) ?? "auto");
@@ -101,19 +107,40 @@ function Assistant() {
     apiFetch<{ settings: { consentChatMemory: boolean; consentExternalAi: boolean }; ai: { effective: string } }>("/api/auth/me").then((m) => { setCtx({ memory: m.settings.consentChatMemory, mode: m.ai.effective }); setAiAllowed(m.settings.consentExternalAi); }).catch(() => {});
   }, [loadList]);
 
+  /** Puts a chat that is still waiting for its answer on screen. */
+  const show = useCallback((s: PendingSend) => {
+    shown.current = s;
+    setConvId(s.convId);
+    setMessages([...s.before, s.question]);
+    setSending(true);
+    setTurnStart(s.before.length);
+    setTurn((t) => t + 1);
+  }, []);
+
   const open = useCallback(async (id: string | null) => {
-    setConvId(id);
+    shown.current = null;
+    setSending(false);
     setError(null);
     setShowList(false);
+    const unanswered = pendingSend(me);
+    if (id && unanswered?.convId === id) return show(unanswered);
+    setConvId(id);
     setTurnStart(-1);
     if (!id) return setMessages([]);
     try {
       jumpToEnd.current = true;
-      setMessages((await apiFetch<{ messages: ChatMessageDTO[] }>(`/api/chat/${id}`)).messages);
+      const loaded = (await apiFetch<{ messages: ChatMessageDTO[] }>(`/api/chat/${id}`)).messages;
+      setMessages(loaded);
+      // a new chat opened from the list before its first answer arrived
+      const s = pendingSend(me);
+      if (s && !s.convId && loaded.at(-1)?.role === "user" && loaded.at(-1)?.content === s.question.content) {
+        shown.current = s;
+        setSending(true);
+      }
     } catch (e) {
       setError({ text: (e as Error).message, retry: "" });
     }
-  }, []);
+  }, [me, show]);
 
   useEffect(() => {
     const c = params.get("c");
@@ -136,31 +163,66 @@ function Assistant() {
     scroller.current.scrollTop = scroller.current.scrollHeight;
   }, [messages]);
 
-  async function send(text = input, spoken = false, language = lang) {
+  /** Waits for an answer and shows it, unless the person has moved on to another page or chat. */
+  function watch(s: PendingSend, spoken = false) {
+    setWaiting(true);
+    const arrived = (done: () => void, failed = false) => {
+      // left the page: keep it for the next visit, and say when it is ready
+      if (!alive.current) {
+        if (!window.location.pathname.startsWith("/assistant")) toast(failed ? "Sano couldn't answer your question. Open Ask Sano to retry." : "Sano has answered. Open Ask Sano to read it.", failed ? "err" : "ok");
+        return;
+      }
+      seenSend(s);
+      setWaiting(false);
+      void loadList();
+      if (shown.current !== s) return; // reading another chat
+      shown.current = null;
+      setSending(false);
+      done();
+    };
+    s.reply.then(
+      (r) =>
+        arrived(() => {
+          setConvId(r.conversationId);
+          setMessages([...s.before, ...r.messages]);
+          // asked by voice → answer by voice
+          const reply = r.messages.find((x) => x.role === "assistant");
+          if (spoken && reply) speak(reply);
+        }),
+      (e) =>
+        arrived(() => {
+          setMessages(s.before);
+          setError({ text: e instanceof ApiClientError ? e.message : "Something went wrong.", retry: s.question.content });
+        }, true),
+    );
+  }
+
+  // back on this page: pick up the answer that was on its way
+  useEffect(() => {
+    const s = pendingSend(me);
+    if (!s) return;
+    if (!params.get("c") && !takeAsk()) show(s);
+    watch(s);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function send(text = input, spoken = false, language = lang) {
     const message = text.trim();
-    if (!message || sending) return;
+    if (!message || pendingSend(me)) return;
     clearAsk();
     setInput("");
     setError(null);
-    setSending(true);
-    const optimistic: ChatMessageDTO = { id: `tmp-${Date.now()}`, role: "user", content: message, createdAt: new Date().toISOString() };
-    setMessages((m) => [...m, optimistic]);
-    setTurnStart(messages.length);
-    setTurn((t) => t + 1);
-    try {
-      const r = await apiFetch<{ conversationId: string; messages: ChatMessageDTO[] }>("/api/chat", { method: "POST", json: { conversationId: convId, message, language } });
-      setConvId(r.conversationId);
-      setMessages((m) => [...m.filter((x) => x.id !== optimistic.id), ...r.messages]);
-      void loadList();
-      // asked by voice → answer by voice
-      const reply = r.messages.find((x) => x.role === "assistant");
-      if (spoken && reply) speak(reply);
-    } catch (e) {
-      setMessages((m) => m.filter((x) => x.id !== optimistic.id));
-      setError({ text: e instanceof ApiClientError ? e.message : "Something went wrong.", retry: message });
-    } finally {
-      setSending(false);
-    }
+    const { convId: conversationId, messages: before } = screen.current;
+    const s: PendingSend = {
+      userId: me,
+      convId: conversationId,
+      before,
+      question: { id: `tmp-${Date.now()}`, role: "user", content: message, createdAt: new Date().toISOString() },
+      reply: apiFetch<ChatReply>("/api/chat", { method: "POST", json: { conversationId, message, language } }),
+    };
+    startSend(s);
+    show(s);
+    watch(s, spoken);
   }
 
   async function upload(file: File) {
@@ -171,7 +233,7 @@ function Assistant() {
       fd.append("docType", "auto");
       const r = await apiFetch<{ document: DocumentDTO }>("/api/documents", { method: "POST", body: fd });
       toast(r.document.status === "processed" ? `${file.name} added to your records.` : `${file.name} saved but needs its text — see My Medical Records.`, r.document.status === "processed" ? "ok" : "err");
-      if (r.document.status === "processed") await send(`I just uploaded “${r.document.title}”. Please summarise my records, including this new document.`);
+      if (r.document.status === "processed") send(`I just uploaded “${r.document.title}”. Please summarise my records, including this new document.`);
     } catch (e) {
       toast((e as Error).message, "err");
     } finally {
@@ -192,7 +254,7 @@ function Assistant() {
           const heard = await transcribeSpeech(userId!, wav);
           if (!heard.text) return toast("I didn't catch any words. Please try again.", "err");
           setInput(heard.text);
-          await send(heard.text, true, chosen?.name ?? findLanguage(heard.language)?.name ?? lang);
+          send(heard.text, true, chosen?.name ?? findLanguage(heard.language)?.name ?? lang);
         } catch (e) {
           setDetectFailed(true);
           toast((e as Error).message, "err");
@@ -228,7 +290,7 @@ function Assistant() {
       onEnd: () => {
         if (!alive.current) return;
         setListening(false);
-        if (heard.trim()) void send(heard, true);
+        if (heard.trim()) send(heard, true);
       },
     });
   }
@@ -344,7 +406,7 @@ function Assistant() {
         <div className="shrink-0 px-3 pb-2 sm:px-6">
           <div className="mx-auto max-w-3xl">
             {status && <p className="mb-1 text-center text-[12.5px] font-medium text-sano-700" role="status">{status}</p>}
-            <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-end gap-1.5 rounded-3xl border border-navy-100 bg-white p-2 shadow-lift transition focus-within:border-sano-400 focus-within:ring-4 focus-within:ring-sano-200/40">
+            <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-1.5 rounded-3xl border border-navy-100 bg-white p-2 shadow-lift transition focus-within:border-sano-400 focus-within:ring-4 focus-within:ring-sano-200/40">
               <input ref={fileRef} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.csv,.docx,.html,.htm" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
               <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="Upload a medical document" title="Upload a document to your records" className="rounded-2xl p-2.5 text-navy-400 transition hover:bg-navy-50 hover:text-navy-700 disabled:opacity-50">
                 <Paperclip className={`h-5 w-5 ${uploading ? "animate-pulse" : ""}`} />
@@ -352,7 +414,7 @@ function Assistant() {
               <textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
                 rows={1}
                 maxLength={2000}
                 placeholder={chosen && chosen.name !== "English" ? chosen.placeholder : "Ask anything…"}
@@ -363,7 +425,7 @@ function Assistant() {
               <button type="button" onClick={toggleMic} disabled={understanding} aria-label={listening ? "Stop voice input" : "Start voice input"} className={`rounded-2xl p-2.5 transition ${listening ? "bg-rose-600 text-white shadow-lift" : "text-navy-400 hover:bg-navy-50 hover:text-sano-700"}`}>
                 {listening ? <Square className="h-5 w-5 animate-pulse" /> : <Mic className="h-5 w-5" />}
               </button>
-              <Button type="submit" disabled={!input.trim() || sending} aria-label="Send message" className="!h-11 !w-11 !rounded-2xl !p-0"><Send className="h-[18px] w-[18px]" /></Button>
+              <Button type="submit" disabled={!input.trim() || waiting} aria-label="Send message" className="!h-11 !w-11 !rounded-2xl !p-0"><Send className="h-[18px] w-[18px]" /></Button>
             </form>
             <p className="mt-1.5 text-center text-[11px] text-navy-400">SanoAI is not a doctor and can make mistakes. For emergencies call 112.</p>
           </div>
