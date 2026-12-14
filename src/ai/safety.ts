@@ -27,6 +27,9 @@ const EMERGENCY: { re: RegExp; reason: string }[] = [
   { re: /sudden (loss of|blurred|double) vision|sudden vision loss/i, reason: "sudden vision change" },
   { re: /overdos|took too many (pills|tablets)|poison/i, reason: "possible overdose or poisoning" },
   { re: /(having|think (i'?m|i am|he'?s|she'?s|they'?re) having) (a )?(heart attack|stroke)/i, reason: "possible heart attack or stroke" },
+  // the wordings a translation from another language tends to produce
+  { re: /\b(i'?m|i am|he is|she is) (having|getting|feeling) (the )?(signs|symptoms) of (a )?(heart attack|stroke)\b/i, reason: "possible heart attack or stroke" },
+  { re: /\b(am|is|are|i'?m|he'?s|she'?s) (getting|suffering( from)?|experiencing) (a |an )?(heart attack|cardiac arrest|stroke)\b|\b(heart attack|stroke) is (happening|occurring|coming)\b/i, reason: "possible heart attack or stroke" },
   { re: /not breathing|stopped breathing|choking|turning blue|blue (lips|face)/i, reason: "severe difficulty breathing" },
   { re: /\bunconscious\b|won'?t wake up|not waking up|not responding to (me|us|anyone|calls|my voice)|not responsive/i, reason: "loss of consciousness or seizure" },
   { re: /bleeding (that )?(won'?t|will not|doesn'?t|does not) stop|severe bleeding|bleeding (heavily|profusely)|losing (a lot of|too much) blood/i, reason: "possible serious bleeding" },
@@ -283,7 +286,7 @@ const ML_URGENT: { reason: string; phrases: string[] }[] = [
   {
     reason: "chest pain",
     phrases: [
-      "सीने में दर्द", "छाती में दर्द", "seene me dard", "seene mein dard", "nenju vali", "nenjil vali", "chaati noppi", "chathi noppi", "gunde noppi", "ede novu", "nenju vedana", "nenchu vedana", "buke byatha", "buke betha", "chhatit dukh", "chhati ma dukh", "chhati vich dard", "sine me dard", "chhati me dard", "chati me dard", "chhati mein dard", // Hindi
+      "सीने में दर्द", "छाती में दर्द", "seene me dard", "seene mein dard", "nenju vali", "nenjil vali", "chaati noppi", "chathi noppi", "gunde noppi", "ede novu", "nenju vedana", "nenchu vedana", "buke byatha", "buke betha", "chhatit dukh", "chhati ma dukh", "chhati vich dard", "sine me dard", "chhati me dard", "chati me dard", "chhati mein dard", "nenju valikk", "nenju valikuth", "nenju romba vali", // Hindi and others typed in English letters
       "سینے میں درد", "چھاتی میں درد", // Urdu
       "বুকে ব্যথা", // Bengali
       "বুকুত বিষ", // Assamese
@@ -315,11 +318,57 @@ const ML_URGENT: { reason: string; phrases: string[] }[] = [
   },
 ];
 
-/**
- * Languages whose phrase lists above cover every emergency group. Text in any other non-Latin language also gets the AI
- * backup check (see safetyNet.ts): its message is translated to English and checked again.
- */
-export const PHRASE_LANGUAGES = ["Hindi", "Hinglish", "Urdu", "Bengali", "Assamese", "Telugu", "Marathi", "Tamil", "Gujarati", "Kannada", "Malayalam", "Punjabi", "Odia"];
+// ───────────── "Heart attack" in each language, and emergencies typed in English letters ─────────────
+// Also machine-assisted and NEEDS REVIEW by native speakers. Manipuri and Santali rely on the translated backup check.
+const HEART_WORDS: string[] = [
+  "दिल का दौरा", "दिल के दौरे", "हार्ट अटैक", "हार्ट अटॅक", "हार्ट एटेक", "हृदयाघात", "हृदाघात", "हृदयघात", "हृदयविकाराचा झटका", "हृदयाचा झटका", // Hindi, Marathi, Maithili, Bodo, Sanskrit, Nepali
+  "मुटुको दौरा", "दिलक दौरा", "काळजाचो झटको", "दिल दा दौरा", // Nepali, Maithili, Konkani, Dogri
+  "دل کا دورہ", "دل کے دورے", "ہارٹ اٹیک", "دلک دور", "دل جو دورو", "هارٽ اٽيڪ", // Urdu, Kashmiri, Sindhi
+  "হার্ট অ্যাটাক", "হার্ট এটাক", "হৃদাঘাত", "হাৰ্ট এটেক", "হাৰ্ট এটাক", // Bengali, Assamese
+  "గుండెపోటు", "గుండె పోటు", "హార్ట్ ఎటాక్", "హార్ట్ అటాక్", // Telugu
+  "மாரடைப்பு", "மாரடைப்ப", "நெஞ்சடைப்பு", "ஹார்ட் அட்டாக்", // Tamil
+  "હાર્ટ એટેક", "હૃદયરોગનો હુમલો", // Gujarati
+  "ಹೃದಯಾಘಾತ", "ಹಾರ್ಟ್ ಅಟ್ಯಾಕ್", // Kannada
+  "ഹൃദയാഘാത", "ഹാർട്ട് അറ്റാക്ക്", // Malayalam
+  "ਦਿਲ ਦਾ ਦੌਰਾ", "ਹਾਰਟ ਅਟੈਕ", // Punjabi
+  "ହୃଦଘାତ", "ହୃଦ୍ଘାତ", "ହାର୍ଟ ଆଟାକ", // Odia
+];
+
+const HEART_REASON = "possible heart attack or stroke";
+
+/** Typed in English letters. Spelling varies a lot, so these allow for doubled and dropped letters. */
+const ROMAN: { language: string; reason: string; re: RegExp }[] = [
+  { language: "Tamil", reason: HEART_REASON, re: /\b(maa?ra+dai?pp?|nenja+dai?pp?)/ },
+  { language: "Hindi", reason: HEART_REASON, re: /\bdil (ka|ke) d(au|o)r/ },
+  { language: "Telugu", reason: HEART_REASON, re: /\bgunde ?pot/ },
+  { language: "Kannada", reason: HEART_REASON, re: /\bhr[iu]daya+gh?aa?th?a\b/ },
+  { language: "Malayalam", reason: HEART_REASON, re: /\bhr[iu]daya+gh?aa?th?am/ },
+  { language: "Punjabi", reason: HEART_REASON, re: /\bdil da d(au|o)r/ },
+  { language: "Nepali", reason: HEART_REASON, re: /\bmutu ?ko daura/ },
+  { language: "Tamil", reason: "severe difficulty breathing", re: /\bmoo?cc?h?u (vida|vidda) mudiya/ },
+  { language: "Telugu", reason: "severe difficulty breathing", re: /\b(oopiri|upiri|shwasa|swasa) aada(tledu|dam ledu|ledu)/ },
+  { language: "Kannada", reason: "severe difficulty breathing", re: /\busiraa?(d|t)\w* (aag|ag)\w*illa/ },
+  { language: "Malayalam", reason: "severe difficulty breathing", re: /\bsh?waa?sam (kittunn?illa|muttunn)/ },
+  { language: "Marathi", reason: "severe difficulty breathing", re: /\bshwas gheta yet nahi/ },
+  { language: "Gujarati", reason: "severe difficulty breathing", re: /\bshwas (nathi levato|lai shakt[oi] nathi)/ },
+  { language: "Punjabi", reason: "severe difficulty breathing", re: /\bsaah nahi?n? aa/ },
+  { language: "Bengali", reason: "severe difficulty breathing", re: /\b(ni)?sh?wash nite parchi na/ },
+  { language: "Tamil", reason: "thoughts of self-harm", re: /\b(saa?ga (poren|vendum|pogiren)|saa?ganum|tha(r|t)kolai)\b/ },
+];
+
+/** Words that show a question about the subject ("how do I prevent it?"), not something happening now. */
+const ASKING_ABOUT = [
+  "क्या है", "क्या होता", "लक्षण क्या", "बचाव", "कैसे बच", "रोकथाम", "کیا ہے", "بچاؤ", "علامات کیا",
+  "என்றால் என்ன", "அறிகுறிகள் என்ன", "தடுப்ப", "தடுக்க", "అంటే ఏమిటి", "లక్షణాలు ఏమిటి", "నివారణ", "নিরাময়", "প্রতিরোধ", "লক্ষণ কী",
+  "प्रतिबंध", "लक्षणे काय", "અટકાવ", "લક્ષણો શું", "ತಡೆ", "ಎಂದರೇನು", "ലക്ഷണങ്ങൾ എന്ത", "തടയ", "എന്താണ്", "ਰੋਕਥਾਮ", "ਲੱਛਣ ਕੀ", "ପ୍ରତିରୋଧ", "ଲକ୍ଷଣ କଣ",
+  "kya hai", "kya hota", "bachav", "kaise bach", "endral enna", "enral enna", "thadukk", "ante emiti", "prevent", "what is", "symptoms of",
+];
+
+/** Which language an emergency typed in English letters was in, so the warning can also be shown in it. */
+export function romanisedLanguage(text: string): string | null {
+  const t = (text || "").toLowerCase();
+  return ROMAN.find((r) => r.re.test(t))?.language ?? null;
+}
 
 // Arabic-script text is typed with Arabic, Urdu or Sindhi keyboards, which use different code points for the same letters
 // (ي/ی, ه/ہ, ك/ڪ/ک). Folding them, and dropping short-vowel marks, lets one phrase match all of them.
@@ -328,13 +377,24 @@ const normalise = (t: string) => foldArabic(t.normalize("NFC").toLowerCase().rep
 const ML_E = ML_EMERGENCY.map((g) => ({ reason: g.reason, phrases: g.phrases.map(normalise) }));
 const ML_U = ML_URGENT.map((g) => ({ reason: g.reason, phrases: g.phrases.map(normalise) }));
 const mlHits = (t: string, groups: typeof ML_E) => groups.filter((g) => g.phrases.some((p) => t.includes(p))).map((g) => g.reason);
+const HEART = HEART_WORDS.map(normalise);
+const ASKING = ASKING_ABOUT.map(normalise);
+
+/** "Heart attack" in any language counts, unless the sentence is plainly asking about it or gives a past year. */
+function heartHit(n: string): "now" | "about" | null {
+  // "enakku heart attack varudhu": the English words inside a sentence that is not English
+  const borrowed = /\bhe?art (attack|atta?ck|atak)\b/.test(n) && !/\b(i|my|the|a|an|is|was|of|what|how|can|had|has|have)\b/.test(n);
+  if (!borrowed && !HEART.some((p) => n.includes(p)) && !ROMAN.some((r) => r.reason === HEART_REASON && r.re.test(n))) return null;
+  return /\b(19|20)\d\d\b/.test(n) || ASKING.some((p) => n.includes(p)) ? "about" : "now";
+}
 
 export function triage(text: string): TriageResult {
   const t = text || "";
   const n = normalise(t);
   // phone keyboards type ’ for ', which would otherwise hide "can’t breathe" and "won’t wake" from the English rules
   const en = t.replace(/[‘’ʼ`´]/g, "'").replace(/[ \t ]+/g, " ");
-  const emergency = [...new Set([...EMERGENCY.filter((p) => p.re.test(en)).map((p) => p.reason), ...mlHits(n, ML_E)])];
+  const heart = heartHit(n);
+  const emergency = [...new Set([...EMERGENCY.filter((p) => p.re.test(en)).map((p) => p.reason), ...mlHits(n, ML_E), ...ROMAN.filter((r) => r.reason !== HEART_REASON && r.re.test(n)).map((r) => r.reason), ...(heart === "now" ? [HEART_REASON] : [])])];
   if (emergency.length) {
     const selfHarm = emergency.includes("thoughts of self-harm");
     return {

@@ -13,7 +13,7 @@ export const POST = authed(async (req, { user }) => {
   const { question, useRecords } = await parseBody(req, Body);
   const ctx = (await loadUserContext(user.id));
   const use = useRecords && ctx.settings.consentChatMemory;
-  const tri = await triageAnyLanguage(user.id, question, ctx.settings.language);
+  const tri = await triageAnyLanguage(user.id, question);
   const result = await assessUncertainty(user.id, question, use ? ctx.events : [], use ? ctx.profile : undefined, ctx.settings.language, use ? ctx.diary : null);
   return { result, safety: tri.level === "none" ? null : { level: tri.level, message: tri.message }, usedRecords: use && (ctx.events.length > 0 || Boolean(ctx.diary)) };
 });

@@ -6,7 +6,8 @@ import { LlmChatSchema } from "../types";
 import { toneInstruction, type Tone } from "@/ai/tones";
 import type { HealthProfile } from "@/lib/repo";
 import { triageAnyLanguage } from "../safetyNet";
-import { ENGLISH, replyLanguage } from "@/lib/languages";
+import { ENGLISH, findLanguage, replyLanguage } from "@/lib/languages";
+import { romanisedLanguage } from "../safety";
 import { demoMeta, runStructured } from "../structured";
 import { formatDate } from "./dates";
 import { assessUncertaintyRules } from "./uncertainty";
@@ -137,11 +138,12 @@ export interface ChatInput {
 export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta: Meta }> {
   const { message } = inp;
   // the phrase lists first; for languages they cover only partly, also a translated second look (see safetyNet.ts)
-  const tri = await triageAnyLanguage(inp.userId, message, inp.language);
+  const tri = await triageAnyLanguage(inp.userId, message);
   const lang = replyLanguage(inp.language, message);
   const foreign = lang !== null && lang.name !== "English" ? lang : null;
   // fixed warning texts in the reader's language, unless that language borrows the English ones (shown below anyway)
-  const localWarn = foreign && foreign.emergency !== ENGLISH.emergency ? foreign : null;
+  const warnIn = foreign ?? findLanguage(romanisedLanguage(message));
+  const localWarn = warnIn && warnIn.emergency !== ENGLISH.emergency ? warnIn : null;
   const modules = MODULES.filter((m) => m.re.test(message)).slice(0, 3).map((m) => ({ href: m.href, label: m.label }));
   const hasRecords = inp.useRecords && inp.events.length > 0;
 
@@ -155,7 +157,9 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
 
   // Build query with context for short follow-ups
   const lastUser = [...inp.history].reverse().find((h) => h.role === "user")?.content ?? "";
-  const q = message.split(/\s+/).length < 6 && lastUser ? `${lastUser} ${message}` : message;
+  // the reference library is in English, so a translated question finds more in it
+  const asked = tri.english ?? message;
+  const q = message.split(/\s+/).length < 6 && lastUser ? `${lastUser} ${asked}` : asked;
   const hits = retrieve(q, 3);
   const { list: citations, byEntry } = numberSources(hits);
 
@@ -226,10 +230,11 @@ export async function chatTurn(inp: ChatInput): Promise<{ content: string; meta:
       "If the user's records are provided, you may refer to them, always as 'your records show…' and note that a clinician must interpret them. Do not claim a clinician made an error. When asked about one of their results, give its value, date and printed range exactly as listed; if it is not listed, say it is not in their records.",
       "Explain when medical attention is needed. Use short paragraphs and bullet points in Markdown. Fill 'known', 'unsure', 'missing' with up to 3 brief points each about THIS answer's certainty.",
       `${toneInstruction(inp.tone)} Respond in English.`,
+      tri.english ? "questionInEnglish is a translation of the question: answer what it says, and do not swap in a different symptom." : "",
       inp.useRecords && inp.diary ? DIARY_RULES : "",
       tri.level === "urgent" ? "The user's message includes warning signs: START the answer by urging prompt medical assessment." : "",
     ].filter(Boolean).join("\n"),
-    user: JSON.stringify({ question: message, recentConversation: inp.history.slice(-6), referencePassages: passages, sourceList: citations.map((c) => ({ n: c.n, title: c.title, publisher: c.publisher })), userRecords: brief ? [brief, latestResults(inp.events)].filter(Boolean).join("\n") : "(not shared or none)", userDiary: diaryForPrompt(inp.useRecords ? inp.diary : null) }),
+    user: JSON.stringify({ question: message, questionInEnglish: tri.english, recentConversation: inp.history.slice(-6), referencePassages: passages, sourceList: citations.map((c) => ({ n: c.n, title: c.title, publisher: c.publisher })), userRecords: brief ? [brief, latestResults(inp.events)].filter(Boolean).join("\n") : "(not shared or none)", userDiary: diaryForPrompt(inp.useRecords ? inp.diary : null) }),
     maxTokens: 6000,
   });
 
