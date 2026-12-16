@@ -86,7 +86,7 @@ export default function CrossSpecialtyPage() {
       <PageHeader
         eyebrow="Body connections"
         title="How your health areas link"
-        description="See which parts of your health may be connected, based on your own records. These are things to ask about, not diagnoses."
+        description="Parts of your health that may be linked. Ask your doctor about them."
         actions={
           data.hasRecords && (
             <Button variant="secondary" onClick={run} loading={running} icon={<Sparkles className="h-4 w-4" />}>
@@ -96,7 +96,7 @@ export default function CrossSpecialtyPage() {
         }
       />
       {!data.hasRecords ? (
-        <NoRecords what="Cross-specialty analysis" onLoaded={reload} />
+        <NoRecords what="Your connections" onLoaded={reload} />
       ) : (
         <>
           <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
@@ -105,13 +105,13 @@ export default function CrossSpecialtyPage() {
               <BodyNetworkLazy className="relative h-[440px] w-full sm:h-[520px]" nodes={r.specialtiesInvolved.map((s) => ({ specialty: s.specialty, count: s.items.length }))} edges={r.edges.map((e) => ({ a: e.a, b: e.b, count: e.count }))} selected={selected} onSelect={setSelected} />
               <div className="pointer-events-none absolute bottom-3 left-4 right-4 flex items-end justify-between text-[11.5px] text-navy-300">
                 <span>Drag to rotate · click a region to focus</span>
-                <span>Arc thickness = number of connections found</span>
+                <span>Thicker line = more links</span>
               </div>
             </div>
             <div className="space-y-4">
               <Card className="card-pad">
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-[15px] font-semibold text-navy-900">Integrated summary</h2>
+                  <h2 className="text-[15px] font-semibold text-navy-900">Summary</h2>
                   <AiModeChip meta={r.meta} />
                 </div>
                 <SummaryText className="mt-2 text-[14px] leading-relaxed text-navy-700" text={r.integratedSummary} />
@@ -164,7 +164,7 @@ export default function CrossSpecialtyPage() {
 
           {r.coordinationQuestions.length > 0 && (
             <Card className="card-pad">
-              <h2 className="text-[15px] font-semibold text-navy-900">Questions that may need coordination between specialists</h2>
+              <h2 className="text-[15px] font-semibold text-navy-900">Questions for more than one doctor</h2>
               <ul className="mt-3 list-decimal space-y-1.5 pl-5 text-[14px] text-navy-700">
                 {r.coordinationQuestions.map((q) => (
                   <li key={q}>{q}</li>
@@ -175,7 +175,7 @@ export default function CrossSpecialtyPage() {
           <Card className="card-pad"><SourceList sources={r.sources} /></Card>
         </>
       )}
-      <LimitsNote>Connections describe associations documented in public medical references. They do not prove that one finding causes another and are not diagnoses. Only your clinicians can judge relevance to you.</LimitsNote>
+      <LimitsNote>Links from public medical sources. They do not prove a cause and are not diagnoses.</LimitsNote>
     </div>
   );
 }

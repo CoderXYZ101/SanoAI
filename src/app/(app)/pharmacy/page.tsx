@@ -15,7 +15,7 @@ export default function PharmacyPage() {
   const [tab, setTab] = useState<Tab>("mine");
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Medicines" title="Medicines and pharmacies" description="See the medicines in your own records, find a pharmacy near you, look up what a medicine is for, or have a label explained in plain words." />
+      <PageHeader eyebrow="Medicines" title="Medicines and pharmacies" description="Your medicines, pharmacies near you and help with labels." />
       <Segmented value={tab} onChange={setTab} label="Medicine tools" options={[{ value: "mine", label: "My medicines" }, { value: "near", label: "Pharmacies near me" }, { value: "medicines", label: "Look up a medicine" }, { value: "label", label: "Explain a label" }]} />
       {tab === "mine" && <MyMedicines />}
       {tab === "near" && (

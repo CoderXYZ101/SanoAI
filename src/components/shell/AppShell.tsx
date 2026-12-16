@@ -15,28 +15,30 @@ interface Item {
   label: string;
   icon: LucideIcon;
 }
-// Everyday places first, in plain words, then Find care, then the folding "Health checks" and "More" groups.
-const MAIN: Item[] = [
-  { href: "/dashboard", label: "Home", icon: Home },
-  { href: "/assistant", label: "Ask Sano", icon: MessageSquareHeart },
-  { href: "/records", label: "My Records", icon: FolderHeart },
-  { href: "/timeline", label: "Health Timeline", icon: Waypoints },
-  { href: "/pharmacy", label: "Medicine", icon: Pill },
-  { href: "/diary", label: "Health Diary", icon: NotebookPen },
-  { href: "/brief", label: "Connect with Doctor", icon: FileText },
-  { href: "/community", label: "Community", icon: Users },
-];
-const FIND_CARE: Item = { href: "/doctors", label: "Find care", icon: Stethoscope };
-const CHECKS: Item[] = [
-  { href: "/blind-spots", label: "What's missing", icon: ScanSearch },
-  { href: "/deficiency", label: "Nutrients check", icon: Droplets },
-  { href: "/cross-specialty", label: "Body connections", icon: Network },
+// Six places in the menu. Related pages sit together as tabs inside them, and every page keeps its own name.
+interface Section extends Item {
+  pages: Item[];
+}
+const page = (href: string, label: string, icon: LucideIcon): Item => ({ href, label, icon });
+const HOME = page("/dashboard", "Home", Home);
+const ASK = page("/assistant", "Ask Sano", MessageSquareHeart);
+const RECORDS = page("/records", "My Records", FolderHeart);
+const DOCTOR = page("/brief", "Connect with Doctor", FileText);
+const FIND_CARE = page("/doctors", "Find care", Stethoscope);
+const COMMUNITY = page("/community", "Community", Users);
+const SECTIONS: Section[] = [
+  { ...HOME, pages: [HOME] },
+  { ...ASK, pages: [ASK] },
+  { ...RECORDS, pages: [RECORDS, page("/timeline", "Health Timeline", Waypoints), page("/diary", "Health Diary", NotebookPen)] },
+  { ...page("/blind-spots", "Health checks", ScanSearch), pages: [page("/blind-spots", "What's missing", ScanSearch), page("/deficiency", "Nutrients check", Droplets), page("/cross-specialty", "Body connections", Network)] },
+  { ...DOCTOR, pages: [DOCTOR, FIND_CARE, page("/pharmacy", "Medicine", Pill)] },
+  { ...COMMUNITY, pages: [COMMUNITY] },
 ];
 const MORE: Item[] = [
   { href: "/pricing", label: "Plans", icon: Crown },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
-const TABS: Item[] = [MAIN[0], MAIN[1], MAIN[2], FIND_CARE];
+const TABS: Item[] = [HOME, ASK, RECORDS, FIND_CARE];
 
 export interface ShellProps {
   user: { name: string; email: string };
@@ -47,8 +49,9 @@ export interface ShellProps {
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(href + "/");
 
-function NavLink({ item, onNavigate, compact }: { item: Item; onNavigate?: () => void; compact?: boolean }) {
-  const active = isActive(usePathname(), item.href);
+function NavLink({ item, onNavigate, compact, current }: { item: Item; onNavigate?: () => void; compact?: boolean; current?: boolean }) {
+  const path = usePathname();
+  const active = current ?? isActive(path, item.href);
   const Icon = item.icon;
   return (
     <Link
@@ -99,6 +102,7 @@ export default function AppShell({ user, ai, isAdmin, children }: ShellProps) {
   }
 
   const chat = path.startsWith("/assistant");
+  const section = SECTIONS.find((s) => s.pages.some((p) => isActive(path, p.href)));
   const more = isAdmin ? [...MORE, { href: "/admin", label: "Admin", icon: ShieldCheck }] : MORE;
 
   const sidebar = (onNavigate?: () => void, compact = false) => (
@@ -114,15 +118,8 @@ export default function AppShell({ user, ai, isAdmin, children }: ShellProps) {
         )}
       </div>
       <nav aria-label="Main" className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-        {[...MAIN, FIND_CARE].map((i) => <NavLink key={i.href} item={i} onNavigate={onNavigate} compact={compact} />)}
-        {compact ? (
-          [...CHECKS, ...more].map((i) => <NavLink key={i.href} item={i} onNavigate={onNavigate} compact />)
-        ) : (
-          <>
-            <Group title="Health checks" items={CHECKS} onNavigate={onNavigate} />
-            <Group title="More" items={more} onNavigate={onNavigate} />
-          </>
-        )}
+        {SECTIONS.map((i) => <NavLink key={i.href} item={i} current={i === section} onNavigate={onNavigate} compact={compact} />)}
+        {compact ? more.map((i) => <NavLink key={i.href} item={i} onNavigate={onNavigate} compact />) : <Group title="More" items={more} onNavigate={onNavigate} />}
         {/* an outside site, so a plain link that opens in a new tab */}
         <a
           href="https://sanodownload.netlify.app"
@@ -220,6 +217,19 @@ export default function AppShell({ user, ai, isAdmin, children }: ShellProps) {
         </div>
         <AnimatePresence mode="wait">
           <motion.main key={path} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: "easeOut" }} className={chat ? "flex min-h-0 flex-1 flex-col" : "mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-8 sm:pt-7 lg:pb-12"}>
+            {section && section.pages.length > 1 && (
+              <nav aria-label={section.label} className="no-print mb-3 flex flex-wrap gap-1.5">
+                {section.pages.map((p) => {
+                  const on = isActive(path, p.href);
+                  return (
+                    <Link key={p.href} href={p.href} aria-current={on ? "page" : undefined} className={clsx("inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13.5px] font-medium ring-1 ring-inset transition", on ? "bg-navy-900 text-white ring-navy-900" : "bg-white text-navy-600 ring-navy-200 hover:bg-navy-50")}>
+                      <p.icon className="h-4 w-4" strokeWidth={1.8} />
+                      {p.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            )}
             {children}
           </motion.main>
         </AnimatePresence>

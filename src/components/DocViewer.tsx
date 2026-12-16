@@ -34,7 +34,7 @@ export default function DocViewer({ docId, highlight, onClose }: { docId: string
             <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-navy-500">
               <Badge tone={data.document.isDemo ? "amber" : "slate"}>{data.document.isDemo ? "Synthetic demo record" : data.document.originalName}</Badge>
               <span>Text source: {data.document.textSource === "ai-vision" ? "AI transcription of the image/PDF" : data.document.textSource === "on-device-ocr" ? "read on your device (text recognition, no AI): check the numbers" : data.document.textSource === "word-document" ? "Word document text" : data.document.textSource === "web-page" ? "web page text" : data.document.textSource === "pdf-text" ? "PDF text layer" : data.document.textSource === "manual" ? "pasted by you" : "file text"}</span>
-              <span>· Extraction: {data.document.extractionMethod === "ai-verified" ? "AI, quote-verified" : "rule-based"}</span>
+              <span>· Extraction: {data.document.extractionMethod === "ai-verified" ? "Read by AI, checked" : "rule-based"}</span>
             </div>
             <div className="flex items-center gap-3">
               <button onClick={() => openFile(`/api/documents/${data.document.id}/file`)} className="inline-flex items-center gap-1 text-[13px] font-medium text-sano-700 hover:underline">

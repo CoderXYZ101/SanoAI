@@ -66,16 +66,16 @@ export default function BlindSpotsPage() {
       <PageHeader
         eyebrow="What's missing"
         title="Gaps in your health records"
-        description="SanoAI looks for missing results, mismatched details and open questions, then turns them into questions for your doctor."
+        description="What your records don't show yet, and what to ask your doctor."
         actions={
           <Button onClick={run} loading={running} icon={<ScanSearch className="h-4 w-4" />} disabled={!hasRecords}>
-            {data.ai.effective === "live" ? "Run deeper AI analysis" : "Re-run analysis"}
+            {data.ai.effective === "live" ? "Ask AI to look again" : "Check again"}
           </Button>
         }
       />
 
       {!hasRecords ? (
-        <NoRecords what="The Blind-Spot Detector" onLoaded={reload} />
+        <NoRecords what="This check" onLoaded={reload} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
@@ -144,7 +144,7 @@ export default function BlindSpotsPage() {
           </div>
         </>
       )}
-      <LimitsNote>This tool highlights information for discussion. It does not diagnose, does not assess the quality of care, and cannot know what happened outside your documents.</LimitsNote>
+      <LimitsNote>Things to talk about, not a diagnosis.</LimitsNote>
     </div>
   );
 }

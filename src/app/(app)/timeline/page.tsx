@@ -72,7 +72,7 @@ export default function TimelinePage() {
       <PageHeader
         eyebrow="Health Timeline"
         title="Your health, in order"
-        description="Everything from your reports on one timeline. Open any item to see the exact line it came from."
+        description="Your reports in date order. Open any item to see where it came from."
         actions={
           <>
             <Button variant="secondary" icon={<FilePlus2 className="h-4 w-4" />} onClick={() => setAdding(true)} disabled={!data.documents.length}>
@@ -101,7 +101,7 @@ export default function TimelinePage() {
             <SummaryText className="mt-3 text-[14.5px] leading-relaxed text-navy-700" text={summary?.text ?? tl.summary} />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <AiModeChip meta={summary?.meta ?? { mode: "demo", provider: "SanoAI rule-based engine" }} />
-              <span className="text-[12px] text-navy-400">Facts come from your documents; this wording is generated and never replaces them.</span>
+              <span className="text-[12px] text-navy-400">A short summary of your documents.</span>
             </div>
             <MetaNotice meta={summary?.meta} />
           </Card>
@@ -218,7 +218,7 @@ function EventCard({ e, doc, index, onOpen }: { e: HealthEvent; doc?: DocumentDT
               <span className="text-[12px] text-navy-400">{formatDate(e.date)}</span>
               <CertaintyBadge c={e.dateCertainty} edited={e.userEdited} />
               {e.method === "manual" && <Badge tone="teal">Added by you</Badge>}
-              {e.confidence !== "high" && <Badge tone="amber">Verify extraction</Badge>}
+              {e.confidence !== "high" && <Badge tone="amber">Check it</Badge>}
             </div>
             <p className="mt-1.5 text-[15px] font-semibold text-navy-900">{e.title}</p>
             {e.category === "lab" && abnormal.length > 0 && (
@@ -317,7 +317,7 @@ function Changes({ tl, docs, onOpen }: { tl: TimelineResult; docs: Map<string, D
     <div className="grid gap-6 lg:grid-cols-2">
       <Card className="card-pad">
         <h3 className="text-[15px] font-semibold text-navy-900">Changes between reports</h3>
-        <p className="mb-3 text-[13px] text-navy-500">Computed directly from your recorded values.</p>
+        <p className="mb-3 text-[13px] text-navy-500">Worked out from your results.</p>
         {tl.changes.length === 0 ? (
           <p className="text-sm text-navy-500">Nothing measured more than once yet.</p>
         ) : (
@@ -352,7 +352,7 @@ function Changes({ tl, docs, onOpen }: { tl: TimelineResult; docs: Map<string, D
       </Card>
       <Card className="card-pad">
         <h3 className="text-[15px] font-semibold text-navy-900">Missing or unclear information</h3>
-        <p className="mb-3 text-[13px] text-navy-500">Things SanoAI could not pin down — flagged rather than filled in.</p>
+        <p className="mb-3 text-[13px] text-navy-500">Things that were unclear. We did not guess.</p>
         {tl.gaps.length === 0 ? (
           <Callout tone="teal" title="No unclear items found" />
         ) : (
@@ -416,7 +416,7 @@ function EventModal({ event, doc, onClose, onViewSource, onChanged }: { event: H
             <Badge tone="slate">{e.specialty}</Badge>
             <span className="text-[13px] font-medium text-navy-700">{formatDate(e.date)}</span>
             <CertaintyBadge c={e.dateCertainty} edited={e.userEdited} />
-            <Badge tone="slate">{e.method === "llm" ? "Extracted by AI, quote-verified" : e.method === "manual" ? "Entered by you" : "Rule-based extraction"}</Badge>
+            <Badge tone="slate">{e.method === "llm" ? "Read by AI and checked" : e.method === "manual" ? "Entered by you" : "Read by built-in rules"}</Badge>
           </div>
           {e.details && <p className="text-[14px] leading-relaxed text-navy-700">{e.details}</p>}
 

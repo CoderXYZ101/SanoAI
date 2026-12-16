@@ -42,7 +42,7 @@ export default function CommunityPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Community" title="Talk with others" description="Share what you are going through, ask how others manage, and read it in your own language." />
+      <PageHeader eyebrow="Community" title="Talk with others" description="Ask others and share what helped you." />
       <Callout tone="info">
         Members are not doctors, and posts are not medical advice. Don&apos;t share full names, phone numbers or reports. In an emergency call <a className="font-semibold underline" href="tel:112">112</a>. For emotional support call Tele-MANAS <a className="font-semibold underline" href="tel:14416">14416</a>.
       </Callout>

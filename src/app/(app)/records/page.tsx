@@ -108,7 +108,7 @@ function Records() {
       <PageHeader
         eyebrow="My records"
         title="Your reports in one place"
-        description="Add reports, prescriptions and summaries. Only you can see them."
+        description="Add your reports and prescriptions. Only you can see them."
         actions={
           hasDemo ? (
             <Button variant="secondary" onClick={() => act("demo", () => apiFetch("/api/documents/demo", { method: "DELETE" }), "Demo records removed.")} loading={busyId === "demo"} icon={<Trash2 className="h-4 w-4" />}>
@@ -140,8 +140,8 @@ function Records() {
           {uploading ? (
             <div role="status" className="flex flex-col items-center gap-2">
               <Loader2 className="h-8 w-8 animate-spin text-sano-500" />
-              <p className="text-sm font-medium text-navy-700">Reading and verifying {uploading}…</p>
-              <p className="text-xs text-navy-400">Extracting text, then extracting facts with source quotes.</p>
+              <p className="text-sm font-medium text-navy-700">Reading your file {uploading}…</p>
+              <p className="text-xs text-navy-400">Finding the facts and where each one is written.</p>
             </div>
           ) : (
             <>
@@ -197,7 +197,7 @@ function Records() {
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-navy-400">
                         <Badge tone="slate">{DOC_TYPES.find((t) => t.value === d.docType)?.label}</Badge>
                         {d.isDemo && <Badge tone="amber">Synthetic demo</Badge>}
-                        <Badge tone={d.status === "processed" ? "green" : "amber"}>{d.status === "processed" ? `Analysed · ${d.extractionMethod === "ai-verified" ? "AI, quote-verified" : "rule-based"}` : "Needs text"}</Badge>
+                        <Badge tone={d.status === "processed" ? "green" : "amber"}>{d.status === "processed" ? `Analysed · ${d.extractionMethod === "ai-verified" ? "Read by AI, checked" : "rule-based"}` : "Needs text"}</Badge>
                         <span>{(d.size / 1024).toFixed(0)} KB · {new Date(d.createdAt).toLocaleDateString("en-IN")}</span>
                       </div>
                       {d.statusDetail && <p className="mt-1.5 text-[12.5px] text-amber-700">{d.statusDetail}</p>}
@@ -230,7 +230,7 @@ function Records() {
 
       <HealthProfile />
 
-      <LimitsNote>You can delete any document at any time. Deleting erases the stored file and every fact extracted from it. Extraction can contain mistakes — open a document to compare what was extracted with the original.</LimitsNote>
+      <LimitsNote>You can delete any document at any time. Deleting erases the stored file and every fact extracted from it. Mistakes can happen. Open a document to check it.</LimitsNote>
 
       <DocViewer docId={view} onClose={() => setView(null)} />
 

@@ -102,7 +102,7 @@ export default function PricingPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader eyebrow="Plans" title="Start free. Pay only if it helps your care." description="The core intelligence and every safety feature are free. Every plan includes Sano AI; paid plans add more AI answers, documents, secure doctor links and diary history." actions={<Segmented value={period} onChange={setPeriod} label="Billing period" options={[{ value: "month", label: "Monthly" }, { value: "year", label: "Yearly · 2 months free" }]} />} />
+      <PageHeader eyebrow="Plans" title="Start free. Pay only if it helps your care." description="Free to use. Paid plans give you more room." actions={<Segmented value={period} onChange={setPeriod} label="Billing period" options={[{ value: "month", label: "Monthly" }, { value: "year", label: "Yearly · 2 months free" }]} />} />
 
       {data.demoBilling && <Callout tone="warn" title="Demo billing is on">Plans switch instantly for this demonstration and no payment is taken.</Callout>}
 

@@ -15,7 +15,7 @@ export default function BriefPage() {
   return (
     <div className="space-y-6">
       <div className="no-print">
-        <PageHeader eyebrow="For your doctor" title="Your one-page summary" description="Made only from your own reports. Print it, save it as a PDF, or copy it into a message." actions={data.hasRecords && (<><CopyButton text={data.text} label="Copy as text" /><Button icon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>Print / save as PDF</Button></>)} />
+        <PageHeader eyebrow="For your doctor" title="Your one-page summary" description="Made from your reports. Print it or copy it." actions={data.hasRecords && (<><CopyButton text={data.text} label="Copy as text" /><Button icon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>Print / save as PDF</Button></>)} />
       </div>
       {!data.hasRecords ? (
         <NoRecords what="The doctor brief" onLoaded={reload} />
@@ -39,7 +39,7 @@ export default function BriefPage() {
             </table>
           </Section>
           {b.symptoms.length > 0 && <Section title="Symptoms noted in records"><p>{b.symptoms.join(" · ")}</p></Section>}
-          {b.conflicts.length > 0 && <Section title="Records that may need reconciling"><ul>{b.conflicts.map((c) => <li key={c}>{c}</li>)}</ul></Section>}
+          {b.conflicts.length > 0 && <Section title="Things that don't match"><ul>{b.conflicts.map((c) => <li key={c}>{c}</li>)}</ul></Section>}
           <Section title="Questions I'd like to discuss"><ol className="list-decimal pl-5">{b.openQuestions.map((q) => <li key={q.title}>{q.title}</li>)}</ol></Section>
           <p className="border-t border-navy-100 pt-4 text-[11.5px] leading-relaxed text-navy-400">{b.disclaimer}</p>
         </Card>
