@@ -194,9 +194,9 @@ function DiaryTabs() {
   return (
     <div className="space-y-6">
       {tab === "log" ? (
-        <PageHeader eyebrow="Health diary" title="How are you today?" description="Log your day in under a minute." />
+        <PageHeader eyebrow="Health diary" title="How are you today?" description="Note your sleep, mood, energy and symptoms in under a minute, and watch the pattern over time." />
       ) : (
-        <PageHeader eyebrow="Health diary" title="What's known, and what isn't" description="Ask a question and see what is known and what isn't." />
+        <PageHeader eyebrow="Health diary" title="What's known, and what isn't" description="Ask a question and see what your records and diary support, what is only possible, and what is still missing." />
       )}
       <Segmented
         value={tab}

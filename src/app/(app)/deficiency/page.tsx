@@ -113,9 +113,9 @@ export default function DeficiencyPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Nutrients check" title="Your vitamins and blood values" description="Your results next to each lab's normal range." />
+      <PageHeader eyebrow="Nutrients check" title="Your vitamins and blood values" description="Your results compared with the range printed on each lab report, explained in simple words." />
       {!data.hasRecords ? (
-        <NoRecords what="This check" onLoaded={reload} />
+        <NoRecords what="The Deficiency Finder" onLoaded={reload} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
@@ -162,7 +162,7 @@ export default function DeficiencyPage() {
           <Card className="card-pad"><SourceList sources={r.sources} /></Card>
         </>
       )}
-      <LimitsNote>Not a diagnosis. Ask your doctor before taking any supplement.</LimitsNote>
+      <LimitsNote>SanoAI does not diagnose nutritional deficiencies, does not recommend supplements or doses, and cannot replace a clinical assessment. Reference ranges vary between laboratories.</LimitsNote>
     </div>
   );
 }

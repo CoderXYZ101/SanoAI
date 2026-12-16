@@ -54,7 +54,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader eyebrow="Settings" title="Your privacy and AI" description="Choose how Sano answers and control your data." />
+      <PageHeader eyebrow="Settings" title="Your privacy and AI" description="Choose how SanoAI answers, and see everything it has done with your information." />
 
       {managedAiUrl() ? (
         <section id="ai" className="scroll-mt-24">
@@ -135,7 +135,7 @@ export default function SettingsPage() {
       </section>
 
       <section>
-        <SectionTitle title="AI log" hint="Each time AI was used. Your content is not stored here." />
+        <SectionTitle title="AI transparency ledger" hint="Every attempt to use an AI model — what, where, how much, and the outcome. Never the content itself." />
         <Card className="overflow-hidden">
           {audit.loading && !audit.data ? <div className="p-5"><LoadingBlock rows={2} /></div> : audit.data && audit.data.entries.length ? (
             <div className="max-h-80 overflow-auto">
@@ -160,7 +160,7 @@ export default function SettingsPage() {
       </section>
 
       <section>
-        <SectionTitle title="What is working" hint="What is switched on" />
+        <SectionTitle title="What is working" hint="An honest report for this installation" />
         <Card className="card-pad">
           {status.data ? (
             <ul className="space-y-3 text-[13.5px]">
@@ -175,7 +175,7 @@ export default function SettingsPage() {
       </section>
 
       <section>
-        <SectionTitle title="Test the app" hint="Run the built-in tests." action={<Button variant="secondary" loading={evalBusy} icon={<FlaskConical className="h-4 w-4" />} onClick={async () => { setEvalBusy(true); try { setEvals(await apiFetch("/api/system/eval", { method: "POST" })); } catch (e) { toast((e as Error).message, "err"); } finally { setEvalBusy(false); } }}>Run checks</Button>} />
+        <SectionTitle title="Module self-checks" hint="Run the independent evaluation suite for every AI module — no network or key needed." action={<Button variant="secondary" loading={evalBusy} icon={<FlaskConical className="h-4 w-4" />} onClick={async () => { setEvalBusy(true); try { setEvals(await apiFetch("/api/system/eval", { method: "POST" })); } catch (e) { toast((e as Error).message, "err"); } finally { setEvalBusy(false); } }}>Run checks</Button>} />
         {evals && (
           <Card className="card-pad">
             <p className="mb-3 text-[14px] font-semibold text-navy-900">{evals.passed}/{evals.total} checks passed</p>

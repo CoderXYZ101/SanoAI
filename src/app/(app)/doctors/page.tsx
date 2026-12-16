@@ -7,7 +7,7 @@ import { Button, Card, PageHeader } from "@/components/ui";
 export default function FindCarePage() {
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Find care" title="Doctors and hospitals near you" description="Find places near you, then call or get directions." />
+      <PageHeader eyebrow="Find care" title="Doctors and hospitals near you" description="Search real places around you, call or get directions, and take a one-page summary of your records with you." />
 
       <div className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center">
         <Siren className="h-7 w-7 shrink-0 text-rose-600" />
