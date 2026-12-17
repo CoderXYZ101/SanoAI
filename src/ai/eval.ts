@@ -26,6 +26,7 @@ import { communityProblem } from "./communitySafety";
 import { needsBackupTriage, triageAnyLanguage } from "./safetyNet";
 import type { DocumentDTO, HealthEvent } from "./types";
 import { docxToText, htmlToText } from "./engines/fileText";
+import { looksLikeXray, xrayEvent, xrayText, type XrayReading } from "./engines/xray";
 
 /** Builds a minimal zip with one stored (uncompressed) file, to test the Word reader without a real .docx. */
 function zipStored(name: string, content: string): Uint8Array {
@@ -497,6 +498,18 @@ export async function runEvals(): Promise<EvalResult[]> {
   await t("Pharmacy Connector", "enquiry never claims stock and flags prescription-only items", () => {
     const e = composeEnquiry({ pharmacyName: "Demo Pharmacy", items: [{ name: "amoxicillin" }, { name: "paracetamol" }], hasPrescription: true, allergies: [], userName: "A" });
     return e.rxItems.length === 1 && !/in stock|available now/i.test(e.message.replace("whether the following are currently available", "")) ? true : e.message;
+  });
+
+  // ── X-ray reader ──
+  const xr: XrayReading = { isXray: true, bodyPart: "chest", view: "front view", quality: "good", summary: "The lungs appear clear on both sides.", observations: ["The heart looks a normal size."], askDoctor: ["Should I have a follow-up picture?"] };
+  await t("X-ray reader", "a grey, mid-dark picture is a candidate; a coloured photo or a white page is not", () => looksLikeXray({ saturation: 4, brightness: 90 }) && !looksLikeXray({ saturation: 40, brightness: 110 }) && !looksLikeXray({ saturation: 3, brightness: 235 }));
+  await t("X-ray reader", "stored text names the picture and says it is not a diagnosis", () => {
+    const { title, text } = xrayText(xr);
+    return title === "Chest X-ray" && /not a diagnosis/i.test(text.split("\n")[0]) && /Only a radiologist/i.test(text) && /front view/.test(text) ? true : text;
+  });
+  await t("X-ray reader", "its timeline entry is low confidence and marked as an AI description", () => {
+    const e = xrayEvent("d1", xr, "Chest X-ray");
+    return e.confidence === "low" && e.category === "imaging" && /AI description/.test(e.title) && e.specialty === "Cardiology" ? true : JSON.stringify(e);
   });
 
   return out;

@@ -4,7 +4,8 @@ import { DOC_TYPES, type DocType } from "@/ai/constants";
 import { ApiError, authed, rateLimit } from "@/client/http";
 import { assertWithin, PlanLimitError } from "@/lib/billing";
 import { deleteStored, MAX_UPLOAD_BYTES, saveFile, validateUpload } from "@/lib/files";
-import { getDocument, insertDocument, listDocuments, updateDocument } from "@/lib/repo";
+import { readXray, xrayEvent } from "@/ai/engines/xray";
+import { getDocument, insertDocument, listDocuments, replaceEventsForDoc, updateDocument } from "@/lib/repo";
 
 export const GET = authed(async (_req, { user }) => ({ documents: await listDocuments(user.id) }));
 
@@ -34,11 +35,16 @@ export const POST = authed(async (req, { user }) => {
   const storageKey = await saveFile(user.id, buf);
   let acquired: Awaited<ReturnType<typeof acquireText>>;
   let id: string;
+  let xray: Awaited<ReturnType<typeof readXray>> = null;
   try {
-    acquired = await acquireText(user.id, { buf, isPdf: v.isPdf, isImage: v.isImage, isText: v.isText, isHtml: v.isHtml, isDocx: v.isDocx, mime: v.mime });
-    const docType: DocType = typeParsed.data === "auto" ? (acquired.text ? detectDocType(acquired.text) : "other") : typeParsed.data;
+    // a picture that looks like an X-ray is identified and described straight away (only when an image-reading AI is allowed)
+    xray = v.isImage && typeParsed.data !== "lab_report" && typeParsed.data !== "prescription" ? await readXray(user.id, buf, v.mime).catch(() => null) : null;
+    acquired = xray
+      ? { text: xray.text, source: "xray-ai", detail: `Identified as an X-ray and described by AI (${xray.provider}). This is not a diagnosis; ask your doctor about the real report.` }
+      : await acquireText(user.id, { buf, isPdf: v.isPdf, isImage: v.isImage, isText: v.isText, isHtml: v.isHtml, isDocx: v.isDocx, mime: v.mime });
+    const docType: DocType = xray ? "imaging" : typeParsed.data === "auto" ? (acquired.text ? detectDocType(acquired.text) : "other") : typeParsed.data;
     id = await insertDocument(user.id, {
-      title,
+      title: xray && !String(form.get("title") ?? "").trim() ? xray.title : title,
       docType,
       originalName: file.name.slice(0, 200),
       mime: v.mime,
@@ -53,7 +59,11 @@ export const POST = authed(async (req, { user }) => {
     await deleteStored(user.id, storageKey);
     throw e;
   }
-  if (acquired.text) {
+  if (xray) {
+    // the description is the AI's own text, so there is nothing to quote-check: one clearly marked low-confidence entry
+    await replaceEventsForDoc(user.id, id, [xrayEvent(id, xray.reading, xray.title)]);
+    await updateDocument(user.id, id, { status: "processed", statusDetail: acquired.detail ?? null, extractionMethod: "ai-xray", extractedAt: new Date().toISOString() });
+  } else if (acquired.text) {
     await extractAndStore(user.id, id);
     // keep reading notes (e.g. "1 page could not be read") that extraction would otherwise replace
     if (acquired.detail) {
